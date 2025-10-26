@@ -591,7 +591,7 @@ export default function App() {
           if (!addr) return;
           try {
   const qs = new URLSearchParams({ address: addr }).toString();
-  const res = await fetch(`/api/estimates?${qs}`);
+  const res = await fetch(`https://rentmax-ai.vercel.app/api/estimates?${qs}`);
   const json = await res.json();
 
   if (!res.ok) throw new Error(json.error || "Fetch failed");
