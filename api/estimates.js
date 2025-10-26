@@ -14,24 +14,33 @@ import OpenAI from "openai";
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export default async function handler(req, res) {
-  const { address } = req.query;
+  const { address, zpid } = req.query;
 
-  if (!address) {
-    return res.status(400).json({ error: "Missing address parameter" });
+  // allow either an address OR a zpid
+  if (!address && !zpid) {
+    return res.status(400).json({ error: "Missing address or zpid parameter" });
   }
 
   try {
-    // 1️⃣ Fetch property data using ZPID instead of address
-const response = await axios.get(
-  "https://zillow-com1.p.rapidapi.com/property",
-  {
-    params: { zpid: 197832 }, // test with a known ZPID first
-    headers: {
-      "x-rapidapi-key": process.env.RAPIDAPI_KEY,
-      "x-rapidapi-host": "zillow-com1.p.rapidapi.com",
-    },
-  }
-);
+    let propertyData;
+
+    // 🏠 if zpid provided, fetch directly
+    if (zpid) {
+      const response = await axios.get(
+        "https://zillow-com1.p.rapidapi.com/property",
+        {
+          params: { zpid },
+          headers: {
+            "x-rapidapi-key": process.env.RAPIDAPI_KEY,
+            "x-rapidapi-host": "zillow-com1.p.rapidapi.com",
+          },
+        }
+      );
+      propertyData = response.data;
+    }
+
+    // (we’ll re-add the address→zpid step next once this works)
+
 
 
 
