@@ -2,20 +2,26 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Disable Fast Refresh (removes dev-time eval usage)
 export default defineConfig({
-  plugins: [react({ fastRefresh: false })],
+  plugins: [
+    react({
+      fastRefresh: false, // disables eval-like HMR behavior
+    }),
+  ],
+  base: "./", // 🔥 critical: ensures correct asset paths on Vercel
   server: {
-    strictPort: true,
     port: 5173,
-    hmr: false, // extra belt & suspenders
+    strictPort: true,
+    hmr: false, // disables hot reload eval in dev
   },
   preview: {
-    strictPort: true,
     port: 4173,
+    strictPort: true,
   },
   build: {
+    outDir: "dist", // ensures Vercel sees the output
     sourcemap: false,
     target: "es2017",
+    emptyOutDir: true,
   },
 });
