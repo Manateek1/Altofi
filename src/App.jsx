@@ -590,21 +590,32 @@ export default function App() {
           const addr = (form.address || "").trim();
           if (!addr) return;
           try {
-            const qs = new URLSearchParams({ address: addr }).toString();
-            const r = await fetch(`${API_BASE}/api/estimates?${qs}`);
-            const json = await r.json();
+  const qs = new URLSearchParams({ address: addr }).toString();
+  const res = await fetch(`/api/estimates?${qs}`);
+  const json = await res.json();
 
-            if (json?.beds)   setFieldExternal("beds", String(json.beds));
-            if (json?.baths)  setFieldExternal("baths", String(json.baths));
-            if (json?.sqft)   setFieldExternal("sqft", String(json.sqft));
-            if (json?.estRent) setFieldExternal("targetRent", String(json.estRent));
-          } catch (err) {
-            console.error(err);
-          }
-        }}
-      >
-        Autofill
-      </button>
+  if (!res.ok) throw new Error(json.error || "Fetch failed");
+
+  if (json?.beds)  setFieldExternal("beds", String(json.beds));
+  if (json?.baths) setFieldExternal("baths", String(json.baths));
+  if (json?.sqft)  setFieldExternal("sqft", String(json.sqft));
+
+  // accept several possible names from the API
+  const est =
+    json?.estRent ??
+    json?.rentEstimate ??
+    json?.price ??
+    null;
+
+  if (est != null) setFieldExternal("targetRent", String(est));
+} catch (err) {
+  console.error("Autofill error:", err);
+  alert("Autofill failed: " + err.message);
+}
+}}
+>
+  Autofill
+</button>
     </div>
   </div>
 
