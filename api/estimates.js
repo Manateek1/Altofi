@@ -21,17 +21,18 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 1️⃣ Fetch real data from Zillow (RapidAPI - apimaker)
+    // 1️⃣ Fetch property data using ZPID instead of address
 const response = await axios.get(
   "https://zillow-com1.p.rapidapi.com/property",
   {
-    params: { address },
+    params: { zpid: 197832 }, // test with a known ZPID first
     headers: {
       "x-rapidapi-key": process.env.RAPIDAPI_KEY,
       "x-rapidapi-host": "zillow-com1.p.rapidapi.com",
     },
   }
 );
+
 
 
 
