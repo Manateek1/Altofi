@@ -23,15 +23,16 @@ export default async function handler(req, res) {
   try {
     // 1️⃣ Fetch real data from Zillow (RapidAPI - apimaker)
 const response = await axios.get(
-  "https://zillow-com1.p.rapidapi.com/propertyExtendedSearch",
+  "https://zillow-com1.p.rapidapi.com/propertyByAddress",
   {
-    params: { location: address },
+    params: { address },
     headers: {
       "x-rapidapi-key": process.env.RAPIDAPI_KEY,
       "x-rapidapi-host": "zillow-com1.p.rapidapi.com",
     },
   }
 );
+
 
     if (!response.data.results || response.data.results.length === 0) {
       return res.status(404).json({ error: "No property found for that address" });
