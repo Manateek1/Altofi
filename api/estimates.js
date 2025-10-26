@@ -1,88 +1,63 @@
 /**
  * RentMax AI-Lite Hybrid Model
- * Combines Zillow/Redfin API + OpenAI analysis
- * Drop this into /pages/api/estimates.js
+ * Zillow (RapidAPI) + OpenAI integration
  */
 
 import axios from "axios";
 import OpenAI from "openai";
 
-// ✅ Make sure you have these in your .env.local
-// RAPIDAPI_KEY=your_rapidapi_key
-// OPENAI_API_KEY=your_openai_key
-
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export default async function handler(req, res) {
-  const { address, zpid } = req.query;
+  const { zpid } = req.query;
 
-  // allow either an address OR a zpid
-  if (!address && !zpid) {
-    return res.status(400).json({ error: "Missing address or zpid parameter" });
+  if (!zpid) {
+    return res.status(400).json({ error: "Missing zpid" });
   }
 
   try {
-    let propertyData;
+    // ✅ 1. Fetch Zillow property data
+    const zillowResponse = await axios.get(
+      "https://zillow-com1.p.rapidapi.com/property",
+      {
+        params: { zpid },
+        headers: {
+          "x-rapidapi-key": process.env.RAPIDAPI_KEY,
+          "x-rapidapi-host": "zillow-com1.p.rapidapi.com",
+        },
+      }
+    );
 
-    // 🏠 if zpid provided, fetch directly
-    if (zpid) {
-      const response = await axios.get(
-        "https://zillow-com1.p.rapidapi.com/property",
-        {
-          params: { zpid },
-          headers: {
-            "x-rapidapi-key": process.env.RAPIDAPI_KEY,
-            "x-rapidapi-host": "zillow-com1.p.rapidapi.com",
-          },
-        }
-      );
-      propertyData = response.data;
-    }
+    const property = zillowResponse.data;
 
-    // (we’ll re-add the address→zpid step next once this works)
-
-
-
-
-
-    if (!response.data.results || response.data.results.length === 0) {
-      return res.status(404).json({ error: "No property found for that address" });
-    }
-
-    const info = response.data.results[0];
-
-    // 2️⃣ Generate AI reasoning / optimization text
+    // ✅ 2. Generate AI summary
     const prompt = `
-You are RentMax AI, a landlord assistant.
-Analyze this property data and estimate rent potential:
+You are RentMax AI, a rental advisor.
+Summarize this property's rental potential:
 
-${JSON.stringify(info, null, 2)}
+${JSON.stringify(property, null, 2)}
 
-Return a short professional paragraph explaining:
-- Estimated monthly rent (based on this and neighborhood data)
-- How it compares to similar properties
-- 2 optimization tips for increasing rental value
+Return:
+- Estimated rent range
+- Comparison to similar properties
+- 2 short optimization tips
     `;
 
-    const ai = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.7,
+    const aiResponse = await openai.responses.create({
+      model: "gpt-4.1-mini",
+      input: prompt,
+      temperature: 0.6,
     });
 
-    const aiAnalysis = ai.choices[0].message.content.trim();
-
-    // 3️⃣ Respond with combined data
+    // ✅ 3. Return both Zillow + AI results
     res.status(200).json({
-      address: info.address,
-      rentEstimate: info.price,
-      beds: info.bedrooms,
-      baths: info.bathrooms,
-      sqft: info.livingArea,
-      aiAnalysis,
+      ok: true,
+      zpid,
+      property,
+      aiAnalysis: aiResponse.output_text,
     });
   } catch (error) {
-    console.error("Hybrid fetch failed:", error);
-    res.status(500).json({ error: "Hybrid AI fetch failed" });
+    console.error("Error fetching Zillow:", error.response?.data || error.message);
+    res.status(500).json({ error: "Failed to fetch Zillow data" });
   }
 }
