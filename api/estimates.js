@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   try {
     // 1️⃣ Fetch real data from Zillow (RapidAPI - apimaker)
 const response = await axios.get(
-  "https://zillow-com1.p.rapidapi.com/propertyByAddress",
+  "https://zillow-com1.p.rapidapi.com/property",
   {
     params: { address },
     headers: {
@@ -32,6 +32,7 @@ const response = await axios.get(
     },
   }
 );
+
 
 
     if (!response.data.results || response.data.results.length === 0) {
