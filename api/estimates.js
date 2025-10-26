@@ -57,7 +57,11 @@ Return:
       aiAnalysis: aiResponse.output_text,
     });
   } catch (error) {
-    console.error("Error fetching Zillow:", error.response?.data || error.message);
-    res.status(500).json({ error: "Failed to fetch Zillow data" });
-  }
-}
+  console.error("Zillow API Error:", error.response?.data || error.message);
+
+  res.status(500).json({
+    error: "Failed to fetch Zillow data",
+    rapidKeyExists: !!process.env.RAPIDAPI_KEY,
+    detail: error.response?.data || error.message,
+  });
+}}
