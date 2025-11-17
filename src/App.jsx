@@ -567,7 +567,7 @@ export default function App() {
     <>
       <Styles />
       <div className={density === "dense" ? "wrap dense" : "wrap"}>
-        <h1 className="title">RentMax</h1>
+        <h1 className="title">RentMax AI</h1>
         <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {/* LEFT: Inputs + presets + hints */}
           <section className="card">
@@ -579,7 +579,7 @@ export default function App() {
         className="inputSm"
         style={{ flex: 1 }}
         type="text"
-        placeholder="Type an address (e.g., 1015 Hoedel Ct, Lafayette, CA 94549)"
+        placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
         value={form.address}
         onChange={(e) => setFieldExternal("address", e.target.value)}
       />
