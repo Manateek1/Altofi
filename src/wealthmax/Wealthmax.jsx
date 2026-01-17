@@ -1,26 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 const API_BASE =
   typeof window !== "undefined" && window.location.origin.includes("localhost")
     ? "https://rentmaxai.vercel.app"
     : "";
 
+const COINS = [
+  { id: "bitcoin", name: "Bitcoin", symbol: "BTC" },
+  { id: "ethereum", name: "Ethereum", symbol: "ETH" },
+  { id: "solana", name: "Solana", symbol: "SOL" },
+  { id: "ripple", name: "XRP", symbol: "XRP" },
+];
+
 const METALS = [
   { symbol: "XAU", name: "Gold" },
   { symbol: "XAG", name: "Silver" },
+  { symbol: "XPT", name: "Platinum" },
 ];
 
-function formatPrice(value) {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return "---";
-  return `$${num.toLocaleString()}`;
-}
-
-function formatPct(value) {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return "---";
-  return `${num.toFixed(2)}%`;
-}
+const CRYPTO_API_URL =
+  "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,ripple&vs_currencies=usd";
 
 function WealthmaxStyles() {
   return (
@@ -284,44 +283,35 @@ function WealthmaxStyles() {
   );
 }
 
-function usePrices() {
-  const [assets, setAssets] = useState([]);
+function CryptoPage() {
+  const [prices, setPrices] = useState({});
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
-  const [warning, setWarning] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
 
-  const refresh = async () => {
+  const fetchPrices = async () => {
     setStatus("loading");
     setError("");
-    setWarning("");
 
     try {
-      const response = await fetch(`${API_BASE}/api/prices`);
+      const response = await fetch(CRYPTO_API_URL);
       if (!response.ok) {
         throw new Error("Price service is unavailable.");
       }
       const data = await response.json();
-      setAssets(Array.isArray(data?.assets) ? data.assets : []);
+      setPrices(data);
       setUpdatedAt(new Date());
-      if (Array.isArray(data?.errors) && data.errors.length) {
-        setWarning(data.errors.join(" "));
-      }
       setStatus("success");
     } catch (fetchError) {
       setStatus("error");
-      setError(fetchError.message || "Unable to load prices.");
+      setError(fetchError.message);
     }
   };
 
   useEffect(() => {
-    refresh();
+    fetchPrices();
   }, []);
 
-  return { assets, status, error, warning, updatedAt, refresh };
-}
-
-function CryptoPage({ assets, status, error, warning, updatedAt, onRefresh }) {
   return (
     <div className="page">
       <header className="hero">
@@ -329,7 +319,7 @@ function CryptoPage({ assets, status, error, warning, updatedAt, onRefresh }) {
         <h1>Crypto Prices</h1>
         <p className="subtitle">Live market prices in one view.</p>
         <div className="actions">
-          <button onClick={onRefresh} disabled={status === "loading"}>
+          <button onClick={fetchPrices} disabled={status === "loading"}>
             {status === "loading" ? "Refreshing..." : "Refresh prices"}
           </button>
           {updatedAt ? (
@@ -340,43 +330,77 @@ function CryptoPage({ assets, status, error, warning, updatedAt, onRefresh }) {
             <span className="timestamp">Fetching first update...</span>
           )}
         </div>
-        {error ? <p className="error">{error}</p> : null}
-        {warning && !error ? <p className="error">{warning}</p> : null}
+        {status === "error" && <p className="error">{error}</p>}
       </header>
 
       <main className="grid">
-        {assets.map((coin) => (
-          <article key={coin.symbol} className="card">
-            <div className="card-head">
-              <div>
-                <h2>{coin.name || coin.symbol}</h2>
-                <p className="symbol">{coin.symbol}</p>
+        {COINS.map((coin) => {
+          const price = prices[coin.id]?.usd;
+          return (
+            <article key={coin.id} className="card">
+              <div className="card-head">
+                <div>
+                  <h2>{coin.name}</h2>
+                  <p className="symbol">{coin.symbol}</p>
+                </div>
+                <span className="pill">USD</span>
               </div>
-              <span className="pill">USD</span>
-            </div>
-            <p className="price">{formatPrice(coin.price)}</p>
-          </article>
-        ))}
+              <p className="price">
+                {price ? `$${price.toLocaleString()}` : "---"}
+              </p>
+            </article>
+          );
+        })}
       </main>
     </div>
   );
 }
 
-function StocksPage({ assets, status, error, warning, updatedAt, onRefresh }) {
+function StocksPage() {
+  const [quotes, setQuotes] = useState([]);
+  const [status, setStatus] = useState("idle");
+  const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState(null);
   const [tickers, setTickers] = useState([]);
   const [inputValue, setInputValue] = useState("");
 
-  const stockMap = useMemo(() => {
-    const map = new Map();
-    assets.forEach((asset) => map.set(asset.symbol, asset));
-    return map;
-  }, [assets]);
+  const fetchQuotes = async (symbols = tickers) => {
+    if (symbols.length === 0) {
+      setStatus("error");
+      setError("Add at least one ticker to load prices.");
+      return;
+    }
+
+    setStatus("loading");
+    setError("");
+
+    try {
+      const response = await fetch(
+        `${API_BASE}/api/stocks?symbols=${encodeURIComponent(symbols.join(","))}`,
+      );
+      if (!response.ok) {
+        throw new Error("Stock service is unavailable.");
+      }
+      const data = await response.json();
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      setQuotes(data.data || []);
+      setUpdatedAt(new Date());
+      setStatus("success");
+    } catch (fetchError) {
+      setStatus("error");
+      setError(fetchError.message);
+    }
+  };
 
   useEffect(() => {
-    if (tickers.length === 0 && assets.length > 0) {
-      setTickers(assets.map((asset) => asset.symbol));
+    if (tickers.length === 0) {
+      setQuotes([]);
+      setUpdatedAt(null);
+      setStatus("idle");
     }
-  }, [assets, tickers.length]);
+  }, [tickers]);
 
   const handleAddTickers = (event) => {
     event.preventDefault();
@@ -392,6 +416,7 @@ function StocksPage({ assets, status, error, warning, updatedAt, onRefresh }) {
     const nextTickers = Array.from(new Set([...tickers, ...next]));
     setTickers(nextTickers);
     setInputValue("");
+    fetchQuotes(nextTickers);
   };
 
   const handleRemoveTicker = (symbol) => {
@@ -403,15 +428,13 @@ function StocksPage({ assets, status, error, warning, updatedAt, onRefresh }) {
       <header className="hero">
         <p className="eyebrow">US equities snapshot</p>
         <h1>Stock Prices</h1>
-        <p className="subtitle">
-          Track the tickers included in Rentmax pricing.
-        </p>
+        <p className="subtitle">Track any ticker you care about.</p>
         <form className="ticker-form" onSubmit={handleAddTickers}>
           <input
             type="text"
             value={inputValue}
             onChange={(event) => setInputValue(event.target.value)}
-            placeholder="Add tickers, e.g. AAPL, SPY"
+            placeholder="Add tickers, e.g. AAPL, TSLA"
           />
           <button type="submit">Add</button>
         </form>
@@ -429,7 +452,7 @@ function StocksPage({ assets, status, error, warning, updatedAt, onRefresh }) {
           ))}
         </div>
         <div className="actions">
-          <button onClick={onRefresh} disabled={status === "loading"}>
+          <button onClick={fetchQuotes} disabled={status === "loading"}>
             {status === "loading" ? "Refreshing..." : "Refresh prices"}
           </button>
           {updatedAt ? (
@@ -440,29 +463,36 @@ function StocksPage({ assets, status, error, warning, updatedAt, onRefresh }) {
             <span className="timestamp">Fetching first update...</span>
           )}
         </div>
-        {error ? <p className="error">{error}</p> : null}
-        {warning && !error ? <p className="error">{warning}</p> : null}
+        {status === "error" && <p className="error">{error}</p>}
       </header>
 
       <main className="grid">
-        {tickers.map((symbol) => {
-          const quote = stockMap.get(symbol);
-          const priceText = quote ? formatPrice(quote.price) : "---";
-          const changeText = quote ? formatPct(quote.dayPct) : "---";
-          const note = quote ? "" : "Not tracked in Rentmax prices.";
+        {quotes.map((quote) => {
+          const priceNumber = Number(quote.price);
+          const priceText = Number.isFinite(priceNumber)
+            ? priceNumber.toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })
+            : null;
+          const changeNumber = Number(quote.changePercent);
+          const changeText = Number.isFinite(changeNumber)
+            ? `${changeNumber.toFixed(2)}%`
+            : "---";
+          const dataNote = quote.hasData === false ? "No data from Alpaca." : "";
 
           return (
-            <article key={symbol} className="card">
+            <article key={quote.symbol} className="card">
               <div className="card-head">
                 <div>
-                  <h2>{symbol}</h2>
+                  <h2>{quote.symbol}</h2>
                   <p className="symbol">US Equity</p>
                 </div>
                 <span className="pill">USD</span>
               </div>
-              <p className="price">{priceText}</p>
+              <p className="price">{priceText ? `$${priceText}` : "---"}</p>
               <p className="change">{changeText}</p>
-              {note ? <p className="note">{note}</p> : null}
+              {dataNote ? <p className="note">{dataNote}</p> : null}
             </article>
           );
         })}
@@ -471,12 +501,51 @@ function StocksPage({ assets, status, error, warning, updatedAt, onRefresh }) {
   );
 }
 
-function MetalsPage({ assets, status, error, warning, updatedAt, onRefresh }) {
-  const metalMap = useMemo(() => {
-    const map = new Map();
-    assets.forEach((asset) => map.set(asset.symbol, asset));
-    return map;
-  }, [assets]);
+function MetalsPage() {
+  const [rates, setRates] = useState([]);
+  const [status, setStatus] = useState("idle");
+  const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState(null);
+
+  const fetchMetals = async () => {
+    setStatus("loading");
+    setError("");
+
+    try {
+      const response = await fetch(
+        `${API_BASE}/api/metals?symbols=${encodeURIComponent(
+          METALS.map((metal) => metal.symbol).join(","),
+        )}`,
+      );
+      if (!response.ok) {
+        throw new Error("Metals service is unavailable.");
+      }
+      const data = await response.json();
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+      const results = METALS.map((metal) => {
+        const match = (data.data || []).find(
+          (item) => item.symbol === metal.symbol,
+        );
+        return {
+          name: metal.name,
+          code: metal.symbol,
+          rate: match?.price ?? null,
+        };
+      });
+      setRates(results);
+      setUpdatedAt(new Date());
+      setStatus("success");
+    } catch (fetchError) {
+      setStatus("error");
+      setError(fetchError.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchMetals();
+  }, []);
 
   return (
     <div className="page">
@@ -485,7 +554,7 @@ function MetalsPage({ assets, status, error, warning, updatedAt, onRefresh }) {
         <h1>Metals Prices</h1>
         <p className="subtitle">Precious metals at a glance.</p>
         <div className="actions">
-          <button onClick={onRefresh} disabled={status === "loading"}>
+          <button onClick={fetchMetals} disabled={status === "loading"}>
             {status === "loading" ? "Refreshing..." : "Refresh prices"}
           </button>
           {updatedAt ? (
@@ -496,28 +565,24 @@ function MetalsPage({ assets, status, error, warning, updatedAt, onRefresh }) {
             <span className="timestamp">Fetching first update...</span>
           )}
         </div>
-        {error ? <p className="error">{error}</p> : null}
-        {warning && !error ? <p className="error">{warning}</p> : null}
+        {status === "error" && <p className="error">{error}</p>}
       </header>
 
       <main className="grid">
-        {METALS.map((metal) => {
-          const match = metalMap.get(metal.symbol);
-          return (
-            <article key={metal.symbol} className="card">
-              <div className="card-head">
-                <div>
-                  <h2>{metal.name}</h2>
-                  <p className="symbol">{metal.symbol}</p>
-                </div>
-                <span className="pill">USD</span>
+        {rates.map((metal) => (
+          <article key={metal.code} className="card">
+            <div className="card-head">
+              <div>
+                <h2>{metal.name}</h2>
+                <p className="symbol">{metal.code}</p>
               </div>
-              <p className="price">
-                {match ? formatPrice(match.price) : "---"}
-              </p>
-            </article>
-          );
-        })}
+              <span className="pill">USD</span>
+            </div>
+            <p className="price">
+              {metal.rate ? `$${Number(metal.rate).toLocaleString()}` : "---"}
+            </p>
+          </article>
+        ))}
       </main>
     </div>
   );
@@ -525,67 +590,6 @@ function MetalsPage({ assets, status, error, warning, updatedAt, onRefresh }) {
 
 export default function Wealthmax() {
   const [activeTab, setActiveTab] = useState("crypto");
-  const { assets, status, error, warning, updatedAt, refresh } = usePrices();
-
-  const cryptoAssets = useMemo(
-    () => assets.filter((asset) => asset.type === "crypto"),
-    [assets]
-  );
-  const stockAssets = useMemo(
-    () => assets.filter((asset) => asset.type === "stock"),
-    [assets]
-  );
-  const metalAssets = useMemo(
-    () => assets.filter((asset) => asset.type === "metal"),
-    [assets]
-  );
-
-  const tabs = [
-    {
-      id: "crypto",
-      label: "Crypto",
-      content: (
-        <CryptoPage
-          assets={cryptoAssets}
-          status={status}
-          error={error}
-          warning={warning}
-          updatedAt={updatedAt}
-          onRefresh={refresh}
-        />
-      ),
-    },
-    {
-      id: "stocks",
-      label: "Stocks",
-      content: (
-        <StocksPage
-          assets={stockAssets}
-          status={status}
-          error={error}
-          warning={warning}
-          updatedAt={updatedAt}
-          onRefresh={refresh}
-        />
-      ),
-    },
-    {
-      id: "metals",
-      label: "Metals",
-      content: (
-        <MetalsPage
-          assets={metalAssets}
-          status={status}
-          error={error}
-          warning={warning}
-          updatedAt={updatedAt}
-          onRefresh={refresh}
-        />
-      ),
-    },
-  ];
-
-  const activeContent = tabs.find((tab) => tab.id === activeTab)?.content;
 
   return (
     <div className="wealthmax">
@@ -600,19 +604,33 @@ export default function Wealthmax() {
             </div>
           </div>
           <nav className="nav">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                className={activeTab === tab.id ? "active" : ""}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
+            <button
+              type="button"
+              className={activeTab === "crypto" ? "active" : ""}
+              onClick={() => setActiveTab("crypto")}
+            >
+              Crypto
+            </button>
+            <button
+              type="button"
+              className={activeTab === "stocks" ? "active" : ""}
+              onClick={() => setActiveTab("stocks")}
+            >
+              Stocks
+            </button>
+            <button
+              type="button"
+              className={activeTab === "metals" ? "active" : ""}
+              onClick={() => setActiveTab("metals")}
+            >
+              Metals
+            </button>
           </nav>
         </header>
-        {activeContent}
+
+        {activeTab === "crypto" && <CryptoPage />}
+        {activeTab === "stocks" && <StocksPage />}
+        {activeTab === "metals" && <MetalsPage />}
       </div>
     </div>
   );
