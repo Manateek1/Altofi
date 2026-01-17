@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import Inputs from "./utils/Inputs.jsx";
+import Wealthmax from "./wealthmax/Wealthmax.jsx";
 // If you're on localhost, call the deployed API instead.
 // Replace the domain if your Vercel URL is different.
 const API_BASE = typeof window !== "undefined" && window.location.origin.includes("localhost")
@@ -216,7 +217,6 @@ function runCalc(values) {
 export default function App() {
   const [density, setDensity] = useState("cozy"); // or 'dense'
   const [view, setView] = useState("rentmax");
-  const wealthmaxUrl = import.meta.env.VITE_WEALTHMAX_URL || "";
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
   const [form, setForm] = useState({ ...DEFAULTS });
@@ -592,18 +592,7 @@ export default function App() {
           </button>
         </div>
         {view === "wealthmax" ? (
-          wealthmaxUrl ? (
-            <div className="iframeWrap">
-              <iframe className="iframe" src={wealthmaxUrl} title="Wealthmax" />
-            </div>
-          ) : (
-            <div className="card">
-              <div className="row">
-                <span className="label">Missing URL</span>
-                <span>Set VITE_WEALTHMAX_URL in your .env file.</span>
-              </div>
-            </div>
-          )
+          <Wealthmax />
         ) : (
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {/* LEFT: Inputs + presets + hints */}

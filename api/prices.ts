@@ -22,6 +22,10 @@ type ApiResponse = {
   errors?: string[];
 };
 
+declare const process: {
+  env: Record<string, string | undefined>;
+};
+
 const CACHE_TTL_MS = 60_000;
 const alphaCache = new Map<
   string,
@@ -164,20 +168,26 @@ function pickLatestSeriesKeys(
   return [dates[0], dates[1]];
 }
 
-async function fetchStock(symbol: string, name: string, apiKey?: string, asOfIso?: string) {
+async function fetchStock(
+  symbol: string,
+  name: string,
+  apiKey?: string,
+  asOfIso?: string
+): Promise<Asset> {
   const cached = alphaCache.get(symbol);
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
     return cached.asset;
   }
   if (!apiKey) {
     const mockPct = mockDayPct(symbol, asOfIso?.slice(0, 10) ?? "no-key");
-    return {
+    const asset: Asset = {
       type: "stock",
       symbol,
       name: `${name} (mocked)`,
       price: 0,
       dayPct: mockPct,
     };
+    return asset;
   }
   const url =
     "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY_ADJUSTED" +
@@ -186,13 +196,14 @@ async function fetchStock(symbol: string, name: string, apiKey?: string, asOfIso
   const data = await response.json();
   if (data["Error Message"] || data.Note || !data["Time Series (Daily)"]) {
     const mockPct = mockDayPct(symbol, asOfIso?.slice(0, 10) ?? "rate-limit");
-    return {
+    const asset: Asset = {
       type: "stock",
       symbol,
       name: `${name} (mocked)`,
       price: 0,
       dayPct: mockPct,
     };
+    return asset;
   }
   const series = data["Time Series (Daily)"] as Record<
     string,
@@ -201,13 +212,14 @@ async function fetchStock(symbol: string, name: string, apiKey?: string, asOfIso
   const latestKeys = pickLatestSeriesKeys(series);
   if (!latestKeys) {
     const mockPct = mockDayPct(symbol, asOfIso?.slice(0, 10) ?? "no-data");
-    return {
+    const asset: Asset = {
       type: "stock",
       symbol,
       name: `${name} (mocked)`,
       price: 0,
       dayPct: mockPct,
     };
+    return asset;
   }
   const [latest, previous] = latestKeys;
   const latestClose = Number(series[latest]?.["4. close"]);
@@ -241,13 +253,14 @@ async function fetchStocks(asOfIso: string, errors: string[]): Promise<Asset[]> 
     } catch (error) {
       errors.push(`Alpha Vantage error for ${stock.symbol}.`);
       const mockPct = mockDayPct(stock.symbol, asOfIso.slice(0, 10));
-      assets.push({
+      const asset: Asset = {
         type: "stock",
         symbol: stock.symbol,
         name: `${stock.name} (mocked)`,
         price: 0,
         dayPct: mockPct,
-      });
+      };
+      assets.push(asset);
     }
   }
   return assets;
@@ -275,13 +288,14 @@ function extractMetalsFromTimeseries(
     if (dayPct === null) {
       errors.push(`Metals API missing previous close for ${metal.symbol}.`);
     }
-    return {
+    const asset: Asset = {
       type: "metal",
       symbol: metal.symbol,
       name: metal.name,
       price: latestPrice ?? 0,
       dayPct,
     };
+    return asset;
   });
 }
 
@@ -289,13 +303,16 @@ async function fetchMetals(asOfIso: string, errors: string[]): Promise<Asset[]> 
   const apiKey = process.env.METALS_API_KEY;
   if (!apiKey) {
     errors.push("Missing METALS_API_KEY; metals prices unavailable.");
-    return TRACKED.metals.map((metal) => ({
-      type: "metal",
-      symbol: metal.symbol,
-      name: metal.name,
-      price: 0,
-      dayPct: null,
-    }));
+    return TRACKED.metals.map((metal) => {
+      const asset: Asset = {
+        type: "metal",
+        symbol: metal.symbol,
+        name: metal.name,
+        price: 0,
+        dayPct: null,
+      };
+      return asset;
+    });
   }
 
   if (metalsCache.assets && metalsCache.cachedAt) {
@@ -343,13 +360,14 @@ async function fetchMetals(asOfIso: string, errors: string[]): Promise<Asset[]> 
           `Metals fallback missing previous price for ${metal.symbol}.`
         );
       }
-      return {
+      const asset: Asset = {
         type: "metal",
         symbol: metal.symbol,
         name: metal.name,
         price: price ?? 0,
         dayPct,
       };
+      return asset;
     });
     if (dateKey !== metalsCache.previousDate) {
       metalsCache.previous = Object.fromEntries(
@@ -362,13 +380,16 @@ async function fetchMetals(asOfIso: string, errors: string[]): Promise<Asset[]> 
     return assets;
   } catch (error) {
     errors.push("Metals API unavailable; metals data skipped.");
-    return TRACKED.metals.map((metal) => ({
-      type: "metal",
-      symbol: metal.symbol,
-      name: metal.name,
-      price: 0,
-      dayPct: null,
-    }));
+    return TRACKED.metals.map((metal) => {
+      const asset: Asset = {
+        type: "metal",
+        symbol: metal.symbol,
+        name: metal.name,
+        price: 0,
+        dayPct: null,
+      };
+      return asset;
+    });
   }
 }
 
