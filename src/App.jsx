@@ -44,6 +44,11 @@ function Styles() {
       .slider input[type="range"] { width:100%; accent-color:#6ea8fe; }
       .hintWrap { margin-top:6px; }
       .hint { font-size:12px; color:#fbbf24; }
+      .viewTabs { display:flex; gap:8px; margin: 10px 0 18px; }
+      .tabBtn { background:transparent; color:#e5e7eb; border:1px solid #1f2a44; border-radius:999px; padding:6px 12px; cursor:pointer; }
+      .tabBtn.active { background:#111b2e; border-color:#2b3a63; }
+      .iframeWrap { border:1px solid #1f2a44; border-radius:16px; overflow:hidden; background:#0e1726; }
+      .iframe { width:100%; height: calc(100vh - 220px); border:0; }
 
       /* density */
       .dense .card { padding:14px; }
@@ -210,6 +215,8 @@ function runCalc(values) {
 /* ---------- App ---------- */
 export default function App() {
   const [density, setDensity] = useState("cozy"); // or 'dense'
+  const [view, setView] = useState("rentmax");
+  const wealthmaxUrl = import.meta.env.VITE_WEALTHMAX_URL || "";
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
   const [form, setForm] = useState({ ...DEFAULTS });
@@ -568,7 +575,37 @@ export default function App() {
       <Styles />
       <div className={density === "dense" ? "wrap dense" : "wrap"}>
         <h1 className="title">RentMax AI</h1>
-        <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
+        <div className="viewTabs">
+          <button
+            className={`tabBtn ${view === "rentmax" ? "active" : ""}`}
+            type="button"
+            onClick={() => setView("rentmax")}
+          >
+            Rentmax
+          </button>
+          <button
+            className={`tabBtn ${view === "wealthmax" ? "active" : ""}`}
+            type="button"
+            onClick={() => setView("wealthmax")}
+          >
+            Wealthmax
+          </button>
+        </div>
+        {view === "wealthmax" ? (
+          wealthmaxUrl ? (
+            <div className="iframeWrap">
+              <iframe className="iframe" src={wealthmaxUrl} title="Wealthmax" />
+            </div>
+          ) : (
+            <div className="card">
+              <div className="row">
+                <span className="label">Missing URL</span>
+                <span>Set VITE_WEALTHMAX_URL in your .env file.</span>
+              </div>
+            </div>
+          )
+        ) : (
+          <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {/* LEFT: Inputs + presets + hints */}
           <section className="card">
   {/* —— AI Autofill (demo) —— */}
@@ -890,6 +927,7 @@ export default function App() {
             </div>
           </section>
         </div>
+        )}
       </div>
     </>
   );
