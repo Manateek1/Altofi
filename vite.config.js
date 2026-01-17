@@ -13,6 +13,16 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     hmr: false, // disables hot reload eval in dev
+    proxy: {
+      "/api/stocks": {
+        target: "http://localhost:3001",
+        changeOrigin: true,
+      },
+      "/api/metals": {
+        target: "http://localhost:3001",
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     port: 4173,

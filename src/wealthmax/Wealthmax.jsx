@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API_BASE =
-  typeof window !== "undefined" && window.location.origin.includes("localhost")
-    ? "https://rentmaxai.vercel.app"
-    : "";
+const API_BASE = "";
 
 const COINS = [
   { id: "bitcoin", name: "Bitcoin", symbol: "BTC" },
