@@ -376,7 +376,13 @@ function StocksPage() {
         `${API_BASE}/api/stocks?symbols=${encodeURIComponent(symbols.join(","))}`,
       );
       if (!response.ok) {
-        throw new Error("Stock service is unavailable.");
+        const bodyText = await response.text();
+        let detail = bodyText;
+        try {
+          const data = JSON.parse(bodyText || "{}");
+          detail = data?.error || data?.message || detail;
+        } catch {}
+        throw new Error(detail || `HTTP ${response.status}`);
       }
       const data = await response.json();
       if (data.error) {
@@ -515,7 +521,13 @@ function MetalsPage() {
         )}`,
       );
       if (!response.ok) {
-        throw new Error("Metals service is unavailable.");
+        const bodyText = await response.text();
+        let detail = bodyText;
+        try {
+          const data = JSON.parse(bodyText || "{}");
+          detail = data?.error || data?.message || detail;
+        } catch {}
+        throw new Error(detail || `HTTP ${response.status}`);
       }
       const data = await response.json();
       if (data?.error) {
