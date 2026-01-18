@@ -308,7 +308,7 @@ export default function App() {
     setAiSummaryError("");
     try {
       const qs = new URLSearchParams({ address }).toString();
-      const res = await fetch(`/api/estimates?${qs}`);
+      const res = await fetch(`${API_BASE}/api/estimates?${qs}`);
       const json = await res.json().catch(() => ({}));
 
       if (!res.ok) throw new Error(json.error || "Fetch failed");
@@ -542,7 +542,7 @@ export default function App() {
   /* ----- Stripe Checkout (Go Pro) ----- */
   async function startCheckout() {
     try {
-      const res = await fetch("/api/create-checkout-session", { method: "POST" });
+      const res = await fetch(`${API_BASE}/api/create-checkout-session`, { method: "POST" });
       const data = await res.json();
       if (data?.url) {
         window.location.href = data.url; // Redirect to Stripe Checkout
