@@ -1014,45 +1014,6 @@ export default function App() {
           <Wealthmax />
         ) : (
           <>
-          <section className="card" style={{ marginBottom: 20 }}>
-            <div className="cloudGrid">
-              <div className="cloudBox">
-                <div className="cloudTitle">Cloud Login</div>
-                {user ? (
-                  <>
-                    <div className="row" style={{ paddingTop: 0 }}>
-                      <span className="label">Signed in</span>
-                      <span className="mono">{user.email}</span>
-                    </div>
-                    <button className="btn" type="button" onClick={signOut}>Sign out</button>
-                  </>
-                ) : (
-                  <>
-                    <div className="cloudRow">
-                      <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
-                      <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
-                    </div>
-                    <div className="cloudRow" style={{ marginTop: 10 }}>
-                      <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
-                      <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
-                      <span className="label">or</span>
-                      <button className="btn" type="button" onClick={signInWithGoogle}>Sign in with Google</button>
-                    </div>
-                  </>
-                )}
-                {authError && <div className="cloudError">{authError}</div>}
-              </div>
-              <div className="cloudBox">
-                <div className="cloudTitle">Cloud Sync</div>
-                <div className="cloudRow">
-                  <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
-                  <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
-                </div>
-                <div className="cloudStatus">{user ? "Cloud ready." : "Sign in to enable cloud sync."}</div>
-                {cloudError && <div className="cloudError">{cloudError}</div>}
-              </div>
-            </div>
-          </section>
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {/* LEFT: Inputs + presets + hints */}
           <section className="card">
@@ -1108,8 +1069,8 @@ export default function App() {
         </div>
       )}
     </div>
-    <div className="autoHint">Press Enter or click a suggestion to autofill.</div>
   </div>
+  <div className="autoHint">Press Enter or click a suggestion to autofill.</div>
   {autofillError && <div className="errorInline">{autofillError}</div>}
   <Inputs
     values={form}
@@ -1246,6 +1207,42 @@ export default function App() {
               <input className="inputSm mono" style={{ width: 180, textAlign: "right" }} type="text" inputMode="numeric"
                 value={form.capexAnnual} onFocus={unmaskOnFocus("capexAnnual")} onBlur={maskOnBlur("capexAnnual")}
                 onChange={(e)=>setFieldExternal("capexAnnual", e.target.value)} placeholder="0" />
+            </div>
+
+            <div className="hr" />
+            <div className="cloudBox">
+              <div className="cloudTitle">Cloud Login</div>
+              {user ? (
+                <>
+                  <div className="row" style={{ paddingTop: 0 }}>
+                    <span className="label">Signed in</span>
+                    <span className="mono">{user.email}</span>
+                  </div>
+                  <button className="btn" type="button" onClick={signOut}>Sign out</button>
+                </>
+              ) : (
+                <>
+                  <div className="cloudRow">
+                    <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
+                    <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
+                  </div>
+                  <div className="cloudRow" style={{ marginTop: 10 }}>
+                    <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
+                    <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
+                    <span className="label">or</span>
+                    <button className="btn" type="button" onClick={signInWithGoogle}>Sign in with Google</button>
+                  </div>
+                </>
+              )}
+              {authError && <div className="cloudError">{authError}</div>}
+            </div>
+            <div className="cloudBox" style={{ marginTop: 12 }}>
+              <div className="cloudTitle">Cloud Sync</div>
+              <div className="cloudRow">
+                <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
+                <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
+              </div>
+              {cloudError && <div className="cloudError">{cloudError}</div>}
             </div>
 
             {/* Slider */}
