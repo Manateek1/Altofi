@@ -1,7 +1,17 @@
-﻿import React, { useMemo, useState, useEffect, useRef } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from "recharts";
 import Inputs from "./utils/Inputs.jsx";
 import Wealthmax from "./wealthmax/Wealthmax.jsx";
 import { Analytics } from "@vercel/analytics/react";
+import { supabase } from "./utils/supabaseClient.js";
 // If you're on localhost, call the deployed API instead.
 // Replace the domain if your Vercel URL is different.
 const API_BASE = typeof window !== "undefined" && window.location.origin.includes("localhost")
@@ -428,6 +438,141 @@ export default function App() {
     };
   }, [form.address, mapboxToken]);
 
+  /* ----- Scenarios (save/load/rename/delete/import/export) ----- */
+  const [scenarios, setScenarios] = useState([]);
+  const [scenarioName, setScenarioName] = useState("My Scenario");
+  const [selectedId, setSelectedId] = useState("");
+  useEffect(() => {
+    const arr = loadLS();
+    setScenarios(arr);
+    if (arr.length && !selectedId) setSelectedId(arr[0].id);
+  }, []);
+
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authStatus, setAuthStatus] = useState("idle");
+  const [authError, setAuthError] = useState("");
+  const [user, setUser] = useState(null);
+  const [cloudStatus, setCloudStatus] = useState("idle");
+  const [cloudError, setCloudError] = useState("");
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data?.user || null);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null);
+    });
+    return () => data.subscription?.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.pathname !== "/auth/callback") return;
+    if (!supabase) return;
+    supabase.auth.getSession().then(() => {
+      window.location.replace("/");
+    });
+  }, []);
+
+  const signInWithEmail = async () => {
+    if (!supabase) {
+      setAuthError("Supabase is not configured.");
+      return;
+    }
+    setAuthStatus("loading");
+    setAuthError("");
+    const { error } = await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password: authPassword,
+    });
+    setAuthStatus("idle");
+    if (error) setAuthError(error.message);
+  };
+
+  const signUpWithEmail = async () => {
+    if (!supabase) {
+      setAuthError("Supabase is not configured.");
+      return;
+    }
+    setAuthStatus("loading");
+    setAuthError("");
+    const { error } = await supabase.auth.signUp({
+      email: authEmail,
+      password: authPassword,
+    });
+    setAuthStatus("idle");
+    if (error) setAuthError(error.message);
+  };
+
+  const signInWithGoogle = async () => {
+    if (!supabase) {
+      setAuthError("Supabase is not configured.");
+      return;
+    }
+    setAuthError("");
+    await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+  };
+
+  const signOut = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+  };
+
+  const syncToCloud = async () => {
+    if (!supabase || !user) {
+      setCloudError("Sign in to sync.");
+      return;
+    }
+    setCloudStatus("loading");
+    setCloudError("");
+    const payload = scenarios.map((s) => ({
+      user_id: user.id,
+      scenario_id: s.id,
+      name: s.name,
+      values: s.values,
+      created_at: s.createdAt,
+      updated_at: new Date().toISOString(),
+    }));
+    const { error } = await supabase
+      .from("rentmax_scenarios")
+      .upsert(payload, { onConflict: "user_id,scenario_id" });
+    setCloudStatus("idle");
+    if (error) setCloudError(error.message);
+  };
+
+  const loadFromCloud = async () => {
+    if (!supabase || !user) {
+      setCloudError("Sign in to load.");
+      return;
+    }
+    setCloudStatus("loading");
+    setCloudError("");
+    const { data, error } = await supabase
+      .from("rentmax_scenarios")
+      .select("scenario_id,name,values,created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+    setCloudStatus("idle");
+    if (error) {
+      setCloudError(error.message);
+      return;
+    }
+    const next = (data || []).map((row) => ({
+      id: row.scenario_id,
+      name: row.name,
+      values: row.values || {},
+      createdAt: row.created_at,
+    }));
+    setScenarios(next);
+    saveLS(next);
+    setSelectedId(next[0]?.id || "");
+  };
+
   const runAutofill = async (addr) => {
     const address = (addr || form.address || "").trim();
     if (!address) {
@@ -469,16 +614,6 @@ export default function App() {
       setAiSummary("");
     }
   };
-
-  /* ----- Scenarios (save/load/rename/delete/import/export) ----- */
-  const [scenarios, setScenarios] = useState([]);
-  const [scenarioName, setScenarioName] = useState("My Scenario");
-  const [selectedId, setSelectedId] = useState("");
-  useEffect(() => {
-    const arr = loadLS();
-    setScenarios(arr);
-    if (arr.length && !selectedId) setSelectedId(arr[0].id);
-  }, []);
 
   const saveScenario = () => {
     const name = (scenarioName || "Scenario").trim();
@@ -760,6 +895,14 @@ export default function App() {
     return rows;
   }, [scenarios, filter, sortKey, sortDir]);
 
+  const chartData = useMemo(() => {
+    return portfolio.slice(0, 10).map((row) => ({
+      name: row.name.length > 14 ? `${row.name.slice(0, 14)}...` : row.name,
+      cashFlow: Math.round(row.cf || 0),
+      capRate: row.cap == null ? null : Math.round(row.cap * 100) / 100,
+    }));
+  }, [portfolio]);
+
   const toggleCompare = (id) => {
     setCompareIds((ids) => {
       if (ids.includes(id)) return ids.filter(x => x !== id);
@@ -813,6 +956,28 @@ export default function App() {
   if (toNum(form.purchasePrice) && calc.noi < 0) hints.push("NOI is negative - cap rate not meaningful.");
 
   const wide = typeof window !== "undefined" && window.innerWidth >= 920;
+  const isDark = theme === "dark";
+  const chartText = isDark ? "#e6f0ff" : "#1d1f22";
+  const chartGrid = isDark ? "#1a2a3d" : "#ddd8cf";
+  const chartBarA = isDark ? "#57a6ff" : "#2c6c61";
+  const chartBarB = isDark ? "#7bd3ff" : "#1f3e44";
+
+  if (typeof window !== "undefined" && window.location.pathname === "/auth/callback") {
+    return (
+      <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
+        <div className={density === "dense" ? "wrap dense" : "wrap"}>
+          <div className="card">
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Signing you in...</span>
+            </div>
+            <div className="row">
+              <span className="mono">Please wait</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -849,6 +1014,45 @@ export default function App() {
           <Wealthmax />
         ) : (
           <>
+          <section className="card" style={{ marginBottom: 20 }}>
+            <div className="cloudGrid">
+              <div className="cloudBox">
+                <div className="cloudTitle">Cloud Login</div>
+                {user ? (
+                  <>
+                    <div className="row" style={{ paddingTop: 0 }}>
+                      <span className="label">Signed in</span>
+                      <span className="mono">{user.email}</span>
+                    </div>
+                    <button className="btn" type="button" onClick={signOut}>Sign out</button>
+                  </>
+                ) : (
+                  <>
+                    <div className="cloudRow">
+                      <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
+                      <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
+                    </div>
+                    <div className="cloudRow" style={{ marginTop: 10 }}>
+                      <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
+                      <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
+                      <span className="label">or</span>
+                      <button className="btn" type="button" onClick={signInWithGoogle}>Sign in with Google</button>
+                    </div>
+                  </>
+                )}
+                {authError && <div className="cloudError">{authError}</div>}
+              </div>
+              <div className="cloudBox">
+                <div className="cloudTitle">Cloud Sync</div>
+                <div className="cloudRow">
+                  <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
+                  <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
+                </div>
+                <div className="cloudStatus">{user ? "Cloud ready." : "Sign in to enable cloud sync."}</div>
+                {cloudError && <div className="cloudError">{cloudError}</div>}
+              </div>
+            </div>
+          </section>
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {/* LEFT: Inputs + presets + hints */}
           <section className="card">
@@ -956,7 +1160,7 @@ export default function App() {
                 <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename</button>
                 <button className="btn" type="button" onClick={deleteScenario} disabled={!selectedId}>Delete</button>
 
-                <button className="btn" type="button" onClick={downloadCSV}>CSV</button>
+                <button className="btn" type="button" onClick={downloadCSV}>Export CSV</button>
                 <button className="btn" type="button" onClick={printPDF}>Print/PDF</button>
 
                 {/* NEW: Go Pro (Stripe Checkout) */}
@@ -974,7 +1178,7 @@ export default function App() {
               {csvMap && (
                 <div style={{ marginTop: 10, borderTop: "1px solid #1f2a44", paddingTop: 10 }}>
                   <div className="row" style={{ paddingTop: 0 }}>
-                    <span className="label">CSV Mapping</span>
+                    <span className="label">CSV Column Mapping</span>
                     <span className="muted">Choose which CSV columns map to fields</span>
                   </div>
                   <div style={{ display:"grid", gridTemplateColumns:"repeat(3, 1fr)", gap:10 }}>
@@ -1102,7 +1306,36 @@ export default function App() {
               <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Table</button>
             </span>
           </div>
-          <div className="tableWrap">
+                    {chartData.length > 0 ? (
+            <div className="chartGrid">
+              <div className="chartCard">
+                <div className="chartTitle">Monthly Cash Flow</div>
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={chartData}>
+                    <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
+                    <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                    <Bar dataKey="cashFlow" fill={chartBarA} radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="chartCard">
+                <div className="chartTitle">Cap Rate %</div>
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={chartData}>
+                    <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
+                    <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                    <Bar dataKey="capRate" fill={chartBarB} radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          ) : (
+            <div className="chartEmpty">Add scenarios to see comparison charts.</div>
+          )}<div className="tableWrap">
             <table>
               <thead>
                 <tr>
@@ -1145,6 +1378,7 @@ export default function App() {
 
           {compareIds.length > 0 && (
             <>
+
               <div className="row"><span className="label">Compare Selected</span><span><button className="btn" onClick={clearCompare} type="button">Clear</button></span></div>
               <div className="tableWrap" style={{ marginTop: 8 }}>
                 <table>
