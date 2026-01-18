@@ -780,6 +780,7 @@ export default function App() {
         {view === "wealthmax" ? (
           <Wealthmax />
         ) : (
+          <>
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {/* LEFT: Inputs + presets + hints */}
           <section className="card">
@@ -1106,6 +1107,7 @@ export default function App() {
             </>
           )}
         </section>
+          </>
         )}
       </div>
     </>
