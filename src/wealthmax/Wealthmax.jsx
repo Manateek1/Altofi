@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-const API_BASE = "";
+const API_BASE =
+  typeof window !== "undefined" && window.location.origin.includes("localhost")
+    ? "https://rentmaxai.vercel.app"
+    : "";
 
 const COINS = [
   { id: "bitcoin", name: "Bitcoin", symbol: "BTC" },
@@ -22,16 +25,17 @@ function WealthmaxStyles() {
   return (
     <style>{`
       .wealthmax {
-        background: radial-gradient(circle at top, #f8f6f2 0%, #f1f3f5 55%, #eceff2 100%);
-        border-radius: 18px;
-        padding: 8px;
+        background: radial-gradient(circle at top, #fbfaf7 0%, #f1f3f5 60%, #e8edf2 100%);
+        border-radius: 22px;
+        padding: 10px;
       }
 
       .wealthmax .app {
         max-width: 1100px;
         margin: 0 auto;
         padding: 3rem 1.5rem 4rem;
-        color: #121416;
+        color: #17191c;
+        font-family: "Space Grotesk", ui-sans-serif, system-ui;
       }
 
       .wealthmax .topbar {
@@ -75,10 +79,10 @@ function WealthmaxStyles() {
       .wealthmax .nav {
         display: flex;
         gap: 0.75rem;
-        background: rgba(255, 255, 255, 0.7);
+        background: rgba(255, 255, 255, 0.85);
         border-radius: 999px;
         padding: 0.35rem;
-        box-shadow: 0 12px 22px -18px rgba(18, 20, 22, 0.5);
+        box-shadow: 0 12px 22px -18px rgba(18, 20, 22, 0.45);
       }
 
       .wealthmax .page {
@@ -135,7 +139,7 @@ function WealthmaxStyles() {
       }
 
       .wealthmax .hero h1 {
-        font-size: clamp(2.5rem, 5vw, 3.6rem);
+        font-size: clamp(2.3rem, 4.6vw, 3.4rem);
         margin: 0;
       }
 
@@ -266,6 +270,38 @@ function WealthmaxStyles() {
         color: #7a848e;
       }
 
+      .wealthmax .summary {
+        margin-top: 1rem;
+        border: 1px solid rgba(18, 20, 22, 0.12);
+        border-radius: 14px;
+        padding: 0.85rem 1rem;
+        background: rgba(255, 255, 255, 0.9);
+      }
+
+      .wealthmax .summary-title {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        color: #6a747f;
+        margin: 0 0 0.4rem;
+      }
+
+      .wealthmax .summary-body {
+        margin: 0;
+        font-size: 0.9rem;
+        color: #2b2f33;
+      }
+
+      .wealthmax .summary-empty {
+        color: #7a848e;
+      }
+
+      .wealthmax .summary-error {
+        margin-top: 0.5rem;
+        color: #9b2d2d;
+        font-size: 0.85rem;
+      }
+
       @media (max-width: 720px) {
         .wealthmax .topbar {
           flex-direction: column;
@@ -280,11 +316,55 @@ function WealthmaxStyles() {
   );
 }
 
+async function requestSummary(type, items, onUpdate) {
+  onUpdate({ status: "loading", summary: "", error: "" });
+  try {
+    const response = await fetch(`${API_BASE}/api/wealth-summary`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, items }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data?.error || "Summary unavailable.");
+    }
+    if (data?.ok === false) {
+      onUpdate({ status: "idle", summary: "", error: data?.error || "" });
+      return;
+    }
+    onUpdate({ status: "success", summary: data?.summary || "", error: "" });
+  } catch (error) {
+    onUpdate({
+      status: "error",
+      summary: "",
+      error: error?.message || "Summary unavailable.",
+    });
+  }
+}
+
+function SummaryPanel({ status, summary, error, emptyText }) {
+  const isEmpty = !summary && status !== "loading";
+  return (
+    <div className="summary">
+      <p className="summary-title">Quick take</p>
+      <p className={`summary-body ${isEmpty ? "summary-empty" : ""}`}>
+        {status === "loading" ? "Generating summary..." : summary || emptyText}
+      </p>
+      {error ? <div className="summary-error">{error}</div> : null}
+    </div>
+  );
+}
+
 function CryptoPage() {
   const [prices, setPrices] = useState({});
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [summaryState, setSummaryState] = useState({
+    status: "idle",
+    summary: "",
+    error: "",
+  });
 
   const fetchPrices = async () => {
     setStatus("loading");
@@ -299,6 +379,12 @@ function CryptoPage() {
       setPrices(data);
       setUpdatedAt(new Date());
       setStatus("success");
+      const items = COINS.map((coin) => ({
+        name: coin.name,
+        symbol: coin.symbol,
+        price: data[coin.id]?.usd ?? null,
+      }));
+      requestSummary("crypto", items, setSummaryState);
     } catch (fetchError) {
       setStatus("error");
       setError(fetchError.message);
@@ -328,6 +414,12 @@ function CryptoPage() {
           )}
         </div>
         {status === "error" && <p className="error">{error}</p>}
+        <SummaryPanel
+          status={summaryState.status}
+          summary={summaryState.summary}
+          error={summaryState.error}
+          emptyText="Summary will appear after prices load."
+        />
       </header>
 
       <main className="grid">
@@ -360,6 +452,11 @@ function StocksPage() {
   const [updatedAt, setUpdatedAt] = useState(null);
   const [tickers, setTickers] = useState([]);
   const [inputValue, setInputValue] = useState("");
+  const [summaryState, setSummaryState] = useState({
+    status: "idle",
+    summary: "",
+    error: "",
+  });
 
   const fetchQuotes = async (symbols = tickers) => {
     if (symbols.length === 0) {
@@ -391,6 +488,16 @@ function StocksPage() {
       setQuotes(data.data || []);
       setUpdatedAt(new Date());
       setStatus("success");
+      const items = (data.data || []).map((quote) => ({
+        symbol: quote.symbol,
+        price: quote.price ?? null,
+        changePercent: quote.changePercent ?? null,
+      }));
+      if (items.length) {
+        requestSummary("stocks", items, setSummaryState);
+      } else {
+        setSummaryState({ status: "idle", summary: "", error: "" });
+      }
     } catch (fetchError) {
       setStatus("error");
       setError(fetchError.message);
@@ -467,6 +574,12 @@ function StocksPage() {
           )}
         </div>
         {status === "error" && <p className="error">{error}</p>}
+        <SummaryPanel
+          status={summaryState.status}
+          summary={summaryState.summary}
+          error={summaryState.error}
+          emptyText="Add tickers to generate a summary."
+        />
       </header>
 
       <main className="grid">
@@ -509,6 +622,11 @@ function MetalsPage() {
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [summaryState, setSummaryState] = useState({
+    status: "idle",
+    summary: "",
+    error: "",
+  });
 
   const fetchMetals = async () => {
     setStatus("loading");
@@ -546,6 +664,12 @@ function MetalsPage() {
       setRates(results);
       setUpdatedAt(new Date());
       setStatus("success");
+      const items = results.map((metal) => ({
+        name: metal.name,
+        symbol: metal.code,
+        price: metal.rate ?? null,
+      }));
+      requestSummary("metals", items, setSummaryState);
     } catch (fetchError) {
       setStatus("error");
       setError(fetchError.message);
@@ -575,6 +699,12 @@ function MetalsPage() {
           )}
         </div>
         {status === "error" && <p className="error">{error}</p>}
+        <SummaryPanel
+          status={summaryState.status}
+          summary={summaryState.summary}
+          error={summaryState.error}
+          emptyText="Summary will appear after prices load."
+        />
       </header>
 
       <main className="grid">
