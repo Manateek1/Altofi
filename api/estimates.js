@@ -18,20 +18,53 @@ function pickFirst(list) {
 }
 
 function normalizeEstimate(property) {
-  const beds = property?.bedrooms ?? property?.beds ?? property?.bed ?? null;
-  const baths = property?.bathrooms ?? property?.baths ?? property?.bath ?? null;
+  const base =
+    property?.property ||
+    property?.hdpData?.homeInfo ||
+    property;
+
+  const beds =
+    base?.bedrooms ??
+    base?.beds ??
+    base?.bed ??
+    property?.bedrooms ??
+    property?.beds ??
+    property?.bed ??
+    null;
+  const baths =
+    base?.bathrooms ??
+    base?.baths ??
+    base?.bath ??
+    property?.bathrooms ??
+    property?.baths ??
+    property?.bath ??
+    null;
   const sqft =
+    base?.livingArea ??
+    base?.livingAreaValue ??
+    base?.livingAreaSqFt ??
+    base?.area ??
+    base?.sqft ??
+    base?.squareFeet ??
     property?.livingArea ??
     property?.livingAreaValue ??
-    property?.area ??
     property?.livingAreaSqFt ??
+    property?.area ??
     null;
   const estRent =
+    base?.rentZestimate ??
+    base?.rentEstimate ??
+    base?.rentalZestimate ??
     property?.rentZestimate ??
     property?.rentEstimate ??
     property?.rentalZestimate ??
     null;
-  const price = property?.price ?? property?.zestimate ?? null;
+  const price =
+    base?.price ??
+    base?.zestimate ??
+    property?.price ??
+    property?.zestimate ??
+    null;
 
   return { beds, baths, sqft, estRent, price };
 }
