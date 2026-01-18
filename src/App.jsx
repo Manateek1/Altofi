@@ -194,6 +194,16 @@ function Styles() {
       .theme-dark .autoHint { color: #d9e7ff; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
       .theme-dark .footerNote { color: #d9e7ff; }
+      .cloudBox { border:1px solid var(--border); border-radius:14px; padding:14px; background: var(--card); }
+      .theme-dark .cloudBox { background: #0d1622; border-color: #213145; }
+      .cloudTitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.12em; }
+      .cloudRow { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+      .cloudInput { flex:1; min-width: 180px; }
+      .cloudError { color: #b5473c; font-size: 12px; margin-top: 6px; }
+      .theme-dark .cloudError { color: #ffc1c1; }
+      .headerRow { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+      .headerLeft { display:flex; flex-direction:column; gap:8px; }
+      .authBox { min-width: 280px; max-width: 380px; }
       .viewTabs { display:flex; gap:8px; margin: 10px 0 18px; }
       .tabBtn { background: transparent; color: var(--ink); border:1px solid var(--border); border-radius:999px; padding:6px 12px; cursor:pointer; }
       .tabBtn.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
@@ -506,17 +516,6 @@ export default function App() {
     if (error) setAuthError(error.message);
   };
 
-  const signInWithGoogle = async () => {
-    if (!supabase) {
-      setAuthError("Supabase is not configured.");
-      return;
-    }
-    setAuthError("");
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-  };
 
   const signOut = async () => {
     if (!supabase) return;
@@ -984,31 +983,59 @@ export default function App() {
       <Styles />
       <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
       <div className={density === "dense" ? "wrap dense" : "wrap"}>
-        <h1 className="title">RentMax AI</h1>
-        <div className="viewTabs" style={{ justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              className={`tabBtn ${view === "rentmax" ? "active" : ""}`}
-              type="button"
-              onClick={() => setView("rentmax")}
-            >
-              Rentmax
-            </button>
-            <button
-              className={`tabBtn ${view === "wealthmax" ? "active" : ""}`}
-              type="button"
-              onClick={() => setView("wealthmax")}
-            >
-              Wealthmax
-            </button>
+        <div className="headerRow">
+          <div className="headerLeft">
+            <h1 className="title">RentMax AI</h1>
+            <div className="viewTabs" style={{ justifyContent: "space-between" }}>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  className={`tabBtn ${view === "rentmax" ? "active" : ""}`}
+                  type="button"
+                  onClick={() => setView("rentmax")}
+                >
+                  Rentmax
+                </button>
+                <button
+                  className={`tabBtn ${view === "wealthmax" ? "active" : ""}`}
+                  type="button"
+                  onClick={() => setView("wealthmax")}
+                >
+                  Wealthmax
+                </button>
+              </div>
+              <button
+                className="tabBtn"
+                type="button"
+                onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+              >
+                {theme === "dark" ? "Light Mode" : "Dark Mode"}
+              </button>
+            </div>
           </div>
-          <button
-            className="tabBtn"
-            type="button"
-            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-          >
-            {theme === "dark" ? "Light Mode" : "Dark Mode"}
-          </button>
+          <div className="cloudBox authBox">
+            <div className="cloudTitle">Cloud Login</div>
+            {user ? (
+              <>
+                <div className="row" style={{ paddingTop: 0 }}>
+                  <span className="label">Signed in</span>
+                  <span className="mono">{user.email}</span>
+                </div>
+                <button className="btn" type="button" onClick={signOut}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <div className="cloudRow">
+                  <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
+                  <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
+                </div>
+                <div className="cloudRow" style={{ marginTop: 10 }}>
+                  <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
+                  <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
+                </div>
+              </>
+            )}
+            {authError && <div className="cloudError">{authError}</div>}
+          </div>
         </div>
         {view === "wealthmax" ? (
           <Wealthmax />
@@ -1209,41 +1236,6 @@ export default function App() {
                 onChange={(e)=>setFieldExternal("capexAnnual", e.target.value)} placeholder="0" />
             </div>
 
-            <div className="hr" />
-            <div className="cloudBox">
-              <div className="cloudTitle">Cloud Login</div>
-              {user ? (
-                <>
-                  <div className="row" style={{ paddingTop: 0 }}>
-                    <span className="label">Signed in</span>
-                    <span className="mono">{user.email}</span>
-                  </div>
-                  <button className="btn" type="button" onClick={signOut}>Sign out</button>
-                </>
-              ) : (
-                <>
-                  <div className="cloudRow">
-                    <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
-                    <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
-                  </div>
-                  <div className="cloudRow" style={{ marginTop: 10 }}>
-                    <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
-                    <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
-                    <span className="label">or</span>
-                    <button className="btn" type="button" onClick={signInWithGoogle}>Sign in with Google</button>
-                  </div>
-                </>
-              )}
-              {authError && <div className="cloudError">{authError}</div>}
-            </div>
-            <div className="cloudBox" style={{ marginTop: 12 }}>
-              <div className="cloudTitle">Cloud Sync</div>
-              <div className="cloudRow">
-                <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
-                <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
-              </div>
-              {cloudError && <div className="cloudError">{cloudError}</div>}
-            </div>
 
             {/* Slider */}
             <div className="slider">
@@ -1302,6 +1294,14 @@ export default function App() {
               <input className="inputSm" placeholder="Filter..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
               <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Table</button>
             </span>
+          </div>
+          <div className="cloudBox" style={{ marginBottom: 12 }}>
+            <div className="cloudTitle">Cloud Sync</div>
+            <div className="cloudRow">
+              <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
+              <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
+            </div>
+            {cloudError && <div className="cloudError">{cloudError}</div>}
           </div>
                     {chartData.length > 0 ? (
             <div className="chartGrid">
