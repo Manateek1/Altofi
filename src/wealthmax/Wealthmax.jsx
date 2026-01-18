@@ -24,6 +24,9 @@ function WealthmaxStyles() {
         border-radius: 22px;
         padding: 12px;
       }
+      .theme-dark .wealthmax {
+        background: linear-gradient(180deg, #0b1119 0%, #0a0f15 100%);
+      }
 
       .wealthmax .app {
         max-width: 1100px;
@@ -31,6 +34,9 @@ function WealthmaxStyles() {
         padding: 3rem 1.5rem 4rem;
         color: #1e2023;
         font-family: "Space Grotesk", ui-sans-serif, system-ui;
+      }
+      .theme-dark .wealthmax .app {
+        color: #e6f0ff;
       }
 
       .wealthmax .topbar {
@@ -79,6 +85,10 @@ function WealthmaxStyles() {
         padding: 0.35rem;
         box-shadow: 0 12px 22px -18px rgba(18, 20, 22, 0.45);
       }
+      .theme-dark .wealthmax .nav {
+        background: rgba(12, 18, 30, 0.92);
+        box-shadow: none;
+      }
 
       .wealthmax .page {
         display: block;
@@ -107,6 +117,11 @@ function WealthmaxStyles() {
         font-size: 0.95rem;
         background: rgba(255, 255, 255, 0.8);
       }
+      .theme-dark .wealthmax .ticker-form input {
+        border-color: #1f2f44;
+        background: #0b131e;
+        color: #e6f0ff;
+      }
 
       .wealthmax .ticker-list {
         display: flex;
@@ -124,6 +139,10 @@ function WealthmaxStyles() {
         font-weight: 700;
         cursor: pointer;
       }
+      .theme-dark .wealthmax .ticker-pill {
+        background: #0f1a28;
+        color: #c7d8f0;
+      }
 
       .wealthmax .eyebrow {
         text-transform: uppercase;
@@ -131,6 +150,9 @@ function WealthmaxStyles() {
         font-size: 0.75rem;
         font-weight: 600;
         color: #6a747f;
+      }
+      .theme-dark .wealthmax .eyebrow {
+        color: #98b1d1;
       }
 
       .wealthmax .hero h1 {
@@ -142,6 +164,9 @@ function WealthmaxStyles() {
         font-size: 1.05rem;
         margin: 0;
         color: #46505a;
+      }
+      .theme-dark .wealthmax .subtitle {
+        color: #b7c7dd;
       }
 
       .wealthmax .actions {
@@ -162,6 +187,11 @@ function WealthmaxStyles() {
         cursor: pointer;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
         box-shadow: 0 12px 24px -16px rgba(18, 20, 22, 0.8);
+      }
+      .theme-dark .wealthmax button {
+        background: #1b2b42;
+        color: #e6f0ff;
+        box-shadow: none;
       }
 
       .wealthmax button:hover {
@@ -190,10 +220,20 @@ function WealthmaxStyles() {
         background: #121416;
         color: #f8f6f2;
       }
+      .theme-dark .wealthmax .nav button {
+        color: #c7d8f0;
+      }
+      .theme-dark .wealthmax .nav button.active {
+        background: #244c77;
+        color: #f3f7ff;
+      }
 
       .wealthmax .timestamp {
         font-size: 0.9rem;
         color: #5b6670;
+      }
+      .theme-dark .wealthmax .timestamp {
+        color: #9fb7d8;
       }
 
       .wealthmax .error {
@@ -202,6 +242,10 @@ function WealthmaxStyles() {
         padding: 0.75rem 1rem;
         border-radius: 12px;
         margin-top: 0.5rem;
+      }
+      .theme-dark .wealthmax .error {
+        color: #ffc1c1;
+        background: #2b1418;
       }
 
       .wealthmax .grid {
@@ -217,6 +261,10 @@ function WealthmaxStyles() {
         box-shadow: 0 20px 40px -30px rgba(23, 25, 30, 0.45);
         backdrop-filter: blur(10px);
         border: none;
+      }
+      .theme-dark .wealthmax .card {
+        background: rgba(14, 22, 34, 0.95);
+        box-shadow: none;
       }
 
       .wealthmax .card-head {
@@ -237,6 +285,9 @@ function WealthmaxStyles() {
         font-weight: 600;
         letter-spacing: 0.05em;
       }
+      .theme-dark .wealthmax .symbol {
+        color: #9fb7d8;
+      }
 
       .wealthmax .pill {
         background: #f1ede5;
@@ -245,6 +296,10 @@ function WealthmaxStyles() {
         border-radius: 999px;
         font-size: 0.75rem;
         font-weight: 700;
+      }
+      .theme-dark .wealthmax .pill {
+        background: #1a2a40;
+        color: #c7d8f0;
       }
 
       .wealthmax .price {
@@ -258,11 +313,17 @@ function WealthmaxStyles() {
         color: #47525c;
         font-weight: 600;
       }
+      .theme-dark .wealthmax .change {
+        color: #b7c7dd;
+      }
 
       .wealthmax .note {
         margin: 0.4rem 0 0;
         font-size: 0.85rem;
         color: #7a848e;
+      }
+      .theme-dark .wealthmax .note {
+        color: #9fb7d8;
       }
 
       @media (max-width: 720px) {

@@ -26,15 +26,15 @@ function Styles() {
         --shadow: rgba(20, 24, 32, 0.1);
       }
       .theme-dark {
-        --bg: #0c1016;
-        --bg-2: #0b0f14;
-        --ink: #e7ecf2;
-        --muted: #9aa4b2;
-        --card: #111821;
-        --border: #1f2a38;
-        --accent: #4aa3ff;
-        --accent-2: #14324d;
-        --shadow: rgba(5, 10, 18, 0.45);
+        --bg: #0a0f16;
+        --bg-2: #070b10;
+        --ink: #e6f0ff;
+        --muted: #9fb7d8;
+        --card: #0f1824;
+        --border: #1a2a3d;
+        --accent: #57a6ff;
+        --accent-2: #123552;
+        --shadow: rgba(4, 8, 14, 0.55);
       }
 
       *,*::before,*::after { box-sizing: border-box; }
@@ -51,9 +51,12 @@ function Styles() {
       }
       .theme-dark body {
         background:
-          radial-gradient(1000px 520px at 10% -10%, #132033 0%, rgba(19,32,51,0) 60%),
-          radial-gradient(900px 520px at 100% 0%, #0f1a26 0%, rgba(15,26,38,0) 65%),
+          radial-gradient(1000px 520px at 10% -10%, #142338 0%, rgba(20,35,56,0) 60%),
+          radial-gradient(900px 520px at 100% 0%, #0e1723 0%, rgba(14,23,35,0) 65%),
           linear-gradient(180deg, var(--bg), var(--bg-2));
+      }
+      .appShell {
+        min-height: 100%;
       }
 
       .wrap { width: 100%; max-width: 1320px; margin: 0 auto; padding: 44px 40px 90px; }
@@ -98,8 +101,8 @@ function Styles() {
         transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
       }
       .theme-dark .btn {
-        background: #131b26;
-        border-color: #223043;
+        background: #111c2a;
+        border-color: #23354a;
       }
       .btn:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 8px 16px -12px var(--shadow); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -113,7 +116,7 @@ function Styles() {
         outline: none;
       }
       .theme-dark .inputSm, .theme-dark .selectSm {
-        background: #0f151f;
+        background: #0b131e;
         color: var(--ink);
       }
       .autoWrap { position: relative; flex: 1; }
@@ -785,7 +788,8 @@ export default function App() {
   return (
     <>
       <Styles />
-      <div className={`${density === "dense" ? "wrap dense" : "wrap"} ${theme === "dark" ? "theme-dark" : ""}`}>
+      <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
+      <div className={density === "dense" ? "wrap dense" : "wrap"}>
         <h1 className="title">RentMax AI</h1>
         <div className="viewTabs">
           <button
@@ -802,6 +806,8 @@ export default function App() {
           >
             Wealthmax
           </button>
+        </div>
+        <div className="viewTabs" style={{ marginTop: -6 }}>
           <button
             className="tabBtn"
             type="button"
@@ -1142,6 +1148,7 @@ export default function App() {
         </section>
           </>
         )}
+      </div>
       </div>
     </>
   );
