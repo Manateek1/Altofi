@@ -53,6 +53,17 @@ function normalizeAddress(raw) {
     .trim();
 }
 
+function extractLocation(address) {
+  const parts = String(address || "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[parts.length - 2]}, ${parts[parts.length - 1]}`;
+  }
+  return String(address || "").trim();
+}
+
 function pickFirst(list) {
   if (!Array.isArray(list)) return null;
   return list[0] || null;
@@ -156,6 +167,18 @@ export default async function handler(req, res) {
     );
     props = Array.isArray(searchResponse?.data?.props) ? searchResponse.data.props : [];
     property = pickBestMatch(props, address) || pickFirst(props);
+
+    if (!property) {
+      const fallbackLocation = extractLocation(address);
+      if (fallbackLocation && fallbackLocation !== address) {
+        const fallbackResponse = await axios.get(
+          `https://${ZILLOW_HOST}/propertyExtendedSearch`,
+          { params: { location: fallbackLocation, status_type: "ForSale" }, headers }
+        );
+        props = Array.isArray(fallbackResponse?.data?.props) ? fallbackResponse.data.props : [];
+        property = pickBestMatch(props, address) || pickFirst(props);
+      }
+    }
 
     if (!property) {
       return res.status(404).json({
