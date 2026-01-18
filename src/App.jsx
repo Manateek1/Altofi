@@ -180,6 +180,10 @@ function Styles() {
       .theme-dark .summaryTitle { color: #d9e7ff; }
       .theme-dark .summaryBody { color: #eef5ff; }
       .theme-dark .summaryEmpty { color: #d9e7ff; }
+      .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+      .theme-dark .autoHint { color: #d9e7ff; }
+      .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+      .theme-dark .footerNote { color: #d9e7ff; }
       .viewTabs { display:flex; gap:8px; margin: 10px 0 18px; }
       .tabBtn { background: transparent; color: var(--ink); border:1px solid var(--border); border-radius:999px; padding:6px 12px; cursor:pointer; }
       .tabBtn.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
@@ -872,6 +876,12 @@ export default function App() {
           clearStickyFocus();
           setShowSuggestions(true);
         }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            runAutofill();
+          }
+        }}
         onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
       />
       {showSuggestions && addressSuggestions.length > 0 && (
@@ -894,6 +904,7 @@ export default function App() {
         </div>
       )}
     </div>
+    <div className="autoHint">Press Enter or click a suggestion to autofill.</div>
   </div>
   {autofillError && <div className="errorInline">{autofillError}</div>}
   <Inputs
@@ -1171,6 +1182,7 @@ export default function App() {
             </>
           )}
         </section>
+        <div className="footerNote">Registered to RentMaxAI</div>
           </>
         )}
       </div>
