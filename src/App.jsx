@@ -25,6 +25,17 @@ function Styles() {
         --accent-2: #1f3e44;
         --shadow: rgba(20, 24, 32, 0.1);
       }
+      .theme-dark {
+        --bg: #0c1016;
+        --bg-2: #0b0f14;
+        --ink: #e7ecf2;
+        --muted: #9aa4b2;
+        --card: #111821;
+        --border: #1f2a38;
+        --accent: #4aa3ff;
+        --accent-2: #14324d;
+        --shadow: rgba(5, 10, 18, 0.45);
+      }
 
       *,*::before,*::after { box-sizing: border-box; }
       html, body, #root { height: 100%; }
@@ -36,6 +47,12 @@ function Styles() {
         background:
           radial-gradient(1100px 520px at 6% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
           radial-gradient(900px 520px at 100% 0%, #efece6 0%, rgba(240,235,225,0) 65%),
+          linear-gradient(180deg, var(--bg), var(--bg-2));
+      }
+      .theme-dark body {
+        background:
+          radial-gradient(1000px 520px at 10% -10%, #132033 0%, rgba(19,32,51,0) 60%),
+          radial-gradient(900px 520px at 100% 0%, #0f1a26 0%, rgba(15,26,38,0) 65%),
           linear-gradient(180deg, var(--bg), var(--bg-2));
       }
 
@@ -80,6 +97,10 @@ function Styles() {
         cursor: pointer;
         transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
       }
+      .theme-dark .btn {
+        background: #131b26;
+        border-color: #223043;
+      }
       .btn:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 8px 16px -12px var(--shadow); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
       .inputSm, .selectSm {
@@ -90,6 +111,10 @@ function Styles() {
         background: #fff;
         color: var(--ink);
         outline: none;
+      }
+      .theme-dark .inputSm, .theme-dark .selectSm {
+        background: #0f151f;
+        color: var(--ink);
       }
       .autoWrap { position: relative; flex: 1; }
       .autoList {
@@ -310,6 +335,7 @@ function runCalc(values) {
 export default function App() {
   const [density, setDensity] = useState("cozy"); // or 'dense'
   const [view, setView] = useState("rentmax");
+  const [theme, setTheme] = useState("light");
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
   const [autofillStatus, setAutofillStatus] = useState("idle");
@@ -759,7 +785,7 @@ export default function App() {
   return (
     <>
       <Styles />
-      <div className={density === "dense" ? "wrap dense" : "wrap"}>
+      <div className={`${density === "dense" ? "wrap dense" : "wrap"} ${theme === "dark" ? "theme-dark" : ""}`}>
         <h1 className="title">RentMax AI</h1>
         <div className="viewTabs">
           <button
@@ -775,6 +801,13 @@ export default function App() {
             onClick={() => setView("wealthmax")}
           >
             Wealthmax
+          </button>
+          <button
+            className="tabBtn"
+            type="button"
+            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          >
+            {theme === "dark" ? "Light Mode" : "Dark Mode"}
           </button>
         </div>
         {view === "wealthmax" ? (
