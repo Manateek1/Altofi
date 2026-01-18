@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 
+const API_BASE =
+  typeof window !== "undefined" && window.location.origin.includes("localhost")
+    ? "https://rentmaxai.vercel.app"
+    : "";
+
 const COINS = [
   { id: "bitcoin", name: "Bitcoin", symbol: "BTC" },
   { id: "ethereum", name: "Ethereum", symbol: "ETH" },
@@ -152,7 +157,7 @@ function WealthmaxStyles() {
         color: #6a747f;
       }
       .theme-dark .wealthmax .eyebrow {
-        color: #98b1d1;
+        color: #d9e7ff;
       }
 
       .wealthmax .hero h1 {
@@ -166,7 +171,7 @@ function WealthmaxStyles() {
         color: #46505a;
       }
       .theme-dark .wealthmax .subtitle {
-        color: #b7c7dd;
+        color: #d9e7ff;
       }
 
       .wealthmax .actions {
@@ -221,7 +226,7 @@ function WealthmaxStyles() {
         color: #f8f6f2;
       }
       .theme-dark .wealthmax .nav button {
-        color: #c7d8f0;
+        color: #e6f0ff;
       }
       .theme-dark .wealthmax .nav button.active {
         background: #244c77;
@@ -233,7 +238,7 @@ function WealthmaxStyles() {
         color: #5b6670;
       }
       .theme-dark .wealthmax .timestamp {
-        color: #9fb7d8;
+        color: #d9e7ff;
       }
 
       .wealthmax .error {
@@ -286,7 +291,7 @@ function WealthmaxStyles() {
         letter-spacing: 0.05em;
       }
       .theme-dark .wealthmax .symbol {
-        color: #9fb7d8;
+        color: #d9e7ff;
       }
 
       .wealthmax .pill {
@@ -314,7 +319,7 @@ function WealthmaxStyles() {
         font-weight: 600;
       }
       .theme-dark .wealthmax .change {
-        color: #b7c7dd;
+        color: #e6f0ff;
       }
 
       .wealthmax .note {
@@ -323,7 +328,7 @@ function WealthmaxStyles() {
         color: #7a848e;
       }
       .theme-dark .wealthmax .note {
-        color: #9fb7d8;
+        color: #d9e7ff;
       }
 
       @media (max-width: 720px) {

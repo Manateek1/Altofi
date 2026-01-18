@@ -28,8 +28,8 @@ function Styles() {
       .theme-dark {
         --bg: #0a0f16;
         --bg-2: #070b10;
-        --ink: #e6f0ff;
-        --muted: #9fb7d8;
+        --ink: #eef5ff;
+        --muted: #d9e7ff;
         --card: #0f1824;
         --border: #1a2a3d;
         --accent: #57a6ff;
@@ -75,7 +75,7 @@ function Styles() {
       .row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; }
       .label { color: var(--muted); font-size: 13px; }
       .theme-dark .row { color: #e6f0ff; }
-      .theme-dark .label { color: #c2d6f2; }
+      .theme-dark .label { color: #d9e7ff; }
       .hr { border-top: 1px solid var(--border); margin: 12px 0; }
       .pos { color: #187f5a; font-weight: 700; }
       .neg { color: #b5473c; font-weight: 700; }
@@ -175,9 +175,9 @@ function Styles() {
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
       .theme-dark .summaryBox { background: #0c131d; }
-      .theme-dark .summaryTitle { color: #b8c8e2; }
-      .theme-dark .summaryBody { color: #e6f0ff; }
-      .theme-dark .summaryEmpty { color: #9fb7d8; }
+      .theme-dark .summaryTitle { color: #d9e7ff; }
+      .theme-dark .summaryBody { color: #eef5ff; }
+      .theme-dark .summaryEmpty { color: #d9e7ff; }
       .viewTabs { display:flex; gap:8px; margin: 10px 0 18px; }
       .tabBtn { background: transparent; color: var(--ink); border:1px solid var(--border); border-radius:999px; padding:6px 12px; cursor:pointer; }
       .tabBtn.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
@@ -254,25 +254,25 @@ const saveLS = (arr) => { try { localStorage.setItem(LS_KEY, JSON.stringify(arr)
 /* ---------- Defaults ---------- */
 const DEFAULTS = {
   address: "",
-  beds: "5",
-  baths: "5",
-  sqft: "3537",
-  targetRent: "13500",
-  vacancyRatePct: "5",
+  beds: "",
+  baths: "",
+  sqft: "",
+  targetRent: "0",
+  vacancyRatePct: "0",
   mgmtFeePct: "0",
-  insurance: "330",
+  insurance: "0",
   hoa: "0",
-  maintenance: "300",
+  maintenance: "0",
   mortgagePI: "0",
-  propertyTaxAnnual: "34500",
+  propertyTaxAnnual: "0",
 
   /* Finance (loan) */
   purchasePrice: "",
-  downPct: "20",
-  ratePct: "6.5",
-  termYears: "30",
-  pmiAnnualPct: "0.6",
-  closingCostPct: "3",
+  downPct: "",
+  ratePct: "",
+  termYears: "",
+  pmiAnnualPct: "",
+  closingCostPct: "",
   useLoan: "1",
   capexAnnual: "0",
 };
@@ -783,6 +783,13 @@ export default function App() {
   const maxRent = Math.max(minRent, Math.round(sliderBase * 1.1));
   const onSlider = (e) => setFieldExternal("targetRent", String(e.target.value));
   const recenterSlider = () => setSliderBase(toNum(form.targetRent));
+  useEffect(() => {
+    const current = toNum(form.targetRent);
+    if (!Number.isFinite(current)) return;
+    if (current < minRent || current > maxRent) {
+      setSliderBase(current);
+    }
+  }, [form.targetRent, minRent, maxRent]);
 
   /* ----- Right-card finance inputs (masked on blur) ----- */
   const maskOnBlur = (key) => (e) => setFieldExternal(key, maskThousands(e.target.value));
