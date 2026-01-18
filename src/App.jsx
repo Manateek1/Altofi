@@ -723,12 +723,6 @@ export default function App() {
             clearStickyFocus();
             setShowSuggestions(true);
           }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              runAutofill();
-            }
-          }}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
         />
         {showSuggestions && addressSuggestions.length > 0 && (
@@ -754,17 +748,10 @@ export default function App() {
       <button
         className="btn"
         type="button"
-        disabled={autofillStatus === "loading"}
-        onClick={() => runAutofill()}
+        disabled
+        title="Pick an address from the suggestions to run autofill"
       >
-        {autofillStatus === "loading" ? (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <span className="spinner" />
-            Loading
-          </span>
-        ) : (
-          "Autofill"
-        )}
+        Select address
       </button>
     </div>
   </div>
