@@ -55,22 +55,6 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
 
   return (
     <form onSubmit={(e) => e.preventDefault()} noValidate>
-      <label style={label}>
-        <span style={labelSpan}>Address</span>
-        <input
-          ref={(el) => (refs.current.address = el)}
-          data-field="address"
-          style={base}
-          type="text"
-          value={values.address}
-          onChange={onChange("address")}
-          onFocus={onFocus("address")}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="123 Main St"
-        />
-      </label>
-
       <div style={two}>
         <label style={label}>
           <span style={labelSpan}>Beds</span>

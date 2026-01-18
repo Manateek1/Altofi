@@ -15,15 +15,15 @@ function Styles() {
       @import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
       :root {
-        --bg: #f7f4ee;
-        --bg-2: #eef1f4;
-        --ink: #1b1d20;
-        --muted: #5b6670;
-        --card: #ffffff;
-        --border: #e6e0d7;
-        --accent: #1f7a6b;
-        --accent-2: #0f4c5c;
-        --shadow: rgba(20, 24, 32, 0.12);
+        --bg: #f4f3ef;
+        --bg-2: #ecebea;
+        --ink: #1d1f22;
+        --muted: #5f666e;
+        --card: #fbfbfa;
+        --border: #ddd8cf;
+        --accent: #2c6c61;
+        --accent-2: #1f3e44;
+        --shadow: rgba(20, 24, 32, 0.1);
       }
 
       *,*::before,*::after { box-sizing: border-box; }
@@ -35,15 +35,15 @@ function Styles() {
         font: 15px/1.5 "Space Grotesk", ui-sans-serif, system-ui;
         background:
           radial-gradient(1100px 520px at 6% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
-          radial-gradient(900px 520px at 100% 0%, #f0ebe1 0%, rgba(240,235,225,0) 65%),
+          radial-gradient(900px 520px at 100% 0%, #efece6 0%, rgba(240,235,225,0) 65%),
           linear-gradient(180deg, var(--bg), var(--bg-2));
       }
 
-      .wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
-      .title { font-family: "DM Serif Display", "Space Grotesk", serif; font-size: 36px; font-weight: 400; margin: 0 0 6px; }
+      .wrap { width: 100%; max-width: 1320px; margin: 0 auto; padding: 44px 40px 90px; }
+      .title { font-family: "DM Serif Display", "Space Grotesk", serif; font-size: 38px; font-weight: 400; margin: 0 0 6px; }
       .sub { color: var(--muted); margin: 0 0 16px; }
-      .grid { display: grid; gap: 20px; align-items: start; }
-      @media (min-width: 980px) { .grid { grid-template-columns: minmax(360px, 460px) minmax(0,1fr); } }
+      .grid { display: grid; gap: 24px; align-items: start; }
+      @media (min-width: 980px) { .grid { grid-template-columns: minmax(360px, 480px) minmax(0,1fr); } }
 
       .card {
         background: var(--card);
@@ -72,7 +72,7 @@ function Styles() {
       }
       .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
       .btn {
-        background: #f3efe7;
+        background: #f1eee7;
         color: var(--ink);
         border: 1px solid #d8d1c6;
         border-radius: 10px;
@@ -133,7 +133,7 @@ function Styles() {
       .slider input[type="range"] { width:100%; accent-color: var(--accent); }
       .hintWrap { margin-top: 6px; }
       .hint { font-size: 12px; color: #9a7b2e; }
-      .summaryBox { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #fbfaf7; }
+      .summaryBox { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8f7f2; }
       .summaryTitle { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
       .summaryBody { white-space: pre-wrap; font-size: 13px; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
@@ -783,56 +783,51 @@ export default function App() {
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {/* LEFT: Inputs + presets + hints */}
           <section className="card">
-  {/* AI Autofill */}
   <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
-    <span className="label">AI Autofill</span>
-    <div style={{ display: "flex", gap: 8, flex: 1 }}>
-      <div className="autoWrap">
-        <input
-          className="inputSm"
-          style={{ width: "100%" }}
-          type="text"
-          placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
-          value={form.address}
-          onChange={(e) => {
-            clearStickyFocus();
-            setFieldExternal("address", e.target.value);
-            setShowSuggestions(true);
-          }}
-          onFocus={() => {
-            clearStickyFocus();
-            setShowSuggestions(true);
-          }}
-          onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
-        />
-        {showSuggestions && addressSuggestions.length > 0 && (
-          <div className="autoList">
-            {addressSuggestions.map((item) => (
-              <button
-                key={item.id || item.label}
-                type="button"
-                className="autoItem"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setFieldExternal("address", item.label);
-                  setShowSuggestions(false);
-                  runAutofill(item.label);
-                }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <button
-        className="btn"
-        type="button"
-        disabled
-        title="Pick an address from the suggestions to run autofill"
-      >
-        Select address
-      </button>
+    <div>
+      <div className="label">Property Address</div>
+      <div style={{ fontSize: 18, fontWeight: 600 }}>AI Autofill</div>
+    </div>
+    <span className="label">Click a suggestion to fill</span>
+  </div>
+  <div className="row" style={{ paddingTop: 0 }}>
+    <div className="autoWrap">
+      <input
+        className="inputSm"
+        style={{ width: "100%", height: 42 }}
+        type="text"
+        placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
+        value={form.address}
+        onChange={(e) => {
+          clearStickyFocus();
+          setFieldExternal("address", e.target.value);
+          setShowSuggestions(true);
+        }}
+        onFocus={() => {
+          clearStickyFocus();
+          setShowSuggestions(true);
+        }}
+        onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
+      />
+      {showSuggestions && addressSuggestions.length > 0 && (
+        <div className="autoList">
+          {addressSuggestions.map((item) => (
+            <button
+              key={item.id || item.label}
+              type="button"
+              className="autoItem"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setFieldExternal("address", item.label);
+                setShowSuggestions(false);
+                runAutofill(item.label);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   </div>
   {autofillError && <div className="errorInline">{autofillError}</div>}
@@ -859,9 +854,9 @@ export default function App() {
               </div>
             )}
             <div className="summaryBox">
-              <div className="summaryTitle">AI Summary</div>
+              <div className="summaryTitle">Property Summary</div>
               <div className={`summaryBody ${aiSummary ? "" : "summaryEmpty"}`}>
-                {aiSummary || "Run Autofill to generate a short property summary."}
+                {aiSummary || "Summary appears after autofill."}
               </div>
               {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
             </div>
@@ -1021,99 +1016,96 @@ export default function App() {
             <div className="row"><span className="label">Break-Even Rent</span><span className="mono">{calc.breakEvenRent==null?"-":fmtUSD(calc.breakEvenRent)}</span></div>
             <div className="row"><span className="label">Break-Even Occupancy</span><span className="mono">{calc.breakEvenOcc==null?"-":fmtPct((calc.breakEvenOcc*100))}</span></div>
 
-            {/* Portfolio (table) */}
-            <div className="hr" />
-            <div className="portfolio">
-              <div className="row" style={{ paddingTop: 0 }}>
-                <span className="label">Portfolio</span>
-                <span>
-                  <input className="inputSm" placeholder="Filter..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
-                  <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Table</button>
-                </span>
-              </div>
-              <div className="tableWrap">
+          </section>
+        </div>
+        <section className="card" style={{ marginTop: 24 }}>
+          <div className="row" style={{ paddingTop: 0 }}>
+            <span className="label">Portfolio</span>
+            <span>
+              <input className="inputSm" placeholder="Filter..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
+              <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Table</button>
+            </span>
+          </div>
+          <div className="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th className="sort" onClick={()=>{ setSortKey("name"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Name {sortKey==="name"?(sortDir==="asc"?"^":"v"):""}</th>
+                  <th className="sort" onClick={()=>{ setSortKey("rent"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Rent {sortKey==="rent"?(sortDir==="asc"?"^":"v"):""}</th>
+                  <th className="sort" onClick={()=>{ setSortKey("cf"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cash Flow {sortKey==="cf"?(sortDir==="asc"?"^":"v"):""}</th>
+                  <th className="sort" onClick={()=>{ setSortKey("noi"); setSortDir(d=>d==="asc"?"desc":"asc");}}>NOI {sortKey==="noi"?(sortDir==="asc"?"^":"v"):""}</th>
+                  <th className="sort" onClick={()=>{ setSortKey("cap"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cap % {sortKey==="cap"?(sortDir==="asc"?"^":"v"):""}</th>
+                  <th className="sort" onClick={()=>{ setSortKey("dscr"); setSortDir(d=>d==="asc"?"desc":"asc");}}>DSCR {sortKey==="dscr"?(sortDir==="asc"?"^":"v"):""}</th>
+                  <th className="sort" onClick={()=>{ setSortKey("coc"); setSortDir(d=>d==="asc"?"desc":"asc");}}>CoC % {sortKey==="coc"?(sortDir==="asc"?"^":"v"):""}</th>
+                  <th>Actions</th>
+                  <th>Compare</th>
+                </tr>
+              </thead>
+              <tbody>
+                {portfolio.map((r) => (
+                  <tr key={r.id}>
+                    <td style={{ textAlign:"left" }}>{r.name}</td>
+                    <td className="mono">{fmtUSD(r.rent)}</td>
+                    <td className={`mono ${r.cf>=0?"pos":"neg"}`}>{fmtUSD(r.cf)}</td>
+                    <td className="mono">{fmtUSD(r.noi)}</td>
+                    <td className="mono">{r.cap==null?"-":fmtPct(Math.round(r.cap*100)/100)}</td>
+                    <td className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</td>
+                    <td className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</td>
+                    <td>
+                      <button className="btn" onClick={()=>loadScenario(r.id)} type="button">Load</button>{" "}
+                      <button className="btn" onClick={()=>duplicateScenario(r.id)} type="button">Duplicate</button>
+                    </td>
+                    <td>
+                      <input type="checkbox" checked={compareIds.includes(r.id)} onChange={()=>toggleCompare(r.id)} />
+                    </td>
+                  </tr>
+                ))}
+                {portfolio.length === 0 && (
+                  <tr><td colSpan={9} className="muted" style={{ textAlign:"center", padding:"16px" }}>No scenarios yet - save one or import CSV.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {compareIds.length > 0 && (
+            <>
+              <div className="row"><span className="label">Compare Selected</span><span><button className="btn" onClick={clearCompare} type="button">Clear</button></span></div>
+              <div className="tableWrap" style={{ marginTop: 8 }}>
                 <table>
                   <thead>
                     <tr>
-                      <th className="sort" onClick={()=>{ setSortKey("name"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Name {sortKey==="name"?(sortDir==="asc"?"^":"v"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("rent"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Rent {sortKey==="rent"?(sortDir==="asc"?"^":"v"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("cf"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cash Flow {sortKey==="cf"?(sortDir==="asc"?"^":"v"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("noi"); setSortDir(d=>d==="asc"?"desc":"asc");}}>NOI {sortKey==="noi"?(sortDir==="asc"?"^":"v"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("cap"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cap % {sortKey==="cap"?(sortDir==="asc"?"^":"v"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("dscr"); setSortDir(d=>d==="asc"?"desc":"asc");}}>DSCR {sortKey==="dscr"?(sortDir==="asc"?"^":"v"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("coc"); setSortDir(d=>d==="asc"?"desc":"asc");}}>CoC % {sortKey==="coc"?(sortDir==="asc"?"^":"v"):""}</th>
-                      <th>Actions</th>
-                      <th>Compare</th>
+                      <th>Metric</th>
+                      {compareIds.map((id)=> {
+                        const s = scenarios.find(x=>x.id===id);
+                        return <th key={id} style={{ textAlign:"left" }}>{s?.name || id}</th>;
+                      })}
                     </tr>
                   </thead>
                   <tbody>
-                    {portfolio.map((r) => (
-                      <tr key={r.id}>
-                        <td style={{ textAlign:"left" }}>{r.name}</td>
-                        <td className="mono">{fmtUSD(r.rent)}</td>
-                        <td className={`mono ${r.cf>=0?"pos":"neg"}`}>{fmtUSD(r.cf)}</td>
-                        <td className="mono">{fmtUSD(r.noi)}</td>
-                        <td className="mono">{r.cap==null?"-":fmtPct(Math.round(r.cap*100)/100)}</td>
-                        <td className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</td>
-                        <td className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</td>
-                        <td>
-                          <button className="btn" onClick={()=>loadScenario(r.id)} type="button">Load</button>{" "}
-                          <button className="btn" onClick={()=>duplicateScenario(r.id)} type="button">Duplicate</button>
-                        </td>
-                        <td>
-                          <input type="checkbox" checked={compareIds.includes(r.id)} onChange={()=>toggleCompare(r.id)} />
-                        </td>
-                      </tr>
-                    ))}
-                    {portfolio.length === 0 && (
-                      <tr><td colSpan={9} className="muted" style={{ textAlign:"center", padding:"16px" }}>No scenarios yet - save one or import CSV.</td></tr>
-                    )}
+                    {(() => {
+                      const cols = compareIds.map(id => runCalc((scenarios.find(x=>x.id===id)||{}).values||{}));
+                      const rows = [
+                        ["Rent", ...cols.map(c=>fmtUSD(c.rentMid))],
+                        ["Cash Flow (mo)", ...cols.map(c=>fmtUSD(c.monthlyCashFlow))],
+                        ["NOI (yr)", ...cols.map(c=>fmtUSD(c.noi))],
+                        ["Cap Rate", ...cols.map(c=>c.capRate==null?"-":fmtPct(Math.round(c.capRate*100)/100))],
+                        ["DSCR", ...cols.map(c=>c.dscr==null?"-":(Math.round(c.dscr*100)/100).toFixed(2))],
+                        ["CoC %", ...cols.map(c=>c.cashOnCash==null?"-":fmtPct(Math.round(c.cashOnCash*100)/100))],
+                        ["Break-Even Rent", ...cols.map(c=>c.breakEvenRent==null?"-":fmtUSD(c.breakEvenRent))],
+                      ];
+                      return rows.map((r,i)=>(
+                        <tr key={i}>
+                          <td style={{ textAlign:"left" }}>{r[0]}</td>
+                          {r.slice(1).map((v, j)=><td key={j}>{v}</td>)}
+                        </tr>
+                      ));
+                    })()}
                   </tbody>
                 </table>
               </div>
-
-              {/* Compare two selected rows */}
-              {compareIds.length > 0 && (
-                <>
-                  <div className="row"><span className="label">Compare Selected</span><span><button className="btn" onClick={clearCompare} type="button">Clear</button></span></div>
-                  <div className="tableWrap" style={{ marginTop: 8 }}>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Metric</th>
-                          {compareIds.map((id)=> {
-                            const s = scenarios.find(x=>x.id===id);
-                            return <th key={id} style={{ textAlign:"left" }}>{s?.name || id}</th>;
-                          })}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(() => {
-                          const cols = compareIds.map(id => runCalc((scenarios.find(x=>x.id===id)||{}).values||{}));
-                          const rows = [
-                            ["Rent", ...cols.map(c=>fmtUSD(c.rentMid))],
-                            ["Cash Flow (mo)", ...cols.map(c=>fmtUSD(c.monthlyCashFlow))],
-                            ["NOI (yr)", ...cols.map(c=>fmtUSD(c.noi))],
-                            ["Cap Rate", ...cols.map(c=>c.capRate==null?"-":fmtPct(Math.round(c.capRate*100)/100))],
-                            ["DSCR", ...cols.map(c=>c.dscr==null?"-":(Math.round(c.dscr*100)/100).toFixed(2))],
-                            ["CoC %", ...cols.map(c=>c.cashOnCash==null?"-":fmtPct(Math.round(c.cashOnCash*100)/100))],
-                            ["Break-Even Rent", ...cols.map(c=>c.breakEvenRent==null?"-":fmtUSD(c.breakEvenRent))],
-                          ];
-                          return rows.map((r,i)=>(
-                            <tr key={i}>
-                              <td style={{ textAlign:"left" }}>{r[0]}</td>
-                              {r.slice(1).map((v, j)=><td key={j}>{v}</td>)}
-                            </tr>
-                          ));
-                        })()}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-            </div>
-          </section>
-        </div>
+            </>
+          )}
+        </section>
         )}
       </div>
     </>
