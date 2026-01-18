@@ -157,6 +157,11 @@ function Styles() {
         font-size: 13px;
       }
       .chip:hover { border-color: #cdbfae; }
+      .theme-dark .chip {
+        background: #0f1824;
+        border-color: #213145;
+        color: #e6f0ff;
+      }
       .sliderRow { display:grid; grid-template-columns: 1fr auto; gap:12px; align-items:center; }
       .slider input[type="range"] { width:100%; accent-color: var(--accent); }
       .hintWrap { margin-top: 6px; }
@@ -166,9 +171,15 @@ function Styles() {
       .summaryBody { white-space: pre-wrap; font-size: 13px; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
+      .theme-dark .summaryBox { background: #0c131d; }
+      .theme-dark .summaryTitle { color: #b8c8e2; }
+      .theme-dark .summaryBody { color: #e6f0ff; }
+      .theme-dark .summaryEmpty { color: #9fb7d8; }
       .viewTabs { display:flex; gap:8px; margin: 10px 0 18px; }
       .tabBtn { background: transparent; color: var(--ink); border:1px solid var(--border); border-radius:999px; padding:6px 12px; cursor:pointer; }
       .tabBtn.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+      .theme-dark .tabBtn { color: #cfe1ff; border-color: #213145; }
+      .theme-dark .tabBtn.active { background: #1b3e63; border-color: #1b3e63; color: #f2f7ff; }
       .iframeWrap { border: 1px solid var(--border); border-radius: 16px; overflow:hidden; background:#fff; }
       .iframe { width:100%; height: calc(100vh - 220px); border:0; }
 
@@ -791,23 +802,23 @@ export default function App() {
       <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
       <div className={density === "dense" ? "wrap dense" : "wrap"}>
         <h1 className="title">RentMax AI</h1>
-        <div className="viewTabs">
-          <button
-            className={`tabBtn ${view === "rentmax" ? "active" : ""}`}
-            type="button"
-            onClick={() => setView("rentmax")}
-          >
-            Rentmax
-          </button>
-          <button
-            className={`tabBtn ${view === "wealthmax" ? "active" : ""}`}
-            type="button"
-            onClick={() => setView("wealthmax")}
-          >
-            Wealthmax
-          </button>
-        </div>
-        <div className="viewTabs" style={{ marginTop: -6 }}>
+        <div className="viewTabs" style={{ justifyContent: "space-between" }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              className={`tabBtn ${view === "rentmax" ? "active" : ""}`}
+              type="button"
+              onClick={() => setView("rentmax")}
+            >
+              Rentmax
+            </button>
+            <button
+              className={`tabBtn ${view === "wealthmax" ? "active" : ""}`}
+              type="button"
+              onClick={() => setView("wealthmax")}
+            >
+              Wealthmax
+            </button>
+          </div>
           <button
             className="tabBtn"
             type="button"
