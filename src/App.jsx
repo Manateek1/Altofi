@@ -71,7 +71,7 @@ function Styles() {
         min-height: 100%;
       }
 
-      .wrap { width: 100%; max-width: 1480px; margin: 0 auto; padding: 36px 32px 80px; }
+      .wrap { width: 100%; max-width: 1680px; margin: 0 auto; padding: 32px 24px 80px; }
       .title { font-family: "DM Serif Display", "Space Grotesk", serif; font-size: 38px; font-weight: 400; margin: 0 0 6px; }
       .sub { color: var(--muted); margin: 0 0 16px; }
       .grid { display: grid; gap: 24px; align-items: start; }
@@ -105,7 +105,7 @@ function Styles() {
         border-top-left-radius: 18px;
         border-top-right-radius: 18px;
       }
-      .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+      .bar { display:flex; gap:10px; align-items:center; flex-wrap: nowrap; justify-content:flex-end; overflow-x: auto; }
       .btn {
         background: #f1eee7;
         color: var(--ink);
@@ -1159,8 +1159,6 @@ export default function App() {
 
                 <input ref={fileCsvRef} type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e)=>onImportCSV(e.target.files?.[0])}/>
                 <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()} title="Bulk import properties via CSV">Import CSV</button>
-              </div>
-              <div className="cloudRow" style={{ marginTop: 8 }}>
                 <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
                 <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
                 {cloudError && <span className="cloudError">{cloudError}</span>}
