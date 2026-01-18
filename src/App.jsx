@@ -21,6 +21,7 @@ function Styles() {
         --muted: #5f666e;
         --card: #fbfbfa;
         --border: #ddd8cf;
+        --input-bg: #ffffff;
         --accent: #2c6c61;
         --accent-2: #1f3e44;
         --shadow: rgba(20, 24, 32, 0.1);
@@ -32,6 +33,7 @@ function Styles() {
         --muted: #d9e7ff;
         --card: #0f1824;
         --border: #1a2a3d;
+        --input-bg: #0b131e;
         --accent: #57a6ff;
         --accent-2: #123552;
         --shadow: rgba(4, 8, 14, 0.55);
@@ -398,7 +400,7 @@ export default function App() {
       try {
         const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
           query
-        )}.json?access_token=${mapboxToken}&autocomplete=true&types=address&limit=5`;
+        )}.json?access_token=${mapboxToken}&autocomplete=true&types=address&limit=5&country=us,ca`;
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) return;
         const data = await response.json();
