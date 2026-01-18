@@ -71,11 +71,11 @@ function Styles() {
         min-height: 100%;
       }
 
-      .wrap { width: 100%; max-width: 1320px; margin: 0 auto; padding: 44px 40px 90px; }
+      .wrap { width: 100%; max-width: 1480px; margin: 0 auto; padding: 36px 32px 80px; }
       .title { font-family: "DM Serif Display", "Space Grotesk", serif; font-size: 38px; font-weight: 400; margin: 0 0 6px; }
       .sub { color: var(--muted); margin: 0 0 16px; }
       .grid { display: grid; gap: 24px; align-items: start; }
-      @media (min-width: 980px) { .grid { grid-template-columns: minmax(360px, 480px) minmax(0,1fr); } }
+      @media (min-width: 980px) { .grid { grid-template-columns: minmax(520px, 620px) minmax(0,1fr); } }
 
       .card {
         background: var(--card);
@@ -1013,7 +1013,7 @@ export default function App() {
             </div>
           </div>
           <div className="cloudBox authBox">
-            <div className="cloudTitle">Cloud Login</div>
+            <div className="cloudTitle">Login</div>
             {user ? (
               <>
                 <div className="row" style={{ paddingTop: 0 }}>
@@ -1147,7 +1147,6 @@ export default function App() {
                 </select>
                 <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename</button>
                 <button className="btn" type="button" onClick={deleteScenario} disabled={!selectedId}>Delete</button>
-
                 <button className="btn" type="button" onClick={downloadCSV}>Export CSV</button>
                 <button className="btn" type="button" onClick={printPDF}>Print/PDF</button>
 
@@ -1160,6 +1159,11 @@ export default function App() {
 
                 <input ref={fileCsvRef} type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e)=>onImportCSV(e.target.files?.[0])}/>
                 <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()} title="Bulk import properties via CSV">Import CSV</button>
+              </div>
+              <div className="cloudRow" style={{ marginTop: 8 }}>
+                <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
+                <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
+                {cloudError && <span className="cloudError">{cloudError}</span>}
               </div>
 
               {/* Bulk CSV mapping/preview */}
@@ -1294,14 +1298,6 @@ export default function App() {
               <input className="inputSm" placeholder="Filter..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
               <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Table</button>
             </span>
-          </div>
-          <div className="cloudBox" style={{ marginBottom: 12 }}>
-            <div className="cloudTitle">Cloud Sync</div>
-            <div className="cloudRow">
-              <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
-              <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
-            </div>
-            {cloudError && <div className="cloudError">{cloudError}</div>}
           </div>
                     {chartData.length > 0 ? (
             <div className="chartGrid">
