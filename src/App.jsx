@@ -105,7 +105,7 @@ function Styles() {
         border-top-left-radius: 18px;
         border-top-right-radius: 18px;
       }
-      .bar { display:flex; gap:10px; align-items:center; flex-wrap: nowrap; justify-content:flex-end; overflow-x: auto; }
+      .bar { display:flex; gap:10px; align-items:center; flex-wrap: wrap; justify-content:flex-end; }
       .btn {
         background: #f1eee7;
         color: var(--ink);
