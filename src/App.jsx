@@ -1,6 +1,7 @@
 ﻿import React, { useMemo, useState, useEffect, useRef } from "react";
 import Inputs from "./utils/Inputs.jsx";
 import Wealthmax from "./wealthmax/Wealthmax.jsx";
+import { Analytics } from "@vercel/analytics/react";
 // If you're on localhost, call the deployed API instead.
 // Replace the domain if your Vercel URL is different.
 const API_BASE = typeof window !== "undefined" && window.location.origin.includes("localhost")
@@ -52,6 +53,11 @@ function Styles() {
       .slider input[type="range"] { width:100%; accent-color:#6ea8fe; }
       .hintWrap { margin-top:6px; }
       .hint { font-size:12px; color:#fbbf24; }
+      .summaryBox { margin-top: 12px; border: 1px solid #1f2a44; border-radius: 12px; padding: 12px; background: #0b1424; }
+      .summaryTitle { font-size: 13px; color: #9aa4b2; margin: 0 0 6px; }
+      .summaryBody { white-space: pre-wrap; font-size: 13px; color: #e5e7eb; }
+      .summaryEmpty { color: #9aa4b2; }
+      .summaryError { color: #fca5a5; font-size: 12px; margin-top: 6px; }
       .viewTabs { display:flex; gap:8px; margin: 10px 0 18px; }
       .tabBtn { background:transparent; color:#e5e7eb; border:1px solid #1f2a44; border-radius:999px; padding:6px 12px; cursor:pointer; }
       .tabBtn.active { background:#111b2e; border-color:#2b3a63; }
@@ -93,7 +99,7 @@ const fmtUSD = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
     .format(Number.isFinite(n) ? n : 0);
 
-const fmtPct = (p) => (Number.isFinite(p) ? `${(Math.round(p * 100) / 100).toFixed(2)}%` : "â€”");
+const fmtPct = (p) => (Number.isFinite(p) ? `${(Math.round(p * 100) / 100).toFixed(2)}%` : "-");
 
 const toNum = (v) => {
   const s = String(v ?? "").replace(/,/g, "").trim();
@@ -230,6 +236,8 @@ export default function App() {
   const [autofillError, setAutofillError] = useState("");
   const [addressSuggestions, setAddressSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [aiSummary, setAiSummary] = useState("");
+  const [aiSummaryError, setAiSummaryError] = useState("");
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
   const [form, setForm] = useState({ ...DEFAULTS });
@@ -245,6 +253,10 @@ export default function App() {
     setSelection({ start, end });
   };
   const setFieldExternal = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const clearStickyFocus = () => {
+    setActiveField(null);
+    setSelection({ start: null, end: null });
+  };
 
   useEffect(() => {
     if (!mapboxToken) {
@@ -284,6 +296,48 @@ export default function App() {
       clearTimeout(handle);
     };
   }, [form.address, mapboxToken]);
+
+  const runAutofill = async (addr) => {
+    const address = (addr || form.address || "").trim();
+    if (!address) {
+      setAutofillError("Enter an address first.");
+      return;
+    }
+    setAutofillStatus("loading");
+    setAutofillError("");
+    setAiSummaryError("");
+    try {
+      const qs = new URLSearchParams({ address }).toString();
+      const res = await fetch(`/api/estimates?${qs}`);
+      const json = await res.json().catch(() => ({}));
+
+      if (!res.ok) throw new Error(json.error || "Fetch failed");
+
+      if (json?.beds) setFieldExternal("beds", String(json.beds));
+      if (json?.baths) setFieldExternal("baths", String(json.baths));
+      if (json?.sqft) setFieldExternal("sqft", String(json.sqft));
+
+      const est =
+        json?.estRent ??
+        json?.rentEstimate ??
+        json?.price ??
+        null;
+
+      if (est != null) setFieldExternal("targetRent", String(est));
+      if (json?.aiAnalysis) {
+        setAiSummary(String(json.aiAnalysis));
+      } else {
+        setAiSummary("");
+        setAiSummaryError("AI summary unavailable. Check OPENAI_API_KEY.");
+      }
+      setAutofillStatus("success");
+    } catch (err) {
+      console.error("Autofill error:", err);
+      setAutofillStatus("error");
+      setAutofillError(err.message || "Autofill failed.");
+      setAiSummary("");
+    }
+  };
 
   /* ----- Scenarios (save/load/rename/delete/import/export) ----- */
   const [scenarios, setScenarios] = useState([]);
@@ -360,7 +414,7 @@ export default function App() {
   };
   const fileJsonRef = useRef(null);
 
-  /* ----- Bulk CSV Import (map â†’ preview â†’ import) ----- */
+  /* ----- Bulk CSV Import (map -> preview -> import) ----- */
   const [csvMap, setCsvMap] = useState(null);
   const fileCsvRef = useRef(null);
 
@@ -614,11 +668,11 @@ export default function App() {
 
   /* ----- Hints (validation) ----- */
   const hints = [];
-  if (toNum(form.vacancyRatePct) > 100 || toNum(form.vacancyRatePct) < 0) hints.push("Vacancy % should be 0â€“100 (clamped in calc).");
-  if (toNum(form.mgmtFeePct) > 100 || toNum(form.mgmtFeePct) < 0) hints.push("Management % should be 0â€“100 (clamped in calc).");
-  if (toNum(form.targetRent) < 0) hints.push("Target Rent canâ€™t be negative (treated as 0).");
-  if (toNum(form.propertyTaxAnnual) < 0) hints.push("Property Tax canâ€™t be negative (treated as 0).");
-  if (toNum(form.purchasePrice) && calc.noi < 0) hints.push("NOI is negative â€” cap rate not meaningful.");
+  if (toNum(form.vacancyRatePct) > 100 || toNum(form.vacancyRatePct) < 0) hints.push("Vacancy % should be 0-100 (clamped in calc).");
+  if (toNum(form.mgmtFeePct) > 100 || toNum(form.mgmtFeePct) < 0) hints.push("Management % should be 0-100 (clamped in calc).");
+  if (toNum(form.targetRent) < 0) hints.push("Target Rent can't be negative (treated as 0).");
+  if (toNum(form.propertyTaxAnnual) < 0) hints.push("Property Tax can't be negative (treated as 0).");
+  if (toNum(form.purchasePrice) && calc.noi < 0) hints.push("NOI is negative - cap rate not meaningful.");
 
   const wide = typeof window !== "undefined" && window.innerWidth >= 920;
 
@@ -661,10 +715,20 @@ export default function App() {
           placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
           value={form.address}
           onChange={(e) => {
+            clearStickyFocus();
             setFieldExternal("address", e.target.value);
             setShowSuggestions(true);
           }}
-          onFocus={() => setShowSuggestions(true)}
+          onFocus={() => {
+            clearStickyFocus();
+            setShowSuggestions(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              runAutofill();
+            }
+          }}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
         />
         {showSuggestions && addressSuggestions.length > 0 && (
@@ -678,6 +742,7 @@ export default function App() {
                 onClick={() => {
                   setFieldExternal("address", item.label);
                   setShowSuggestions(false);
+                  runAutofill(item.label);
                 }}
               >
                 {item.label}
@@ -690,40 +755,7 @@ export default function App() {
         className="btn"
         type="button"
         disabled={autofillStatus === "loading"}
-        onClick={async () => {
-          const addr = (form.address || "").trim();
-          if (!addr) {
-            setAutofillError("Enter an address first.");
-            return;
-          }
-          setAutofillStatus("loading");
-          setAutofillError("");
-          try {
-            const qs = new URLSearchParams({ address: addr }).toString();
-            const res = await fetch(`/api/estimates?${qs}`);
-            const json = await res.json().catch(() => ({}));
-
-            if (!res.ok) throw new Error(json.error || "Fetch failed");
-
-            if (json?.beds) setFieldExternal("beds", String(json.beds));
-            if (json?.baths) setFieldExternal("baths", String(json.baths));
-            if (json?.sqft) setFieldExternal("sqft", String(json.sqft));
-
-            // accept several possible names from the API
-            const est =
-              json?.estRent ??
-              json?.rentEstimate ??
-              json?.price ??
-              null;
-
-            if (est != null) setFieldExternal("targetRent", String(est));
-            setAutofillStatus("success");
-          } catch (err) {
-            console.error("Autofill error:", err);
-            setAutofillStatus("error");
-            setAutofillError(err.message || "Autofill failed.");
-          }
-        }}
+        onClick={() => runAutofill()}
       >
         {autofillStatus === "loading" ? (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -752,13 +784,20 @@ export default function App() {
             </div>
             <div className="row" style={{ paddingTop: 0 }}>
               <span className="label">Assumptions</span>
-              <span className="mono">{calc.vacPct}% vac Â· {calc.mgmtPct}% mgmt Â· Maint ${Math.max(0, toNum(form.maintenance))}</span>
+              <span className="mono">{calc.vacPct}% vac / {calc.mgmtPct}% mgmt / Maint ${Math.max(0, toNum(form.maintenance))}</span>
             </div>
             {hints.length > 0 && (
               <div className="hintWrap">
-                {hints.map((h, i) => (<div key={i} className="hint">â€¢ {h}</div>))}
+                {hints.map((h, i) => (<div key={i} className="hint">- {h}</div>))}
               </div>
             )}
+            <div className="summaryBox">
+              <div className="summaryTitle">AI Summary</div>
+              <div className={`summaryBody ${aiSummary ? "" : "summaryEmpty"}`}>
+                {aiSummary || "Run Autofill to generate a short property summary."}
+              </div>
+              {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
+            </div>
           </section>
 
           {/* RIGHT: Actions + Finance + Results + Slider + Portfolio */}
@@ -771,9 +810,9 @@ export default function App() {
                 <input className="inputSm" type="text" value={scenarioName} onChange={(e)=>setScenarioName(e.target.value)} placeholder="Scenario name"/>
                 <button className="btn" type="button" onClick={saveScenario} title="Save (Ctrl/Cmd+S)">Save</button>
                 <select className="selectSm" ref={selectRef} value={selectedId} onChange={(e)=>loadScenario(e.target.value)}>
-                  <option value="">Loadâ€¦</option>
+                  <option value="">Load...</option>
                   {scenarios.map((s)=>(
-                    <option key={s.id} value={s.id}>{s.name} â€” {new Date(s.createdAt).toLocaleString()}</option>
+                    <option key={s.id} value={s.id}>{s.name} - {new Date(s.createdAt).toLocaleString()}</option>
                   ))}
                 </select>
                 <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename</button>
@@ -806,7 +845,7 @@ export default function App() {
                         <span className="label" style={{ textTransform:"none" }}>{key}</span>
                         <select className="selectSm" value={csvMap.map[key]||""}
                           onChange={(e)=>setCsvMap((m)=>({...m, map:{ ...m.map, [key]: e.target.value }}))}>
-                          <option value="">â€”</option>
+                          <option value="">-</option>
                           {csvMap.headers.map((h)=> <option key={h} value={h}>{h}</option>)}
                         </select>
                       </div>
@@ -871,7 +910,7 @@ export default function App() {
             <div className="slider">
               <div className="sliderRow">
                 <div>
-                  <div className="label">Rent Slider ({fmtUSD(minRent)}â€“{fmtUSD(maxRent)})</div>
+                  <div className="label">Rent Slider ({fmtUSD(minRent)}-{fmtUSD(maxRent)})</div>
                   <input type="range" min={minRent} max={maxRent} step={25} value={toNum(form.targetRent)} onChange={onSlider}/>
                 </div>
                 <div style={{ display:"grid", gap:6, justifyItems:"end" }}>
@@ -883,7 +922,7 @@ export default function App() {
 
             <div className="hr" />
             {/* Results */}
-            <div className="row"><span className="label">Address</span><span>{form.address || "â€”"}</span></div>
+            <div className="row"><span className="label">Address</span><span>{form.address || "-"}</span></div>
             <div className="row"><span className="label">Beds / Baths / SqFt</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
             <div className="hr" />
             <div className="row"><span className="label">Suggested Rent (Low)</span><span>{fmtUSD(calc.rentLow)}</span></div>
@@ -909,11 +948,11 @@ export default function App() {
             </div>
             <div className="hr" />
             <div className="row"><span className="label">NOI (annual)</span><span className="mono">{fmtUSD(calc.noi)}</span></div>
-            <div className="row"><span className="label">Cap Rate</span><span className="mono">{calc.capRate==null?"â€”":fmtPct(Math.round(calc.capRate*100)/100)}</span></div>
-            <div className="row"><span className="label">DSCR</span><span className="mono">{calc.dscr==null?"â€”":(Math.round(calc.dscr*100)/100).toFixed(2)}</span></div>
-            <div className="row"><span className="label">Cash-on-Cash</span><span className="mono">{calc.cashOnCash==null?"â€”":fmtPct(Math.round(calc.cashOnCash*100)/100)}</span></div>
-            <div className="row"><span className="label">Break-Even Rent</span><span className="mono">{calc.breakEvenRent==null?"â€”":fmtUSD(calc.breakEvenRent)}</span></div>
-            <div className="row"><span className="label">Break-Even Occupancy</span><span className="mono">{calc.breakEvenOcc==null?"â€”":fmtPct((calc.breakEvenOcc*100))}</span></div>
+            <div className="row"><span className="label">Cap Rate</span><span className="mono">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</span></div>
+            <div className="row"><span className="label">DSCR</span><span className="mono">{calc.dscr==null?"-":(Math.round(calc.dscr*100)/100).toFixed(2)}</span></div>
+            <div className="row"><span className="label">Cash-on-Cash</span><span className="mono">{calc.cashOnCash==null?"-":fmtPct(Math.round(calc.cashOnCash*100)/100)}</span></div>
+            <div className="row"><span className="label">Break-Even Rent</span><span className="mono">{calc.breakEvenRent==null?"-":fmtUSD(calc.breakEvenRent)}</span></div>
+            <div className="row"><span className="label">Break-Even Occupancy</span><span className="mono">{calc.breakEvenOcc==null?"-":fmtPct((calc.breakEvenOcc*100))}</span></div>
 
             {/* Portfolio (table) */}
             <div className="hr" />
@@ -921,7 +960,7 @@ export default function App() {
               <div className="row" style={{ paddingTop: 0 }}>
                 <span className="label">Portfolio</span>
                 <span>
-                  <input className="inputSm" placeholder="Filterâ€¦" value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
+                  <input className="inputSm" placeholder="Filter..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
                   <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Table</button>
                 </span>
               </div>
@@ -929,13 +968,13 @@ export default function App() {
                 <table>
                   <thead>
                     <tr>
-                      <th className="sort" onClick={()=>{ setSortKey("name"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Name {sortKey==="name"?(sortDir==="asc"?"â–²":"â–¼"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("rent"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Rent {sortKey==="rent"?(sortDir==="asc"?"â–²":"â–¼"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("cf"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cash Flow {sortKey==="cf"?(sortDir==="asc"?"â–²":"â–¼"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("noi"); setSortDir(d=>d==="asc"?"desc":"asc");}}>NOI {sortKey==="noi"?(sortDir==="asc"?"â–²":"â–¼"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("cap"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cap % {sortKey==="cap"?(sortDir==="asc"?"â–²":"â–¼"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("dscr"); setSortDir(d=>d==="asc"?"desc":"asc");}}>DSCR {sortKey==="dscr"?(sortDir==="asc"?"â–²":"â–¼"):""}</th>
-                      <th className="sort" onClick={()=>{ setSortKey("coc"); setSortDir(d=>d==="asc"?"desc":"asc");}}>CoC % {sortKey==="coc"?(sortDir==="asc"?"â–²":"â–¼"):""}</th>
+                      <th className="sort" onClick={()=>{ setSortKey("name"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Name {sortKey==="name"?(sortDir==="asc"?"^":"v"):""}</th>
+                      <th className="sort" onClick={()=>{ setSortKey("rent"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Rent {sortKey==="rent"?(sortDir==="asc"?"^":"v"):""}</th>
+                      <th className="sort" onClick={()=>{ setSortKey("cf"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cash Flow {sortKey==="cf"?(sortDir==="asc"?"^":"v"):""}</th>
+                      <th className="sort" onClick={()=>{ setSortKey("noi"); setSortDir(d=>d==="asc"?"desc":"asc");}}>NOI {sortKey==="noi"?(sortDir==="asc"?"^":"v"):""}</th>
+                      <th className="sort" onClick={()=>{ setSortKey("cap"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cap % {sortKey==="cap"?(sortDir==="asc"?"^":"v"):""}</th>
+                      <th className="sort" onClick={()=>{ setSortKey("dscr"); setSortDir(d=>d==="asc"?"desc":"asc");}}>DSCR {sortKey==="dscr"?(sortDir==="asc"?"^":"v"):""}</th>
+                      <th className="sort" onClick={()=>{ setSortKey("coc"); setSortDir(d=>d==="asc"?"desc":"asc");}}>CoC % {sortKey==="coc"?(sortDir==="asc"?"^":"v"):""}</th>
                       <th>Actions</th>
                       <th>Compare</th>
                     </tr>
@@ -947,9 +986,9 @@ export default function App() {
                         <td className="mono">{fmtUSD(r.rent)}</td>
                         <td className={`mono ${r.cf>=0?"pos":"neg"}`}>{fmtUSD(r.cf)}</td>
                         <td className="mono">{fmtUSD(r.noi)}</td>
-                        <td className="mono">{r.cap==null?"â€”":fmtPct(Math.round(r.cap*100)/100)}</td>
-                        <td className="mono">{r.dscr==null?"â€”":(Math.round(r.dscr*100)/100).toFixed(2)}</td>
-                        <td className="mono">{r.coc==null?"â€”":fmtPct(Math.round(r.coc*100)/100)}</td>
+                        <td className="mono">{r.cap==null?"-":fmtPct(Math.round(r.cap*100)/100)}</td>
+                        <td className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</td>
+                        <td className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</td>
                         <td>
                           <button className="btn" onClick={()=>loadScenario(r.id)} type="button">Load</button>{" "}
                           <button className="btn" onClick={()=>duplicateScenario(r.id)} type="button">Duplicate</button>
@@ -960,7 +999,7 @@ export default function App() {
                       </tr>
                     ))}
                     {portfolio.length === 0 && (
-                      <tr><td colSpan={9} className="muted" style={{ textAlign:"center", padding:"16px" }}>No scenarios yet â€” save one or import CSV.</td></tr>
+                      <tr><td colSpan={9} className="muted" style={{ textAlign:"center", padding:"16px" }}>No scenarios yet - save one or import CSV.</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -988,10 +1027,10 @@ export default function App() {
                             ["Rent", ...cols.map(c=>fmtUSD(c.rentMid))],
                             ["Cash Flow (mo)", ...cols.map(c=>fmtUSD(c.monthlyCashFlow))],
                             ["NOI (yr)", ...cols.map(c=>fmtUSD(c.noi))],
-                            ["Cap Rate", ...cols.map(c=>c.capRate==null?"â€”":fmtPct(Math.round(c.capRate*100)/100))],
-                            ["DSCR", ...cols.map(c=>c.dscr==null?"â€”":(Math.round(c.dscr*100)/100).toFixed(2))],
-                            ["CoC %", ...cols.map(c=>c.cashOnCash==null?"â€”":fmtPct(Math.round(c.cashOnCash*100)/100))],
-                            ["Break-Even Rent", ...cols.map(c=>c.breakEvenRent==null?"â€”":fmtUSD(c.breakEvenRent))],
+                            ["Cap Rate", ...cols.map(c=>c.capRate==null?"-":fmtPct(Math.round(c.capRate*100)/100))],
+                            ["DSCR", ...cols.map(c=>c.dscr==null?"-":(Math.round(c.dscr*100)/100).toFixed(2))],
+                            ["CoC %", ...cols.map(c=>c.cashOnCash==null?"-":fmtPct(Math.round(c.cashOnCash*100)/100))],
+                            ["Break-Even Rent", ...cols.map(c=>c.breakEvenRent==null?"-":fmtUSD(c.breakEvenRent))],
                           ];
                           return rows.map((r,i)=>(
                             <tr key={i}>

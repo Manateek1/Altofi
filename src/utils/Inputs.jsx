@@ -3,7 +3,7 @@ import React, { useLayoutEffect, useRef } from "react";
 /** Inputs with sticky focus:
  *  - We record which field is active + caret positions
  *  - After every render, we re-focus that field and restore the caret
- *  - Prevents the “kicked out of the box on each keystroke” issue
+ *  - Prevents the "kicked out of the box on each keystroke" issue
  */
 export default function Inputs({ values, setField, activeField, selection, onFocusField }) {
   // single ref map for all inputs
@@ -168,7 +168,7 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
           onFocus={onFocus("mgmtFeePct")}
           autoComplete="off"
           spellCheck={false}
-          placeholder="0–10"
+          placeholder="0-10"
         />
       </label>
 
