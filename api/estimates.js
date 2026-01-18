@@ -10,11 +10,29 @@ const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 
-const ZILLOW_HOST = "zillow-com1.p.rapidapi.com";
+const ZILLOW_HOST = "us-housing-market-data1.p.rapidapi.com";
+
+function normalizeAddress(raw) {
+  return String(raw || "")
+    .toLowerCase()
+    .replace(/[#.,]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function pickFirst(list) {
   if (!Array.isArray(list)) return null;
-  return list.find((item) => item && (item.zpid || item.property?.zpid)) || list[0] || null;
+  return list[0] || null;
+}
+
+function pickBestMatch(list, address) {
+  if (!Array.isArray(list) || !list.length) return null;
+  if (!address) return list[0];
+  const target = normalizeAddress(address);
+  const exact = list.find((item) => normalizeAddress(item?.address) === target);
+  if (exact) return exact;
+  const starts = list.find((item) => normalizeAddress(item?.address).startsWith(target));
+  return starts || list[0];
 }
 
 function normalizeEstimate(property) {
@@ -70,10 +88,10 @@ function normalizeEstimate(property) {
 }
 
 export default async function handler(req, res) {
-  const { address, zpid } = req.query;
+  const { address } = req.query;
 
-  if (!address && !zpid) {
-    return res.status(400).json({ error: "Missing address or zpid" });
+  if (!address) {
+    return res.status(400).json({ error: "Missing address" });
   }
 
   if (!process.env.RAPIDAPI_KEY) {
@@ -86,58 +104,34 @@ export default async function handler(req, res) {
   };
 
   let property = null;
-  let resolvedZpid = zpid || null;
+  let props = [];
 
   try {
-    if (!resolvedZpid && address) {
-      try {
-        const directResponse = await axios.get(
-          `https://${ZILLOW_HOST}/property`,
-          { params: { address }, headers }
-        );
-        if (directResponse?.data) {
-          property = directResponse.data;
-          resolvedZpid =
-            property?.zpid ??
-            property?.property?.zpid ??
-            resolvedZpid;
-        }
-      } catch {
-        // Fall back to search if direct lookup fails.
-      }
-    }
-
-    if (!property && !resolvedZpid && address) {
-      const searchResponse = await axios.get(
-        `https://${ZILLOW_HOST}/propertyExtendedSearch`,
-        { params: { location: address }, headers }
-      );
-      const list =
-        searchResponse?.data?.props ??
-        searchResponse?.data?.results ??
-        searchResponse?.data?.listResults ??
-        [];
-      const first = pickFirst(list);
-      resolvedZpid = first?.zpid ?? first?.property?.zpid ?? null;
-      if (first && !resolvedZpid) property = first;
-    }
-
-    if (!property && resolvedZpid) {
-      const zillowResponse = await axios.get(
-        `https://${ZILLOW_HOST}/property`,
-        { params: { zpid: resolvedZpid }, headers }
-      );
-      property = zillowResponse.data;
-    }
+    const searchResponse = await axios.get(
+      `https://${ZILLOW_HOST}/propertyExtendedSearch`,
+      { params: { location: address, status_type: "ForSale" }, headers }
+    );
+    props = Array.isArray(searchResponse?.data?.props) ? searchResponse.data.props : [];
+    property = pickBestMatch(props, address) || pickFirst(props);
 
     if (!property) {
       return res.status(404).json({
-        error: "No property data returned from Zillow",
-        zpid: resolvedZpid,
+        error: "No property data returned from the housing API",
       });
     }
 
     const normalized = normalizeEstimate(property);
+    if (!normalized.estRent && props.length) {
+      const rents = props
+        .map((p) => Number(p?.rentZestimate))
+        .filter((n) => Number.isFinite(n) && n > 0)
+        .sort((a, b) => a - b);
+      if (rents.length) {
+        const mid = Math.floor(rents.length / 2);
+        normalized.estRent =
+          rents.length % 2 ? rents[mid] : Math.round((rents[mid - 1] + rents[mid]) / 2);
+      }
+    }
     let aiAnalysis = null;
 
     if (openai) {
@@ -162,8 +156,9 @@ Return:
 
     return res.status(200).json({
       ok: true,
-      zpid: resolvedZpid,
+      source: "us-housing-market-data",
       property,
+      compsCount: props.length,
       ...normalized,
       aiAnalysis,
     });
