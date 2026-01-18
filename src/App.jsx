@@ -124,7 +124,7 @@ function Styles() {
         background: #0b131e;
         color: var(--ink);
       }
-      .autoWrap { position: relative; flex: 1; }
+      .autoWrap { position: relative; flex: 1; min-width: 0; }
       .autoList {
         position: absolute;
         top: 40px;
