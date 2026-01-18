@@ -12,6 +12,39 @@ const openai = process.env.OPENAI_API_KEY
 
 const ZILLOW_HOST = "us-housing-market-data1.p.rapidapi.com";
 
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const COOLDOWN_MS = 3000;
+const cache = new Map();
+const cooldowns = new Map();
+
+function cacheKey(address) {
+  return normalizeAddress(address);
+}
+
+function getCached(address) {
+  const key = cacheKey(address);
+  const hit = cache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.ts > CACHE_TTL_MS) {
+    cache.delete(key);
+    return null;
+  }
+  return hit.data;
+}
+
+function setCached(address, data) {
+  const key = cacheKey(address);
+  cache.set(key, { ts: Date.now(), data });
+}
+
+function tooSoon(ip) {
+  const key = ip || "unknown";
+  const last = cooldowns.get(key) || 0;
+  if (Date.now() - last < COOLDOWN_MS) return true;
+  cooldowns.set(key, Date.now());
+  return false;
+}
+
 function normalizeAddress(raw) {
   return String(raw || "")
     .toLowerCase()
@@ -94,6 +127,16 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Missing address" });
   }
 
+  const cached = getCached(address);
+  if (cached) {
+    return res.status(200).json({ ...cached, cached: true });
+  }
+
+  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  if (tooSoon(ip)) {
+    return res.status(429).json({ error: "Too many requests. Slow down and try again." });
+  }
+
   if (!process.env.RAPIDAPI_KEY) {
     return res.status(500).json({ error: "Missing RAPIDAPI_KEY" });
   }
@@ -154,21 +197,32 @@ Return:
       aiAnalysis = aiResponse.output_text;
     }
 
-    return res.status(200).json({
+    const payload = {
       ok: true,
       source: "us-housing-market-data",
       property,
       compsCount: props.length,
       ...normalized,
       aiAnalysis,
-    });
+    };
+    setCached(address, payload);
+    return res.status(200).json(payload);
   } catch (error) {
-    console.error("Zillow API Error:", error.response?.data || error.message);
+    const status = error.response?.status;
+    const detail = error.response?.data || error.message;
+    console.error("Housing API Error:", detail);
+
+    if (status === 429) {
+      return res.status(429).json({
+        error: "RapidAPI rate limit hit. Try again in a minute.",
+        detail,
+      });
+    }
 
     return res.status(500).json({
-      error: "Failed to fetch Zillow data",
+      error: "Failed to fetch housing data",
       rapidKeyExists: !!process.env.RAPIDAPI_KEY,
-      detail: error.response?.data || error.message,
+      detail,
     });
   }
 }
