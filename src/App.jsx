@@ -296,6 +296,22 @@ function Styles() {
       }
       .profileEmail { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
       .profileMenu .btn { width: 100%; }
+      .menuWrap { position: relative; }
+      .menuList {
+        position: absolute;
+        right: 0;
+        top: 40px;
+        min-width: 200px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 8px;
+        box-shadow: 0 14px 30px -22px var(--shadow);
+        display: grid;
+        gap: 6px;
+        z-index: 12;
+      }
+      .menuList .btn, .menuList .ghostBtn { width: 100%; text-align: left; }
 
       .homeHero {
         border: 1px solid var(--border);
@@ -810,7 +826,7 @@ function PremiumPage({ onStartPro }) {
         </article>
         <article className="homeCard premiumCard">
           <h3 className="homeCardTitle">RentMax Pro</h3>
-          <div className="premiumPrice">$49 / month</div>
+          <div className="premiumPrice">$0.99 / month</div>
           <div className="premiumNote">Billed monthly. Cancel anytime.</div>
           <div className="reportActions">
             <button className="btn btnPrimary" type="button" onClick={onStartPro}>Start Pro Trial</button>
@@ -953,6 +969,8 @@ export default function App() {
   const [cloudError, setCloudError] = useState("");
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [importMenuOpen, setImportMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -1811,12 +1829,53 @@ export default function App() {
                 {/* NEW: Go Pro (Stripe Checkout) */}
                 <button className="btn" type="button" onClick={startCheckout} title="Subscribe to Pro">Go Pro</button>
 
-                <button className="btn" type="button" onClick={exportJSON} title="Export reports">Export Reports JSON</button>
-                <input ref={fileJsonRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(e)=>importJSON(e.target.files?.[0])}/>
-                <button className="btn" type="button" onClick={()=>fileJsonRef.current?.click()} title="Import reports">Import Reports JSON</button>
+                <div className="menuWrap">
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={() => {
+                      setExportMenuOpen((o) => !o);
+                      setImportMenuOpen(false);
+                    }}
+                  >
+                    Export
+                  </button>
+                  {exportMenuOpen && (
+                    <div className="menuList">
+                      <button className="btn" type="button" onClick={downloadCSV}>
+                        Export Report CSV
+                      </button>
+                      <button className="btn" type="button" onClick={exportJSON}>
+                        Export Reports JSON
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-                <input ref={fileCsvRef} type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e)=>onImportCSV(e.target.files?.[0])}/>
-                <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()} title="Bulk import properties via CSV">Import CSV</button>
+                <div className="menuWrap">
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={() => {
+                      setImportMenuOpen((o) => !o);
+                      setExportMenuOpen(false);
+                    }}
+                  >
+                    Import
+                  </button>
+                  {importMenuOpen && (
+                    <div className="menuList">
+                      <input ref={fileJsonRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(e)=>importJSON(e.target.files?.[0])}/>
+                      <button className="btn" type="button" onClick={()=>fileJsonRef.current?.click()}>
+                        Import Reports JSON
+                      </button>
+                      <input ref={fileCsvRef} type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e)=>onImportCSV(e.target.files?.[0])}/>
+                      <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()}>
+                        Import CSV
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Bulk CSV mapping/preview */}
