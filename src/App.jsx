@@ -230,7 +230,7 @@ function Styles() {
         background: rgba(255,255,255,0.65);
         box-shadow: 0 12px 24px -20px var(--shadow);
       }
-      .theme-dark .navTabs { background: rgba(10,15,22,0.7); box-shadow: none; }
+      .theme-dark .navTabs { background: rgba(10,15,22,0.9); box-shadow: none; }
       .navBtn {
         border: 0;
         background: transparent;
@@ -262,7 +262,7 @@ function Styles() {
         font-weight: 600;
         cursor: pointer;
       }
-      .theme-dark .authBtn { background: #f7f7f7; color: #0f141b; border-color: #f7f7f7; }
+      .theme-dark .authBtn { background: var(--accent-2); color: #f7fbff; border-color: var(--accent-2); }
       .profileWrap { position: relative; }
       .avatarBtn {
         width: 38px;
@@ -332,6 +332,19 @@ function Styles() {
       }
       .homeCardTitle { margin: 0 0 6px; font-size: 16px; }
       .homeCardText { margin: 0; color: var(--muted); font-size: 14px; }
+      .sectionTitle { margin: 0 0 6px; font-size: 20px; }
+      .sectionSub { margin: 0 0 18px; color: var(--muted); }
+      .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
+      .pillTag {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--card);
+      }
 
       .authOverlay {
         position: fixed;
@@ -364,6 +377,7 @@ function Styles() {
         .topLinks { width: 100%; justify-content: space-between; }
       }
       .iframeWrap { border: 1px solid var(--border); border-radius: 16px; overflow:hidden; background:#fff; }
+      .theme-dark .iframeWrap { background: var(--card); }
       .iframe { width:100%; height: calc(100vh - 220px); border:0; }
 
       /* density */
@@ -593,6 +607,122 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
           <h3 className="homeCardTitle">Decision-ready outputs</h3>
           <p className="homeCardText">
             Export CSVs, build comparisons, and share reports without losing the story.
+          </p>
+        </article>
+      </section>
+    </div>
+  );
+}
+
+function InsightsPage() {
+  return (
+    <div>
+      <section className="homeHero">
+        <div className="homeHeroContent">
+          <div className="homeEyebrow">Rent intelligence</div>
+          <h2 className="homeTitle">Market signals you can act on.</h2>
+          <p className="homeSubtitle">
+            Track rent momentum, vacancy pressure, and pricing deltas by submarket.
+            Use insights to underwrite faster and price with confidence.
+          </p>
+          <div className="pillRow">
+            <span className="pillTag">Rent velocity</span>
+            <span className="pillTag">Vacancy pressure</span>
+            <span className="pillTag">Yield spread</span>
+            <span className="pillTag">Risk flags</span>
+          </div>
+        </div>
+        <div className="homeStats">
+          <div className="homeStat">
+            <div className="homeStatLabel">Signal score</div>
+            <div className="homeStatValue">A+ pricing zones</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Rent delta</div>
+            <div className="homeStatValue">Above market comps</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Risk watch</div>
+            <div className="homeStatValue">Vacancy spikes</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid">
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Rent momentum</h3>
+          <p className="homeCardText">
+            See month-over-month rent drift and identify submarkets with rising demand.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Comp gaps</h3>
+          <p className="homeCardText">
+            Compare your target rent against verified comps to spot pricing inefficiencies.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Risk overlays</h3>
+          <p className="homeCardText">
+            Flag elevated vacancies, seasonal slowdowns, and underwriting blind spots.
+          </p>
+        </article>
+      </section>
+    </div>
+  );
+}
+
+function ReportsPage() {
+  return (
+    <div>
+      <section className="homeHero">
+        <div className="homeHeroContent">
+          <div className="homeEyebrow">Investor reports</div>
+          <h2 className="homeTitle">Share-ready underwriting, instantly.</h2>
+          <p className="homeSubtitle">
+            Build investor-grade summaries, export clean PDFs, and keep every scenario
+            ready for lenders or partners.
+          </p>
+          <div className="pillRow">
+            <span className="pillTag">PDF exports</span>
+            <span className="pillTag">Scenario compare</span>
+            <span className="pillTag">Portfolio snapshots</span>
+            <span className="pillTag">AI narrative</span>
+          </div>
+        </div>
+        <div className="homeStats">
+          <div className="homeStat">
+            <div className="homeStatLabel">One-click PDF</div>
+            <div className="homeStatValue">Lender ready</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">CSV exports</div>
+            <div className="homeStatValue">Clean data rooms</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">AI summary</div>
+            <div className="homeStatValue">Decision-ready notes</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid">
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Portfolio briefs</h3>
+          <p className="homeCardText">
+            Roll up performance by scenario, market, or strategy with consistent formatting.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Sharing workflows</h3>
+          <p className="homeCardText">
+            Export, print, and present reports in minutes without manual spreadsheets.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Audit trail</h3>
+          <p className="homeCardText">
+            Keep underwriting assumptions visible so every decision is traceable.
           </p>
         </article>
       </section>
@@ -1250,6 +1380,13 @@ export default function App() {
                 Home
               </button>
               <button
+                className={`navBtn ${view === "insights" ? "active" : ""}`}
+                type="button"
+                onClick={() => setView("insights")}
+              >
+                Insights
+              </button>
+              <button
                 className={`navBtn ${view === "rentmax" ? "active" : ""}`}
                 type="button"
                 onClick={() => setView("rentmax")}
@@ -1262,6 +1399,13 @@ export default function App() {
                 onClick={() => setView("wealthmax")}
               >
                 Wealthmax
+              </button>
+              <button
+                className={`navBtn ${view === "reports" ? "active" : ""}`}
+                type="button"
+                onClick={() => setView("reports")}
+              >
+                Reports
               </button>
             </nav>
             <div className="topActions">
@@ -1338,8 +1482,12 @@ export default function App() {
             onShowAuth={() => setShowAuthModal(true)}
             isSignedIn={Boolean(user)}
           />
+        ) : view === "insights" ? (
+          <InsightsPage />
         ) : view === "wealthmax" ? (
           <Wealthmax />
+        ) : view === "reports" ? (
+          <ReportsPage />
         ) : (
           <>
           <section className="homeHero" style={{ marginBottom: 24 }}>
