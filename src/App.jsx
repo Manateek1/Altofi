@@ -467,6 +467,14 @@ function Styles() {
         gap: 12px;
         margin-top: 16px;
       }
+      .premiumHero .ghostBtn {
+        border-color: rgba(247,251,255,0.5);
+        color: #f7fbff;
+        background: rgba(247,251,255,0.12);
+      }
+      .premiumHero .ghostBtn:hover {
+        background: rgba(247,251,255,0.2);
+      }
       .premiumCTA .btnPrimary {
         background: linear-gradient(120deg, #5fe3ff 0%, #78ffb0 100%);
         border-color: transparent;
@@ -1067,6 +1075,7 @@ function PremiumPage({ onStartPro }) {
             <li><strong>Priority workflows</strong> for teams underwriting daily.</li>
             <li><strong>Export routing</strong> built for lenders and partners.</li>
             <li><strong>Lender-ready packets</strong> with polished formatting and callouts.</li>
+            <li><strong>Assumption log</strong> with tracked revisions and notes.</li>
           </ul>
         </article>
       </section>
@@ -1089,15 +1098,15 @@ function ContactPage() {
         <div className="homeStats">
           <div className="homeStat">
             <div className="homeStatLabel">Response time</div>
-            <div className="homeStatValue">Within 24 hours</div>
+            <div className="homeStatValue">Rapid response</div>
           </div>
           <div className="homeStat">
             <div className="homeStatLabel">Support</div>
-            <div className="homeStatValue">Premium-first</div>
+            <div className="homeStatValue">Hyman suport</div>
           </div>
           <div className="homeStat">
             <div className="homeStatLabel">Coverage</div>
-            <div className="homeStatValue">US & Canada</div>
+            <div className="homeStatValue">Remote + on-site</div>
           </div>
         </div>
       </section>
@@ -2094,7 +2103,7 @@ export default function App() {
             <div>
               <div className="lockTag">RentMax Pro</div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>
-                Unlock premium reports, export automation, and pro tooling.
+                Feel free to reach out whenever.
               </div>
             </div>
             <div className="premiumBannerActions">
@@ -2591,8 +2600,6 @@ export default function App() {
     </>
   );
 }
-
-
 
 
 
