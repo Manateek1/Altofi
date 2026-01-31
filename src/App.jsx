@@ -189,6 +189,11 @@ function Styles() {
       .summaryBox { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8f7f2; }
       .summaryTitle { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
       .summaryBody { white-space: pre-wrap; font-size: 13px; color: var(--ink); }
+      .summaryDetailed { display: grid; gap: 10px; line-height: 1.65; }
+      .summaryLine { margin: 0; }
+      .summaryBullet { position: relative; padding-left: 16px; }
+      .summaryBullet::before { content: "•"; position: absolute; left: 0; color: var(--accent); }
+      .summaryLabel { font-weight: 600; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
       .theme-dark .summaryBox { background: var(--card); }
@@ -345,6 +350,14 @@ function Styles() {
         color: var(--muted);
         background: var(--card);
       }
+      .reportMeta { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; }
+      .reportRow { display:flex; justify-content:space-between; gap: 10px; }
+      .reportActions { display:flex; flex-wrap:wrap; gap:8px; margin-top: 12px; }
+      .premiumCard { display: grid; gap: 12px; }
+      .premiumPrice { font-size: 28px; font-weight: 700; }
+      .premiumNote { color: var(--muted); font-size: 13px; }
+      .featureList { margin: 0; padding-left: 18px; color: var(--muted); display: grid; gap: 8px; }
+      .featureList strong { color: var(--ink); }
 
       .authOverlay {
         position: fixed;
@@ -560,7 +573,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
           </p>
           <div className="homeActions">
             <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
-              Launch Rentmax
+              Launch RentMax AI
             </button>
             <button className="btn btnGhost" type="button" onClick={onLaunchWealthmax}>
               Explore Wealthmax
@@ -578,12 +591,12 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
             <div className="homeStatValue">Auto-filled purchase comps</div>
           </div>
           <div className="homeStat">
-            <div className="homeStatLabel">Rent bands</div>
-            <div className="homeStatValue">Low / mid / high in one view</div>
+            <div className="homeStatLabel">Rent Bands</div>
+            <div className="homeStatValue">Low / Mid / High in one view</div>
           </div>
           <div className="homeStat">
             <div className="homeStatLabel">Portfolio ready</div>
-            <div className="homeStatValue">Compare scenarios instantly</div>
+            <div className="homeStatValue">Compare reports instantly</div>
           </div>
         </div>
       </section>
@@ -672,58 +685,137 @@ function InsightsPage() {
   );
 }
 
-function ReportsPage() {
+function ReportsPage({ reports, onLoadReport, onDuplicateReport }) {
   return (
     <div>
       <section className="homeHero">
         <div className="homeHeroContent">
-          <div className="homeEyebrow">Investor reports</div>
-          <h2 className="homeTitle">Share-ready underwriting, instantly.</h2>
+          <div className="homeEyebrow">Reports library</div>
+          <h2 className="homeTitle">Every report, organized and ready.</h2>
           <p className="homeSubtitle">
-            Build investor-grade summaries, export clean PDFs, and keep every scenario
-            ready for lenders or partners.
+            Keep your underwriting clean, formal, and ready to share. Reports are built
+            from saved properties and include the full financial story.
           </p>
           <div className="pillRow">
-            <span className="pillTag">PDF exports</span>
-            <span className="pillTag">Scenario compare</span>
-            <span className="pillTag">Portfolio snapshots</span>
-            <span className="pillTag">AI narrative</span>
+            <span className="pillTag">Saved reports</span>
+            <span className="pillTag">Share-ready</span>
+            <span className="pillTag">CSV + PDF</span>
+            <span className="pillTag">AI summary</span>
           </div>
         </div>
         <div className="homeStats">
           <div className="homeStat">
-            <div className="homeStatLabel">One-click PDF</div>
-            <div className="homeStatValue">Lender ready</div>
+            <div className="homeStatLabel">Total reports</div>
+            <div className="homeStatValue">{reports.length}</div>
           </div>
           <div className="homeStat">
-            <div className="homeStatLabel">CSV exports</div>
-            <div className="homeStatValue">Clean data rooms</div>
+            <div className="homeStatLabel">Latest update</div>
+            <div className="homeStatValue">Saved instantly</div>
           </div>
           <div className="homeStat">
-            <div className="homeStatLabel">AI summary</div>
-            <div className="homeStatValue">Decision-ready notes</div>
+            <div className="homeStatLabel">Formats</div>
+            <div className="homeStatValue">PDF + CSV</div>
+          </div>
+        </div>
+      </section>
+
+      {reports.length === 0 ? (
+        <section className="card" style={{ marginTop: 24 }}>
+          <div className="row" style={{ paddingTop: 0 }}>
+            <span className="label">No reports yet</span>
+            <span className="muted">Save a property to generate your first report.</span>
+          </div>
+        </section>
+      ) : (
+        <section className="homeGrid">
+          {reports.map((report) => (
+            <article key={report.id} className="homeCard">
+              <h3 className="homeCardTitle">{report.name}</h3>
+              <p className="homeCardText">{report.address || "No address saved yet."}</p>
+              <div className="reportMeta">
+                <div className="reportRow">
+                  <span className="label">Rent</span>
+                  <span className="mono">{fmtUSD(report.rent)}</span>
+                </div>
+                <div className="reportRow">
+                  <span className="label">Cash Flow</span>
+                  <span className={`mono ${report.cf >= 0 ? "pos" : "neg"}`}>{fmtUSD(report.cf)}</span>
+                </div>
+                <div className="reportRow">
+                  <span className="label">NOI</span>
+                  <span className="mono">{fmtUSD(report.noi)}</span>
+                </div>
+                <div className="reportRow">
+                  <span className="label">Cap Rate</span>
+                  <span className="mono">{report.cap == null ? "-" : fmtPct(Math.round(report.cap * 100) / 100)}</span>
+                </div>
+              </div>
+              <div className="reportActions">
+                <button className="btn" type="button" onClick={() => onLoadReport(report.id)}>Load Report</button>
+                <button className="ghostBtn" type="button" onClick={() => onDuplicateReport(report.id)}>Duplicate</button>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function PremiumPage({ onStartPro }) {
+  return (
+    <div>
+      <section className="homeHero">
+        <div className="homeHeroContent">
+          <div className="homeEyebrow">RentMax Pro</div>
+          <h2 className="homeTitle"><strong>RentMax Pro</strong> gives you the full stack.</h2>
+          <p className="homeSubtitle">
+            Everything in RentMax AI, plus pro-grade exports, automation, and advanced
+            reporting. Built for serious operators and investor-ready underwriting.
+          </p>
+          <div className="pillRow">
+            <span className="pillTag">Pro exports</span>
+            <span className="pillTag">Portfolio compare</span>
+            <span className="pillTag">Cloud sync</span>
+            <span className="pillTag">Priority support</span>
+          </div>
+        </div>
+        <div className="homeStats">
+          <div className="homeStat">
+            <div className="homeStatLabel">Pro workflows</div>
+            <div className="homeStatValue">Autofill + AI</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Exports</div>
+            <div className="homeStatValue">PDF + CSV + JSON</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Reports</div>
+            <div className="homeStatValue">Investor-ready</div>
           </div>
         </div>
       </section>
 
       <section className="homeGrid">
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Portfolio briefs</h3>
-          <p className="homeCardText">
-            Roll up performance by scenario, market, or strategy with consistent formatting.
-          </p>
+        <article className="homeCard premiumCard">
+          <h3 className="homeCardTitle">Everything included</h3>
+          <ul className="featureList">
+            <li><strong>AI Autofill</strong> with rent bands + Zestimate pricing.</li>
+            <li><strong>Underwriting engine</strong> with NOI, DSCR, cap rate, CoC.</li>
+            <li><strong>Scenario-to-report</strong> conversion with clean formatting.</li>
+            <li><strong>PDF + CSV exports</strong> ready for lenders and partners.</li>
+            <li><strong>Portfolio compare</strong> with charts and side-by-side metrics.</li>
+            <li><strong>Wealthmax access</strong> for macro market snapshots.</li>
+          </ul>
         </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Sharing workflows</h3>
-          <p className="homeCardText">
-            Export, print, and present reports in minutes without manual spreadsheets.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Audit trail</h3>
-          <p className="homeCardText">
-            Keep underwriting assumptions visible so every decision is traceable.
-          </p>
+        <article className="homeCard premiumCard">
+          <h3 className="homeCardTitle">RentMax Pro</h3>
+          <div className="premiumPrice">$49 / month</div>
+          <div className="premiumNote">Billed monthly. Cancel anytime.</div>
+          <div className="reportActions">
+            <button className="btn btnPrimary" type="button" onClick={onStartPro}>Start Pro Trial</button>
+            <button className="ghostBtn" type="button">Talk to Sales</button>
+          </div>
         </article>
       </section>
     </div>
@@ -732,9 +824,11 @@ function ReportsPage() {
 
 /* ---------- App ---------- */
 export default function App() {
-  const [density, setDensity] = useState("cozy"); // or 'dense'
   const [view, setView] = useState("home");
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState(() => {
+    if (typeof window === "undefined") return "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
   const [autofillStatus, setAutofillStatus] = useState("idle");
@@ -762,6 +856,44 @@ export default function App() {
     setActiveField(null);
     setSelection({ start: null, end: null });
   };
+
+  const validViews = ["home", "insights", "rentmax", "reports", "premium", "wealthmax"];
+  const setPage = (next) => {
+    if (!validViews.includes(next)) return;
+    setView(next);
+    if (typeof window !== "undefined") {
+      const nextHash = `#${next}`;
+      if (window.location.hash !== nextHash) window.location.hash = nextHash;
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const updateTheme = () => setTheme(media.matches ? "dark" : "light");
+    updateTheme();
+    if (media.addEventListener) {
+      media.addEventListener("change", updateTheme);
+      return () => media.removeEventListener("change", updateTheme);
+    }
+    media.addListener(updateTheme);
+    return () => media.removeListener(updateTheme);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const applyHash = () => {
+      const hash = window.location.hash.replace("#", "").trim();
+      if (validViews.includes(hash)) {
+        setView(hash);
+      } else if (!hash) {
+        setView("home");
+      }
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, []);
 
   useEffect(() => {
     if (!mapboxToken) {
@@ -804,7 +936,7 @@ export default function App() {
 
   /* ----- Scenarios (save/load/rename/delete/import/export) ----- */
   const [scenarios, setScenarios] = useState([]);
-  const [scenarioName, setScenarioName] = useState("My Scenario");
+  const [scenarioName, setScenarioName] = useState("Property 1");
   const [selectedId, setSelectedId] = useState("");
   useEffect(() => {
     const arr = loadLS();
@@ -995,11 +1127,16 @@ export default function App() {
   };
 
   const saveScenario = () => {
-    const name = (scenarioName || "Scenario").trim();
+    const nextIndex = scenarios.length + 1;
+    const fallbackName = `Property ${nextIndex}`;
+    const name = (scenarioName || fallbackName).trim() || fallbackName;
     const id = `${Date.now()}`;
     const item = { id, name, values: form, createdAt: new Date().toISOString() };
     const next = [item, ...scenarios];
     setScenarios(next); saveLS(next); setSelectedId(id);
+    if (!scenarioName || scenarioName.startsWith("Property ")) {
+      setScenarioName(`Property ${nextIndex + 1}`);
+    }
   };
   const loadScenario = (id) => {
     const item = scenarios.find((s) => s.id === id);
@@ -1014,7 +1151,7 @@ export default function App() {
   };
   const renameScenario = () => {
     if (!selectedId) return;
-    const name = (scenarioName || "Scenario").trim();
+    const name = (scenarioName || "Report").trim();
     const next = scenarios.map((s) => s.id === selectedId ? { ...s, name } : s);
     setScenarios(next); saveLS(next);
   };
@@ -1030,7 +1167,7 @@ export default function App() {
   const [quick, setQuick] = useState({ address: "", targetRent: "" });
   const quickAdd = () => {
     const base = { ...form, address: quick.address, targetRent: quick.targetRent };
-    const name = (quick.address || "Quick Scenario").trim();
+    const name = (quick.address || "Quick Report").trim();
     const id = `${Date.now()}`;
     const item = { id, name, values: base, createdAt: new Date().toISOString() };
     const next = [item, ...scenarios];
@@ -1038,11 +1175,11 @@ export default function App() {
     setQuick({ address: "", targetRent: "" });
   };
 
-  // JSON import/export for scenarios
+  // JSON import/export for reports
   const exportJSON = () => {
     const blob = new Blob([JSON.stringify(scenarios, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "rentmax_scenarios.json";
+    a.href = URL.createObjectURL(blob); a.download = "rentmax_reports.json";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
   };
   const importJSON = (file) => {
@@ -1274,6 +1411,21 @@ export default function App() {
     return rows;
   }, [scenarios, filter, sortKey, sortDir]);
 
+  const reportList = useMemo(() => {
+    return scenarios.map((s) => {
+      const k = runCalc(s.values);
+      return {
+        id: s.id,
+        name: s.name,
+        address: s.values.address,
+        rent: toNum(s.values.targetRent),
+        cf: k.monthlyCashFlow,
+        noi: k.noi,
+        cap: k.capRate,
+      };
+    });
+  }, [scenarios]);
+
   const chartData = useMemo(() => {
     return portfolio.slice(0, 10).map((row) => ({
       name: row.name.length > 14 ? `${row.name.slice(0, 14)}...` : row.name,
@@ -1292,7 +1444,7 @@ export default function App() {
   const clearCompare = () => setCompareIds([]);
 
   const portfolioCSV = () => {
-    const headers = ["Name","Address","Rent","MonthlyCF","NOI","CapRate%","DSCR","CoC%","CreatedAt"];
+    const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","DSCR","CoC%","CreatedAt"];
     const rows = portfolio.map(r => [
       r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
       r.cap==null?"":(Math.round(r.cap*100)/100), r.dscr==null?"":(Math.round(r.dscr*100)/100),
@@ -1301,7 +1453,7 @@ export default function App() {
     const content = [headers.join(",")].concat(rows.map(row => row.map(csvEscape).join(","))).join("\n") + "\n";
     const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "rentmax_portfolio.csv";
+    a.href = URL.createObjectURL(blob); a.download = "rentmax_reports.csv";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
   };
 
@@ -1322,8 +1474,33 @@ export default function App() {
   const maskOnBlur = (key) => (e) => setFieldExternal(key, maskThousands(e.target.value));
   const unmaskOnFocus = (key) => (e) => setFieldExternal(key, String(e.target.value).replace(/,/g,""));
 
-  /* ----- Density ----- */
-  const flipDensity = () => setDensity(d => d === "dense" ? "cozy" : "dense");
+  const summaryLines = useMemo(() => {
+    if (!aiSummary) return [];
+    return String(aiSummary)
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => line.replace(/\*\*/g, ""));
+  }, [aiSummary]);
+
+  const renderSummaryLine = (line, idx) => {
+    const isBullet = line.startsWith("-") || line.startsWith("•");
+    const cleaned = line.replace(/^[-•]\s*/, "");
+    const parts = cleaned.split(/:\s+/, 2);
+    const hasLabel = parts.length === 2 && parts[0].length < 40;
+    const className = `summaryLine${isBullet ? " summaryBullet" : ""}`;
+    return (
+      <p key={`${idx}-${cleaned.slice(0, 12)}`} className={className}>
+        {hasLabel ? (
+          <>
+            <span className="summaryLabel">{parts[0]}:</span> {parts[1]}
+          </>
+        ) : (
+          cleaned
+        )}
+      </p>
+    );
+  };
 
   /* ----- Hints (validation) ----- */
   const hints = [];
@@ -1343,7 +1520,7 @@ export default function App() {
   if (typeof window !== "undefined" && window.location.pathname === "/auth/callback") {
     return (
       <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
-        <div className={density === "dense" ? "wrap dense" : "wrap"}>
+        <div className="wrap">
           <div className="card">
             <div className="row" style={{ paddingTop: 0 }}>
               <span className="label">Signing you in...</span>
@@ -1361,7 +1538,7 @@ export default function App() {
     <>
       <Styles />
       <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
-      <div className={density === "dense" ? "wrap dense" : "wrap"}>
+      <div className="wrap">
         <header className="topBar">
           <div className="brand">
             <div className="brandMark">RM</div>
@@ -1375,47 +1552,47 @@ export default function App() {
               <button
                 className={`navBtn ${view === "home" ? "active" : ""}`}
                 type="button"
-                onClick={() => setView("home")}
+                onClick={() => setPage("home")}
               >
                 Home
               </button>
               <button
                 className={`navBtn ${view === "insights" ? "active" : ""}`}
                 type="button"
-                onClick={() => setView("insights")}
+                onClick={() => setPage("insights")}
               >
                 Insights
               </button>
               <button
                 className={`navBtn ${view === "rentmax" ? "active" : ""}`}
                 type="button"
-                onClick={() => setView("rentmax")}
+                onClick={() => setPage("rentmax")}
               >
-                Rentmax
+                RentMax AI
               </button>
               <button
                 className={`navBtn ${view === "wealthmax" ? "active" : ""}`}
                 type="button"
-                onClick={() => setView("wealthmax")}
+                onClick={() => setPage("wealthmax")}
               >
                 Wealthmax
               </button>
               <button
                 className={`navBtn ${view === "reports" ? "active" : ""}`}
                 type="button"
-                onClick={() => setView("reports")}
+                onClick={() => setPage("reports")}
               >
                 Reports
               </button>
+              <button
+                className={`navBtn ${view === "premium" ? "active" : ""}`}
+                type="button"
+                onClick={() => setPage("premium")}
+              >
+                Premium
+              </button>
             </nav>
             <div className="topActions">
-              <button
-                className="ghostBtn"
-                type="button"
-                onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-              >
-                {theme === "dark" ? "Light Mode" : "Dark Mode"}
-              </button>
               {user ? (
                 <div className="profileWrap">
                   <button
@@ -1477,8 +1654,8 @@ export default function App() {
 
         {view === "home" ? (
           <Home
-            onLaunchRentmax={() => setView("rentmax")}
-            onLaunchWealthmax={() => setView("wealthmax")}
+            onLaunchRentmax={() => setPage("rentmax")}
+            onLaunchWealthmax={() => setPage("wealthmax")}
             onShowAuth={() => setShowAuthModal(true)}
             isSignedIn={Boolean(user)}
           />
@@ -1487,7 +1664,13 @@ export default function App() {
         ) : view === "wealthmax" ? (
           <Wealthmax />
         ) : view === "reports" ? (
-          <ReportsPage />
+          <ReportsPage
+            reports={reportList}
+            onLoadReport={loadScenario}
+            onDuplicateReport={duplicateScenario}
+          />
+        ) : view === "premium" ? (
+          <PremiumPage onStartPro={startCheckout} />
         ) : (
           <>
           <section className="homeHero" style={{ marginBottom: 24 }}>
@@ -1501,8 +1684,8 @@ export default function App() {
             </div>
             <div className="homeStats">
               <div className="homeStat">
-                <div className="homeStatLabel">Rent bands</div>
-                <div className="homeStatValue">Instant low / mid / high</div>
+                <div className="homeStatLabel">Rent Bands</div>
+                <div className="homeStatValue">Instant Low / Mid / High</div>
               </div>
               <div className="homeStat">
                 <div className="homeStatLabel">Investor metrics</div>
@@ -1510,7 +1693,7 @@ export default function App() {
               </div>
               <div className="homeStat">
                 <div className="homeStatLabel">Portfolio ready</div>
-                <div className="homeStatValue">Compare scenarios fast</div>
+                <div className="homeStatValue">Compare reports fast</div>
               </div>
             </div>
           </section>
@@ -1596,9 +1779,13 @@ export default function App() {
             )}
             <div className="summaryBox">
               <div className="summaryTitle">Property Summary</div>
-              <div className={`summaryBody ${aiSummary ? "" : "summaryEmpty"}`}>
-                {aiSummary || "Summary appears after autofill."}
-              </div>
+              {aiSummary ? (
+                <div className="summaryBody summaryDetailed">
+                  {summaryLines.map(renderSummaryLine)}
+                </div>
+              ) : (
+                <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
+              )}
               {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
             </div>
           </section>
@@ -1608,27 +1795,25 @@ export default function App() {
             {/* Sticky actions */}
             <div className="barSticky">
               <div className="bar">
-                <button className="btn" type="button" onClick={flipDensity} title="Toggle density">{density === "dense" ? "Cozy" : "Dense"}</button>
-
-                <input className="inputSm" type="text" value={scenarioName} onChange={(e)=>setScenarioName(e.target.value)} placeholder="Scenario name"/>
-                <button className="btn" type="button" onClick={saveScenario} title="Save (Ctrl/Cmd+S)">Save</button>
+                <input className="inputSm" type="text" value={scenarioName} onChange={(e)=>setScenarioName(e.target.value)} placeholder="Report name"/>
+                <button className="btn" type="button" onClick={saveScenario} title="Save (Ctrl/Cmd+S)">Save Report</button>
                 <select className="selectSm" ref={selectRef} value={selectedId} onChange={(e)=>loadScenario(e.target.value)}>
-                  <option value="">Load...</option>
+                  <option value="">Load report...</option>
                   {scenarios.map((s)=>(
-                    <option key={s.id} value={s.id}>{s.name} - {new Date(s.createdAt).toLocaleString()}</option>
+                    <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </select>
-                <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename</button>
-                <button className="btn" type="button" onClick={deleteScenario} disabled={!selectedId}>Delete</button>
+                <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename Report</button>
+                <button className="btn" type="button" onClick={deleteScenario} disabled={!selectedId}>Delete Report</button>
                 <button className="btn" type="button" onClick={downloadCSV}>Export CSV</button>
                 <button className="btn" type="button" onClick={printPDF}>Print/PDF</button>
 
                 {/* NEW: Go Pro (Stripe Checkout) */}
                 <button className="btn" type="button" onClick={startCheckout} title="Subscribe to Pro">Go Pro</button>
 
-                <button className="btn" type="button" onClick={exportJSON} title="Export scenarios">Export JSON</button>
+                <button className="btn" type="button" onClick={exportJSON} title="Export reports">Export Reports JSON</button>
                 <input ref={fileJsonRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(e)=>importJSON(e.target.files?.[0])}/>
-                <button className="btn" type="button" onClick={()=>fileJsonRef.current?.click()} title="Import scenarios">Import JSON</button>
+                <button className="btn" type="button" onClick={()=>fileJsonRef.current?.click()} title="Import reports">Import Reports JSON</button>
 
                 <input ref={fileCsvRef} type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e)=>onImportCSV(e.target.files?.[0])}/>
                 <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()} title="Bulk import properties via CSV">Import CSV</button>
@@ -1756,10 +1941,10 @@ export default function App() {
         </div>
         <section className="card" style={{ marginTop: 24 }}>
           <div className="row" style={{ paddingTop: 0 }}>
-            <span className="label">Portfolio</span>
+            <span className="label">Reports</span>
             <span>
-              <input className="inputSm" placeholder="Filter..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
-              <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Table</button>
+              <input className="inputSm" placeholder="Filter reports..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
+              <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Reports</button>
             </span>
           </div>
                     {chartData.length > 0 ? (
@@ -1790,12 +1975,12 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <div className="chartEmpty">Add scenarios to see comparison charts.</div>
+            <div className="chartEmpty">Add reports to see comparison charts.</div>
           )}<div className="tableWrap">
             <table>
               <thead>
                 <tr>
-                  <th className="sort" onClick={()=>{ setSortKey("name"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Name {sortKey==="name"?(sortDir==="asc"?"^":"v"):""}</th>
+                  <th className="sort" onClick={()=>{ setSortKey("name"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Report {sortKey==="name"?(sortDir==="asc"?"^":"v"):""}</th>
                   <th className="sort" onClick={()=>{ setSortKey("rent"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Rent {sortKey==="rent"?(sortDir==="asc"?"^":"v"):""}</th>
                   <th className="sort" onClick={()=>{ setSortKey("cf"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cash Flow {sortKey==="cf"?(sortDir==="asc"?"^":"v"):""}</th>
                   <th className="sort" onClick={()=>{ setSortKey("noi"); setSortDir(d=>d==="asc"?"desc":"asc");}}>NOI {sortKey==="noi"?(sortDir==="asc"?"^":"v"):""}</th>
@@ -1817,7 +2002,7 @@ export default function App() {
                     <td className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</td>
                     <td className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</td>
                     <td>
-                      <button className="btn" onClick={()=>loadScenario(r.id)} type="button">Load</button>{" "}
+                      <button className="btn" onClick={()=>loadScenario(r.id)} type="button">Load Report</button>{" "}
                       <button className="btn" onClick={()=>duplicateScenario(r.id)} type="button">Duplicate</button>
                     </td>
                     <td>
@@ -1826,7 +2011,7 @@ export default function App() {
                   </tr>
                 ))}
                 {portfolio.length === 0 && (
-                  <tr><td colSpan={9} className="muted" style={{ textAlign:"center", padding:"16px" }}>No scenarios yet - save one or import CSV.</td></tr>
+                  <tr><td colSpan={9} className="muted" style={{ textAlign:"center", padding:"16px" }}>No reports yet - save one or import CSV.</td></tr>
                 )}
               </tbody>
             </table>
@@ -1835,7 +2020,7 @@ export default function App() {
           {compareIds.length > 0 && (
             <>
 
-              <div className="row"><span className="label">Compare Selected</span><span><button className="btn" onClick={clearCompare} type="button">Clear</button></span></div>
+              <div className="row"><span className="label">Compare Reports</span><span><button className="btn" onClick={clearCompare} type="button">Clear</button></span></div>
               <div className="tableWrap" style={{ marginTop: 8 }}>
                 <table>
                   <thead>
