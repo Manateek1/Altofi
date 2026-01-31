@@ -177,8 +177,8 @@ function Styles() {
         border-color: #213145;
         color: #e6f0ff;
       }
-      .sliderRow { display:grid; grid-template-columns: 1fr auto; gap:12px; align-items:center; }
-      .slider input[type="range"] { width:100%; accent-color: var(--accent); }
+      .sliderHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 10px; }
+      .sliderInput { width:100%; accent-color: var(--accent); }
       .hintWrap { margin-top: 6px; }
       .hint { font-size: 12px; color: #9a7b2e; }
       .summaryBox { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8f7f2; }
@@ -201,14 +201,149 @@ function Styles() {
       .cloudInput { flex:1; min-width: 180px; }
       .cloudError { color: #b5473c; font-size: 12px; margin-top: 6px; }
       .theme-dark .cloudError { color: #ffc1c1; }
-      .headerRow { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
-      .headerLeft { display:flex; flex-direction:column; gap:8px; }
-      .authBox { min-width: 280px; max-width: 380px; }
-      .viewTabs { display:flex; gap:8px; margin: 10px 0 18px; }
-      .tabBtn { background: transparent; color: var(--ink); border:1px solid var(--border); border-radius:999px; padding:6px 12px; cursor:pointer; }
-      .tabBtn.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
-      .theme-dark .tabBtn { color: #cfe1ff; border-color: #213145; }
-      .theme-dark .tabBtn.active { background: #1b3e63; border-color: #1b3e63; color: #f2f7ff; }
+      .topBar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 8px 0 22px; }
+      .brand { display:flex; align-items:center; gap:12px; }
+      .brandMark {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        background: var(--accent-2);
+        color: #fff;
+      }
+      .theme-dark .brandMark { background: #1b3e63; }
+      .brandText { display:flex; flex-direction:column; }
+      .brandName { font-family: "DM Serif Display", serif; font-size: 24px; margin: 0; }
+      .brandTag { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+      .topLinks { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+      .navTabs {
+        display:flex;
+        gap:6px;
+        padding: 6px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255,255,255,0.65);
+        box-shadow: 0 12px 24px -20px var(--shadow);
+      }
+      .theme-dark .navTabs { background: rgba(10,15,22,0.6); box-shadow: none; }
+      .navBtn {
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        padding: 6px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .navBtn.active { background: var(--accent-2); color: #fff; }
+      .theme-dark .navBtn { color: #e6f0ff; }
+      .theme-dark .navBtn.active { background: #244c77; color: #f3f7ff; }
+      .topActions { display:flex; align-items:center; gap:8px; }
+      .ghostBtn {
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      .theme-dark .ghostBtn { color: #e6f0ff; border-color: #1a2a3d; }
+      .authBtn {
+        border: 1px solid #0f141b;
+        background: #0f141b;
+        color: #f8f7f2;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .theme-dark .authBtn { background: #f7f7f7; color: #0f141b; border-color: #f7f7f7; }
+      .profileWrap { position: relative; }
+      .avatarBtn {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--input-bg);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        color: var(--ink);
+      }
+      .theme-dark .avatarBtn { color: #e6f0ff; }
+      .avatarIcon { width: 20px; height: 20px; }
+      .profileMenu {
+        position: absolute;
+        right: 0;
+        top: 46px;
+        min-width: 200px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px;
+        box-shadow: 0 14px 30px -22px var(--shadow);
+        z-index: 10;
+      }
+      .profileEmail { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+      .profileMenu .btn { width: 100%; }
+
+      .authPanel { margin: 8px 0 24px; }
+      .authPanelHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom: 10px; }
+      .authTitle { font-size: 16px; font-weight: 600; margin: 0; }
+      .authSubtitle { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+
+      .homeHero {
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 28px;
+        background:
+          linear-gradient(135deg, rgba(44,108,97,0.18) 0%, rgba(44,108,97,0.06) 40%, rgba(255,255,255,0) 70%),
+          linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.4));
+        display: grid;
+        gap: 24px;
+      }
+      .theme-dark .homeHero {
+        background:
+          linear-gradient(135deg, rgba(87,166,255,0.18) 0%, rgba(18,53,82,0.4) 55%, rgba(10,15,22,0.9) 100%);
+      }
+      .homeHeroContent { display: grid; gap: 12px; }
+      .homeEyebrow { font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--muted); }
+      .homeTitle { font-size: clamp(2rem, 4vw, 3.2rem); margin: 0; }
+      .homeSubtitle { font-size: 1.05rem; color: var(--muted); margin: 0; max-width: 520px; }
+      .homeActions { display:flex; flex-wrap:wrap; gap:10px; margin-top: 6px; }
+      .btnPrimary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .btnGhost { background: transparent; border-color: var(--border); }
+      .homeStats { display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+      .homeStat {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .homeStatLabel { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+      .homeStatValue { font-size: 20px; font-weight: 700; margin-top: 6px; }
+      .homeGrid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 22px; }
+      .homeCard {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: 0 14px 30px -22px var(--shadow);
+      }
+      .homeCardTitle { margin: 0 0 6px; font-size: 16px; }
+      .homeCardText { margin: 0; color: var(--muted); font-size: 14px; }
+
+      @media (min-width: 980px) {
+        .homeHero { grid-template-columns: 1.2fr 1fr; align-items: center; }
+      }
+
+      @media (max-width: 920px) {
+        .topBar { flex-direction: column; align-items:flex-start; }
+        .topLinks { width: 100%; justify-content: space-between; }
+      }
       .iframeWrap { border: 1px solid var(--border); border-radius: 16px; overflow:hidden; background:#fff; }
       .iframe { width:100%; height: calc(100vh - 220px); border:0; }
 
@@ -259,7 +394,10 @@ const toNum = (v) => {
 };
 
 const maskThousands = (s) => {
-  const n = toNum(s);
+  const raw = String(s ?? "").replace(/,/g, "").trim();
+  if (!raw) return "";
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return "";
   return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 };
 
@@ -376,10 +514,77 @@ function runCalc(values) {
   };
 }
 
+function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
+  return (
+    <div>
+      <section className="homeHero">
+        <div className="homeHeroContent">
+          <div className="homeEyebrow">RentMax AI platform</div>
+          <h2 className="homeTitle">Smarter underwriting for modern landlords.</h2>
+          <p className="homeSubtitle">
+            Turn any address into clean rent bands, cash-flow models, and investor-grade
+            summaries in minutes. Fast comps, confident pricing, and portfolio clarity.
+          </p>
+          <div className="homeActions">
+            <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
+              Launch Rentmax
+            </button>
+            <button className="btn btnGhost" type="button" onClick={onLaunchWealthmax}>
+              Explore Wealthmax
+            </button>
+            {!isSignedIn && (
+              <button className="ghostBtn" type="button" onClick={onShowAuth}>
+                Log in / Sign up
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="homeStats">
+          <div className="homeStat">
+            <div className="homeStatLabel">Zestimate pricing</div>
+            <div className="homeStatValue">Auto-filled purchase comps</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Rent bands</div>
+            <div className="homeStatValue">Low / mid / high in one view</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Portfolio ready</div>
+            <div className="homeStatValue">Compare scenarios instantly</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid">
+        <article className="homeCard">
+          <h3 className="homeCardTitle">RentMax</h3>
+          <p className="homeCardText">
+            Underwrite rentals with cleaner inputs, smart rent guidance, and built-in
+            cash-flow modeling.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">WealthMax</h3>
+          <p className="homeCardText">
+            Track macro signals and market snapshots for the assets that influence your
+            portfolio.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Decision-ready outputs</h3>
+          <p className="homeCardText">
+            Export CSVs, build comparisons, and share reports without losing the story.
+          </p>
+        </article>
+      </section>
+    </div>
+  );
+}
+
 /* ---------- App ---------- */
 export default function App() {
   const [density, setDensity] = useState("cozy"); // or 'dense'
-  const [view, setView] = useState("rentmax");
+  const [view, setView] = useState("home");
   const [theme, setTheme] = useState("light");
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
@@ -465,6 +670,8 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [cloudStatus, setCloudStatus] = useState("idle");
   const [cloudError, setCloudError] = useState("");
+  const [showAuthPanel, setShowAuthPanel] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -476,6 +683,13 @@ export default function App() {
     });
     return () => data.subscription?.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      setShowAuthPanel(false);
+      setProfileOpen(false);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -499,6 +713,7 @@ export default function App() {
     });
     setAuthStatus("idle");
     if (error) setAuthError(error.message);
+    else setShowAuthPanel(false);
   };
 
   const signUpWithEmail = async () => {
@@ -514,12 +729,14 @@ export default function App() {
     });
     setAuthStatus("idle");
     if (error) setAuthError(error.message);
+    else setShowAuthPanel(false);
   };
 
 
   const signOut = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
+    setProfileOpen(false);
   };
 
   const syncToCloud = async () => {
@@ -592,13 +809,27 @@ export default function App() {
       if (json?.baths) setFieldExternal("baths", String(json.baths));
       if (json?.sqft) setFieldExternal("sqft", String(json.sqft));
 
-      const est =
+      const rentEstimate =
         json?.estRent ??
         json?.rentEstimate ??
-        json?.price ??
+        json?.rent ??
         null;
 
-      if (est != null) setFieldExternal("targetRent", String(est));
+      if (rentEstimate != null) setFieldExternal("targetRent", String(rentEstimate));
+
+      const priceEstimate =
+        json?.zestimate ??
+        json?.price ??
+        json?.homeValue ??
+        json?.propertyValue ??
+        null;
+
+      if (priceEstimate != null) {
+        const normalized = Number.isFinite(priceEstimate) ? priceEstimate : toNum(priceEstimate);
+        if (Number.isFinite(normalized)) {
+          setFieldExternal("purchasePrice", maskThousands(String(normalized)));
+        }
+      }
       if (json?.aiAnalysis) {
         setAiSummary(String(json.aiAnalysis));
       } else {
@@ -930,7 +1161,6 @@ export default function App() {
   const minRent = Math.max(0, Math.round(sliderBase * 0.9));
   const maxRent = Math.max(minRent, Math.round(sliderBase * 1.1));
   const onSlider = (e) => setFieldExternal("targetRent", String(e.target.value));
-  const recenterSlider = () => setSliderBase(toNum(form.targetRent));
   useEffect(() => {
     const current = toNum(form.targetRent);
     if (!Number.isFinite(current)) return;
@@ -983,61 +1213,106 @@ export default function App() {
       <Styles />
       <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
       <div className={density === "dense" ? "wrap dense" : "wrap"}>
-        <div className="headerRow">
-          <div className="headerLeft">
-            <h1 className="title">RentMax AI</h1>
-            <div className="viewTabs" style={{ justifyContent: "space-between" }}>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  className={`tabBtn ${view === "rentmax" ? "active" : ""}`}
-                  type="button"
-                  onClick={() => setView("rentmax")}
-                >
-                  Rentmax
-                </button>
-                <button
-                  className={`tabBtn ${view === "wealthmax" ? "active" : ""}`}
-                  type="button"
-                  onClick={() => setView("wealthmax")}
-                >
-                  Wealthmax
-                </button>
-              </div>
+        <header className="topBar">
+          <div className="brand">
+            <div className="brandMark">RM</div>
+            <div className="brandText">
+              <div className="brandName">RentMax AI</div>
+              <div className="brandTag">Precision rent intelligence</div>
+            </div>
+          </div>
+          <div className="topLinks">
+            <nav className="navTabs">
               <button
-                className="tabBtn"
+                className={`navBtn ${view === "home" ? "active" : ""}`}
+                type="button"
+                onClick={() => setView("home")}
+              >
+                Home
+              </button>
+              <button
+                className={`navBtn ${view === "rentmax" ? "active" : ""}`}
+                type="button"
+                onClick={() => setView("rentmax")}
+              >
+                Rentmax
+              </button>
+              <button
+                className={`navBtn ${view === "wealthmax" ? "active" : ""}`}
+                type="button"
+                onClick={() => setView("wealthmax")}
+              >
+                Wealthmax
+              </button>
+            </nav>
+            <div className="topActions">
+              <button
+                className="ghostBtn"
                 type="button"
                 onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
               >
                 {theme === "dark" ? "Light Mode" : "Dark Mode"}
               </button>
+              {user ? (
+                <div className="profileWrap">
+                  <button
+                    className="avatarBtn"
+                    type="button"
+                    aria-label="Profile"
+                    onClick={() => setProfileOpen((open) => !open)}
+                  >
+                    <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                  {profileOpen && (
+                    <div className="profileMenu">
+                      <div className="profileEmail">{user.email}</div>
+                      <button className="btn" type="button" onClick={signOut}>Sign out</button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button className="authBtn" type="button" onClick={() => setShowAuthPanel((open) => !open)}>
+                  Log in / Sign up
+                </button>
+              )}
             </div>
           </div>
-          <div className="cloudBox authBox">
-            <div className="cloudTitle">Login</div>
-            {user ? (
-              <>
-                <div className="row" style={{ paddingTop: 0 }}>
-                  <span className="label">Signed in</span>
-                  <span className="mono">{user.email}</span>
-                </div>
-                <button className="btn" type="button" onClick={signOut}>Sign out</button>
-              </>
-            ) : (
-              <>
-                <div className="cloudRow">
-                  <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
-                  <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
-                </div>
-                <div className="cloudRow" style={{ marginTop: 10 }}>
-                  <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
-                  <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
-                </div>
-              </>
-            )}
+        </header>
+
+        {!user && showAuthPanel && (
+          <div className="card authPanel">
+            <div className="authPanelHeader">
+              <div>
+                <p className="authTitle">Sign in or create an account</p>
+                <p className="authSubtitle">Save scenarios and keep your data synced.</p>
+              </div>
+              <button className="ghostBtn" type="button" onClick={() => setShowAuthPanel(false)}>
+                Close
+              </button>
+            </div>
+            <div className="cloudRow">
+              <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
+              <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
+            </div>
+            <div className="cloudRow" style={{ marginTop: 10 }}>
+              <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
+              <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
+            </div>
             {authError && <div className="cloudError">{authError}</div>}
           </div>
-        </div>
-        {view === "wealthmax" ? (
+        )}
+
+        {view === "home" ? (
+          <Home
+            onLaunchRentmax={() => setView("rentmax")}
+            onLaunchWealthmax={() => setView("wealthmax")}
+            onShowAuth={() => setShowAuthPanel(true)}
+            isSignedIn={Boolean(user)}
+          />
+        ) : view === "wealthmax" ? (
           <Wealthmax />
         ) : (
           <>
@@ -1097,7 +1372,7 @@ export default function App() {
       )}
     </div>
   </div>
-  <div className="autoHint">Press Enter or click a suggestion to autofill.</div>
+  <div className="autoHint">Press Enter or click a suggestion to pull rent + Zestimate.</div>
   {autofillError && <div className="errorInline">{autofillError}</div>}
   <Inputs
     values={form}
@@ -1159,9 +1434,6 @@ export default function App() {
 
                 <input ref={fileCsvRef} type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e)=>onImportCSV(e.target.files?.[0])}/>
                 <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()} title="Bulk import properties via CSV">Import CSV</button>
-                <button className="btn" type="button" onClick={syncToCloud} disabled={cloudStatus==="loading"}>Sync to cloud</button>
-                <button className="btn" type="button" onClick={loadFromCloud} disabled={cloudStatus==="loading"}>Load from cloud</button>
-                {cloudError && <span className="cloudError">{cloudError}</span>}
               </div>
 
               {/* Bulk CSV mapping/preview */}
@@ -1200,10 +1472,10 @@ export default function App() {
 
             {/* Finance add-ons */}
             <div className="row" style={{ paddingTop: 4 }}>
-              <span className="label">Purchase Price</span>
-              <input className="inputSm mono" style={{ width: 180, textAlign: "right" }} type="text" inputMode="numeric"
+              <span className="label">Zestimate (Purchase Price)</span>
+              <input className="inputSm mono" style={{ width: 200 }} type="text" inputMode="numeric" dir="ltr"
                 value={form.purchasePrice} onFocus={unmaskOnFocus("purchasePrice")} onBlur={maskOnBlur("purchasePrice")}
-                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="e.g., 850,000" />
+                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="Auto from Zillow" />
             </div>
             <div className="row" style={{ paddingTop: 0 }}>
               <span className="label">Down %</span>
@@ -1241,16 +1513,11 @@ export default function App() {
 
             {/* Slider */}
             <div className="slider">
-              <div className="sliderRow">
-                <div>
-                  <div className="label">Rent Slider ({fmtUSD(minRent)}-{fmtUSD(maxRent)})</div>
-                  <input type="range" min={minRent} max={maxRent} step={25} value={toNum(form.targetRent)} onChange={onSlider}/>
-                </div>
-                <div style={{ display:"grid", gap:6, justifyItems:"end" }}>
-                  <div className="mono">{fmtUSD(toNum(form.targetRent))}</div>
-                  <button className="btn" type="button" onClick={recenterSlider}>Recenter</button>
-                </div>
+              <div className="sliderHeader">
+                <div className="label">Rent Slider ({fmtUSD(minRent)}-{fmtUSD(maxRent)})</div>
+                <div className="mono">{fmtUSD(toNum(form.targetRent))}</div>
               </div>
+              <input className="sliderInput" type="range" min={minRent} max={maxRent} step={25} value={toNum(form.targetRent)} onChange={onSlider}/>
             </div>
 
             <div className="hr" />
