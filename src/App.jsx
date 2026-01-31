@@ -701,7 +701,7 @@ function InsightsPage() {
   );
 }
 
-function ReportsPage({ reports, onLoadReport, onDuplicateReport }) {
+function ReportsPage({ reports, onLoadReport, onDeleteReport }) {
   return (
     <div>
       <section className="homeHero">
@@ -768,7 +768,7 @@ function ReportsPage({ reports, onLoadReport, onDuplicateReport }) {
               </div>
               <div className="reportActions">
                 <button className="btn" type="button" onClick={() => onLoadReport(report.id)}>Load Report</button>
-                <button className="ghostBtn" type="button" onClick={() => onDuplicateReport(report.id)}>Duplicate</button>
+                <button className="ghostBtn" type="button" onClick={() => onDeleteReport(report.id)}>Delete</button>
               </div>
             </article>
           ))}
@@ -830,7 +830,6 @@ function PremiumPage({ onStartPro }) {
           <div className="premiumNote">Billed monthly. Cancel anytime.</div>
           <div className="reportActions">
             <button className="btn btnPrimary" type="button" onClick={onStartPro}>Start Pro Trial</button>
-            <button className="ghostBtn" type="button">Talk to Sales</button>
           </div>
         </article>
       </section>
@@ -1165,6 +1164,10 @@ export default function App() {
   const deleteScenario = () => {
     if (!selectedId) return;
     const next = scenarios.filter((s) => s.id !== selectedId);
+    setScenarios(next); saveLS(next); setSelectedId(next[0]?.id || "");
+  };
+  const deleteReportById = (id) => {
+    const next = scenarios.filter((s) => s.id !== id);
     setScenarios(next); saveLS(next); setSelectedId(next[0]?.id || "");
   };
   const renameScenario = () => {
@@ -1685,8 +1688,8 @@ export default function App() {
         ) : view === "reports" ? (
           <ReportsPage
             reports={reportList}
-            onLoadReport={loadScenario}
-            onDuplicateReport={duplicateScenario}
+            onLoadReport={(id) => { loadScenario(id); setPage("rentmax"); }}
+            onDeleteReport={deleteReportById}
           />
         ) : view === "premium" ? (
           <PremiumPage onStartPro={startCheckout} />
@@ -2080,7 +2083,7 @@ export default function App() {
                     <td className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</td>
                     <td>
                       <button className="btn" onClick={()=>loadScenario(r.id)} type="button">Load Report</button>{" "}
-                      <button className="btn" onClick={()=>duplicateScenario(r.id)} type="button">Duplicate</button>
+                      <button className="btn" onClick={()=>deleteReportById(r.id)} type="button">Delete</button>
                     </td>
                     <td>
                       <input type="checkbox" checked={compareIds.includes(r.id)} onChange={()=>toggleCompare(r.id)} />
