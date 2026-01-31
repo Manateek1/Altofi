@@ -30,7 +30,7 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
     width: "100%",
     height: 44,
     padding: "10px 12px",
-    border: "1px solid #1f2a44",
+    border: "1px solid var(--border)",
     borderRadius: 12,
     background: "var(--input-bg)",
     color: "var(--ink)",
@@ -43,7 +43,7 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
     MozAppearance: "textfield",
   };
   const label = { display: "block", marginBottom: 12 };
-  const labelSpan = { display: "block", fontSize: 13, color: "#9aa4b2", marginBottom: 6 };
+  const labelSpan = { display: "block", fontSize: 13, color: "var(--muted)", marginBottom: 6 };
   const two = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 };
 
   // unified onChange that records caret too

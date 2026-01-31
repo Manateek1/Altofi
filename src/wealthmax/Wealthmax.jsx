@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
-const API_BASE =
+const LOCAL_API_BASE =
   typeof window !== "undefined" && window.location.origin.includes("localhost")
-    ? "https://rentmaxai.vercel.app"
+    ? ""
     : "";
+const REMOTE_API_BASE = "https://rentmaxai.vercel.app";
 
 const COINS = [
   { id: "bitcoin", name: "Bitcoin", symbol: "BTC" },
@@ -69,7 +70,7 @@ function WealthmaxStyles() {
         font-weight: 700;
         font-size: 1.2rem;
       }
-      .theme-dark .wealthmax .brand-mark { background: #2b5f8f; }
+      .theme-dark .wealthmax .brand-mark { background: var(--accent-2); }
 
       .wealthmax .brand-name {
         margin: 0;
@@ -237,7 +238,7 @@ function WealthmaxStyles() {
         color: var(--muted);
       }
       .theme-dark .wealthmax .nav button.active {
-        background: #2b5f8f;
+        background: var(--accent-2);
         color: #f3f7ff;
       }
 
@@ -306,8 +307,8 @@ function WealthmaxStyles() {
         font-weight: 700;
       }
       .theme-dark .wealthmax .pill {
-        background: #1a2a40;
-        color: var(--ink);
+        background: var(--accent-2);
+        color: #f3f7ff;
       }
 
       .wealthmax .price {
@@ -437,23 +438,31 @@ function StocksPage() {
     setError("");
 
     try {
-      const response = await fetch(
-        `${API_BASE}/api/stocks?symbols=${encodeURIComponent(symbols.join(","))}`,
-      );
-      if (!response.ok) {
+      const makeRequest = async (base) => {
+        const response = await fetch(
+          `${base}/api/stocks?symbols=${encodeURIComponent(symbols.join(","))}`,
+        );
         const bodyText = await response.text();
-        let detail = bodyText;
+        let data = null;
         try {
-          const data = JSON.parse(bodyText || "{}");
-          detail = data?.error || data?.message || detail;
+          data = JSON.parse(bodyText || "{}");
         } catch {}
-        throw new Error(detail || `HTTP ${response.status}`);
+        if (!response.ok || data?.error) {
+          const detail = data?.error || data?.message || bodyText || `HTTP ${response.status}`;
+          throw new Error(detail);
+        }
+        return data;
+      };
+
+      let data;
+      try {
+        data = await makeRequest(LOCAL_API_BASE);
+      } catch (localError) {
+        if (LOCAL_API_BASE === REMOTE_API_BASE) throw localError;
+        data = await makeRequest(REMOTE_API_BASE);
       }
-      const data = await response.json();
-      if (data.error) {
-        throw new Error(data.error);
-      }
-      setQuotes(data.data || []);
+
+      setQuotes(data?.data || []);
       setUpdatedAt(new Date());
       setStatus("success");
     } catch (fetchError) {
@@ -580,26 +589,34 @@ function MetalsPage() {
     setError("");
 
     try {
-      const response = await fetch(
-        `${API_BASE}/api/metals?symbols=${encodeURIComponent(
-          METALS.map((metal) => metal.symbol).join(","),
-        )}`,
-      );
-      if (!response.ok) {
+      const makeRequest = async (base) => {
+        const response = await fetch(
+          `${base}/api/metals?symbols=${encodeURIComponent(
+            METALS.map((metal) => metal.symbol).join(","),
+          )}`,
+        );
         const bodyText = await response.text();
-        let detail = bodyText;
+        let data = null;
         try {
-          const data = JSON.parse(bodyText || "{}");
-          detail = data?.error || data?.message || detail;
+          data = JSON.parse(bodyText || "{}");
         } catch {}
-        throw new Error(detail || `HTTP ${response.status}`);
+        if (!response.ok || data?.error) {
+          const detail = data?.error || data?.message || bodyText || `HTTP ${response.status}`;
+          throw new Error(detail);
+        }
+        return data;
+      };
+
+      let data;
+      try {
+        data = await makeRequest(LOCAL_API_BASE);
+      } catch (localError) {
+        if (LOCAL_API_BASE === REMOTE_API_BASE) throw localError;
+        data = await makeRequest(REMOTE_API_BASE);
       }
-      const data = await response.json();
-      if (data?.error) {
-        throw new Error(data.error);
-      }
+
       const results = METALS.map((metal) => {
-        const match = (data.data || []).find(
+        const match = (data?.data || []).find(
           (item) => item.symbol === metal.symbol,
         );
         return {

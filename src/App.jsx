@@ -37,16 +37,16 @@ function Styles() {
         --shadow: rgba(20, 24, 32, 0.1);
       }
       .theme-dark {
-        --bg: #0b1119;
-        --bg-2: #0a0f16;
-        --ink: #f4f7ff;
-        --muted: #c2cde2;
-        --card: #111b28;
-        --border: #253247;
-        --input-bg: #0c1622;
-        --accent: #78b7ff;
-        --accent-2: #2b5f8f;
-        --shadow: rgba(4, 8, 14, 0.6);
+        --bg: #0a0f15;
+        --bg-2: #0c1118;
+        --ink: #f8fafc;
+        --muted: #c7d2e2;
+        --card: #121a26;
+        --border: #2a3a52;
+        --input-bg: #0f1826;
+        --accent: #7cc4ff;
+        --accent-2: #3a6ea7;
+        --shadow: rgba(3, 6, 10, 0.75);
       }
 
       *,*::before,*::after { box-sizing: border-box; }
@@ -63,8 +63,8 @@ function Styles() {
       }
       .theme-dark body {
         background:
-          radial-gradient(1000px 520px at 10% -10%, #142338 0%, rgba(20,35,56,0) 60%),
-          radial-gradient(900px 520px at 100% 0%, #0e1723 0%, rgba(14,23,35,0) 65%),
+          radial-gradient(900px 520px at 12% -12%, rgba(52, 93, 140, 0.35) 0%, rgba(12,18,26,0) 60%),
+          radial-gradient(820px 520px at 100% 0%, rgba(16, 26, 40, 0.9) 0%, rgba(12,18,26,0) 65%),
           linear-gradient(180deg, var(--bg), var(--bg-2));
       }
       .appShell {
@@ -91,7 +91,7 @@ function Styles() {
       .pos { color: #187f5a; font-weight: 700; }
       .neg { color: #b5473c; font-weight: 700; }
       .mono { font-variant-numeric: tabular-nums; }
-      .theme-dark .mono { color: #e6f0ff; }
+      .theme-dark .mono { color: var(--ink); }
 
       .barSticky {
         position: sticky;
@@ -120,6 +120,7 @@ function Styles() {
         color: var(--ink);
       }
       .btn:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 8px 16px -12px var(--shadow); }
+      .theme-dark .btn:hover { border-color: var(--accent); box-shadow: 0 10px 20px -14px var(--shadow); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
       .inputSm, .selectSm {
         height: 36px;
@@ -148,6 +149,7 @@ function Styles() {
         overflow: hidden;
         box-shadow: 0 12px 22px -18px var(--shadow);
       }
+      .theme-dark .autoList { background: var(--card); }
       .autoItem {
         display: block;
         width: 100%;
@@ -159,6 +161,7 @@ function Styles() {
         cursor: pointer;
       }
       .autoItem:hover { background: #f6f2ea; }
+      .theme-dark .autoItem:hover { background: rgba(124,196,255,0.12); }
       .spinner { width: 14px; height: 14px; border: 2px solid #d6d1c8; border-top-color: var(--accent); border-radius: 50%; display: inline-block; animation: spin 0.8s linear infinite; }
       .errorInline { color: #b5473c; font-size: 12px; margin-top: 6px; }
       @keyframes spin { to { transform: rotate(360deg); } }
@@ -173,10 +176,11 @@ function Styles() {
         font-size: 13px;
       }
       .chip:hover { border-color: #cdbfae; }
+      .theme-dark .chip:hover { border-color: var(--accent); }
       .theme-dark .chip {
-        background: #0f1824;
-        border-color: #213145;
-        color: #e6f0ff;
+        background: var(--card);
+        border-color: var(--border);
+        color: var(--ink);
       }
       .sliderHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 10px; }
       .sliderInput { width:100%; accent-color: var(--accent); }
@@ -187,10 +191,10 @@ function Styles() {
       .summaryBody { white-space: pre-wrap; font-size: 13px; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
-      .theme-dark .summaryBox { background: #0c131d; }
-      .theme-dark .summaryTitle { color: #d9e7ff; }
-      .theme-dark .summaryBody { color: #eef5ff; }
-      .theme-dark .summaryEmpty { color: #d9e7ff; }
+      .theme-dark .summaryBox { background: var(--card); }
+      .theme-dark .summaryTitle { color: var(--muted); }
+      .theme-dark .summaryBody { color: var(--ink); }
+      .theme-dark .summaryEmpty { color: var(--muted); }
       .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
       .cloudBox { border:1px solid var(--border); border-radius:14px; padding:14px; background: var(--card); }
@@ -212,7 +216,7 @@ function Styles() {
         background: var(--accent-2);
         color: #fff;
       }
-      .theme-dark .brandMark { background: #1b3e63; }
+      .theme-dark .brandMark { background: var(--accent-2); }
       .brandText { display:flex; flex-direction:column; }
       .brandName { font-family: "DM Serif Display", serif; font-size: 24px; margin: 0; }
       .brandTag { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
@@ -237,8 +241,8 @@ function Styles() {
         font-weight: 600;
       }
       .navBtn.active { background: var(--accent-2); color: #fff; }
-      .theme-dark .navBtn { color: #e6f0ff; }
-      .theme-dark .navBtn.active { background: #244c77; color: #f3f7ff; }
+      .theme-dark .navBtn { color: var(--ink); }
+      .theme-dark .navBtn.active { background: var(--accent-2); color: #f3f7ff; }
       .topActions { display:flex; align-items:center; gap:8px; }
       .ghostBtn {
         border: 1px solid var(--border);
@@ -248,7 +252,7 @@ function Styles() {
         padding: 8px 12px;
         cursor: pointer;
       }
-      .theme-dark .ghostBtn { color: #e6f0ff; border-color: #1a2a3d; }
+      .theme-dark .ghostBtn { color: var(--ink); border-color: var(--border); }
       .authBtn {
         border: 1px solid #0f141b;
         background: #0f141b;
@@ -271,7 +275,7 @@ function Styles() {
         cursor: pointer;
         color: var(--ink);
       }
-      .theme-dark .avatarBtn { color: #e6f0ff; }
+      .theme-dark .avatarBtn { color: var(--ink); }
       .avatarIcon { width: 20px; height: 20px; }
       .profileMenu {
         position: absolute;
@@ -288,11 +292,6 @@ function Styles() {
       .profileEmail { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
       .profileMenu .btn { width: 100%; }
 
-      .authPanel { margin: 8px 0 24px; }
-      .authPanelHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom: 10px; }
-      .authTitle { font-size: 16px; font-weight: 600; margin: 0; }
-      .authSubtitle { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
-
       .homeHero {
         border: 1px solid var(--border);
         border-radius: 24px;
@@ -305,7 +304,7 @@ function Styles() {
       }
       .theme-dark .homeHero {
         background:
-          linear-gradient(135deg, rgba(120,183,255,0.2) 0%, rgba(22,58,94,0.55) 55%, rgba(10,15,22,0.95) 100%);
+          linear-gradient(135deg, rgba(124,196,255,0.22) 0%, rgba(28,62,96,0.65) 55%, rgba(9,14,20,0.98) 100%);
       }
       .homeHeroContent { display: grid; gap: 12px; }
       .homeEyebrow { font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--muted); }
@@ -334,6 +333,28 @@ function Styles() {
       .homeCardTitle { margin: 0 0 6px; font-size: 16px; }
       .homeCardText { margin: 0; color: var(--muted); font-size: 14px; }
 
+      .authOverlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(7, 10, 14, 0.6);
+        backdrop-filter: blur(6px);
+        display: grid;
+        place-items: center;
+        z-index: 30;
+        padding: 24px;
+      }
+      .authModal {
+        width: min(520px, 100%);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 28px;
+        box-shadow: 0 30px 60px -40px var(--shadow);
+      }
+      .authModalHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 16px; }
+      .authModalTitle { margin: 0; font-size: 20px; }
+      .authModalSubtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+
       @media (min-width: 980px) {
         .homeHero { grid-template-columns: 1.2fr 1fr; align-items: center; }
       }
@@ -352,10 +373,10 @@ function Styles() {
 
       /* table */
       .tableWrap { overflow:auto; border:1px solid var(--border); border-radius:12px; background: #fff; }
-      .theme-dark .tableWrap { background: #0c131d; border-color: #1a2a3d; }
+      .theme-dark .tableWrap { background: var(--card); border-color: var(--border); }
       table { border-collapse: collapse; width: 100%; min-width: 880px; }
       th, td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: right; }
-      .theme-dark th, .theme-dark td { border-bottom-color: #1a2a3d; color: #e6f0ff; }
+      .theme-dark th, .theme-dark td { border-bottom-color: var(--border); color: var(--ink); }
       th:first-child, td:first-child { text-align: left; }
       th.sort { cursor: pointer; user-select: none; }
       .muted { color: var(--muted); }
@@ -668,7 +689,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [cloudStatus, setCloudStatus] = useState("idle");
   const [cloudError, setCloudError] = useState("");
-  const [showAuthPanel, setShowAuthPanel] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
@@ -684,7 +705,7 @@ export default function App() {
 
   useEffect(() => {
     if (user) {
-      setShowAuthPanel(false);
+      setShowAuthModal(false);
       setProfileOpen(false);
     }
   }, [user]);
@@ -711,7 +732,7 @@ export default function App() {
     });
     setAuthStatus("idle");
     if (error) setAuthError(error.message);
-    else setShowAuthPanel(false);
+    else setShowAuthModal(false);
   };
 
   const signUpWithEmail = async () => {
@@ -727,7 +748,7 @@ export default function App() {
     });
     setAuthStatus("idle");
     if (error) setAuthError(error.message);
-    else setShowAuthPanel(false);
+    else setShowAuthModal(false);
   };
 
 
@@ -1184,10 +1205,10 @@ export default function App() {
 
   const wide = typeof window !== "undefined" && window.innerWidth >= 920;
   const isDark = theme === "dark";
-  const chartText = isDark ? "#e6f0ff" : "#1d1f22";
-  const chartGrid = isDark ? "#1a2a3d" : "#ddd8cf";
-  const chartBarA = isDark ? "#57a6ff" : "#2c6c61";
-  const chartBarB = isDark ? "#7bd3ff" : "#1f3e44";
+  const chartText = isDark ? "#f8fafc" : "#1d1f22";
+  const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
+  const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
+  const chartBarB = isDark ? "#9ad8ff" : "#1f3e44";
 
   if (typeof window !== "undefined" && window.location.pathname === "/auth/callback") {
     return (
@@ -1272,7 +1293,7 @@ export default function App() {
                   )}
                 </div>
               ) : (
-                <button className="authBtn" type="button" onClick={() => setShowAuthPanel((open) => !open)}>
+                <button className="authBtn" type="button" onClick={() => setShowAuthModal(true)}>
                   Log in / Sign up
                 </button>
               )}
@@ -1280,26 +1301,33 @@ export default function App() {
           </div>
         </header>
 
-        {!user && showAuthPanel && (
-          <div className="card authPanel">
-            <div className="authPanelHeader">
-              <div>
-                <p className="authTitle">Sign in or create an account</p>
-                <p className="authSubtitle">Save scenarios and keep your data synced.</p>
+        {!user && showAuthModal && (
+          <div
+            className="authOverlay"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setShowAuthModal(false)}
+          >
+            <div className="authModal" onClick={(e) => e.stopPropagation()}>
+              <div className="authModalHeader">
+                <div>
+                  <p className="authModalTitle">Sign in</p>
+                  <p className="authModalSubtitle">Use your email and password to continue.</p>
+                </div>
+                <button className="ghostBtn" type="button" onClick={() => setShowAuthModal(false)}>
+                  Close
+                </button>
               </div>
-              <button className="ghostBtn" type="button" onClick={() => setShowAuthPanel(false)}>
-                Close
-              </button>
+              <div className="cloudRow">
+                <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
+                <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
+              </div>
+              <div className="cloudRow" style={{ marginTop: 10 }}>
+                <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
+                <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
+              </div>
+              {authError && <div className="cloudError">{authError}</div>}
             </div>
-            <div className="cloudRow">
-              <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
-              <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
-            </div>
-            <div className="cloudRow" style={{ marginTop: 10 }}>
-              <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
-              <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
-            </div>
-            {authError && <div className="cloudError">{authError}</div>}
           </div>
         )}
 
@@ -1307,7 +1335,7 @@ export default function App() {
           <Home
             onLaunchRentmax={() => setView("rentmax")}
             onLaunchWealthmax={() => setView("wealthmax")}
-            onShowAuth={() => setShowAuthPanel(true)}
+            onShowAuth={() => setShowAuthModal(true)}
             isSignedIn={Boolean(user)}
           />
         ) : view === "wealthmax" ? (
@@ -1322,14 +1350,6 @@ export default function App() {
                 Autofill rent bands and Zestimate pricing, then pressure-test cash flow
                 with investor-grade metrics.
               </p>
-              <div className="homeActions">
-                <button className="btn btnPrimary" type="button" onClick={runAutofill}>
-                  Pull latest comps
-                </button>
-                <button className="btn btnGhost" type="button" onClick={() => setShowAuthPanel(true)}>
-                  Save to cloud
-                </button>
-              </div>
             </div>
             <div className="homeStats">
               <div className="homeStat">
