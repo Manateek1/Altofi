@@ -25,24 +25,24 @@ function WealthmaxStyles() {
   return (
     <style>{`
       .wealthmax {
-        background: linear-gradient(180deg, #f7f6f2 0%, #ecebea 100%);
+        background: linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(240,236,230,0.9) 100%);
         border-radius: 22px;
         padding: 12px;
+        border: 1px solid var(--border);
       }
       .theme-dark .wealthmax {
-        background: linear-gradient(180deg, #0b1119 0%, #0a0f15 100%);
+        background: linear-gradient(180deg, rgba(15,25,38,0.9) 0%, rgba(10,15,22,0.95) 100%);
+        border-color: var(--border);
       }
 
       .wealthmax .app {
         max-width: 1100px;
         margin: 0 auto;
         padding: 3rem 1.5rem 4rem;
-        color: #1e2023;
+        color: var(--ink);
         font-family: "Space Grotesk", ui-sans-serif, system-ui;
       }
-      .theme-dark .wealthmax .app {
-        color: #e6f0ff;
-      }
+      .theme-dark .wealthmax .app { color: var(--ink); }
 
       .wealthmax .topbar {
         display: flex;
@@ -62,13 +62,14 @@ function WealthmaxStyles() {
         width: 42px;
         height: 42px;
         border-radius: 12px;
-        background: #121416;
+        background: var(--accent-2);
         color: #f8f6f2;
         display: grid;
         place-items: center;
         font-weight: 700;
         font-size: 1.2rem;
       }
+      .theme-dark .wealthmax .brand-mark { background: #2b5f8f; }
 
       .wealthmax .brand-name {
         margin: 0;
@@ -78,20 +79,21 @@ function WealthmaxStyles() {
 
       .wealthmax .brand-tag {
         margin: 0;
-        color: #6a747f;
+        color: var(--muted);
         font-size: 0.85rem;
       }
 
       .wealthmax .nav {
         display: flex;
         gap: 0.75rem;
-        background: rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.75);
         border-radius: 999px;
         padding: 0.35rem;
         box-shadow: 0 12px 22px -18px rgba(18, 20, 22, 0.45);
+        border: 1px solid var(--border);
       }
       .theme-dark .wealthmax .nav {
-        background: rgba(12, 18, 30, 0.92);
+        background: rgba(10, 15, 22, 0.7);
         box-shadow: none;
       }
 
@@ -103,6 +105,16 @@ function WealthmaxStyles() {
         display: grid;
         gap: 0.75rem;
         margin-bottom: 2.5rem;
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 1.75rem;
+        background:
+          linear-gradient(135deg, rgba(44,108,97,0.16) 0%, rgba(44,108,97,0.05) 45%, rgba(255,255,255,0) 75%),
+          linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.4));
+      }
+      .theme-dark .wealthmax .hero {
+        background:
+          linear-gradient(135deg, rgba(120,183,255,0.2) 0%, rgba(22,58,94,0.5) 55%, rgba(10,15,22,0.95) 100%);
       }
 
       .wealthmax .ticker-form {
@@ -116,16 +128,16 @@ function WealthmaxStyles() {
         flex: 1;
         min-width: 220px;
         border-radius: 999px;
-        border: 1px solid rgba(18, 20, 22, 0.15);
+        border: 1px solid var(--border);
         padding: 0.7rem 1rem;
         font-family: inherit;
         font-size: 0.95rem;
-        background: rgba(255, 255, 255, 0.8);
+        background: rgba(255, 255, 255, 0.85);
       }
       .theme-dark .wealthmax .ticker-form input {
-        border-color: #1f2f44;
-        background: #0b131e;
-        color: #e6f0ff;
+        border-color: var(--border);
+        background: var(--input-bg);
+        color: var(--ink);
       }
 
       .wealthmax .ticker-list {
@@ -145,8 +157,8 @@ function WealthmaxStyles() {
         cursor: pointer;
       }
       .theme-dark .wealthmax .ticker-pill {
-        background: #0f1a28;
-        color: #c7d8f0;
+        background: #1a2638;
+        color: var(--ink);
       }
 
       .wealthmax .eyebrow {
@@ -154,11 +166,9 @@ function WealthmaxStyles() {
         letter-spacing: 0.2em;
         font-size: 0.75rem;
         font-weight: 600;
-        color: #6a747f;
+        color: var(--muted);
       }
-      .theme-dark .wealthmax .eyebrow {
-        color: #d9e7ff;
-      }
+      .theme-dark .wealthmax .eyebrow { color: var(--muted); }
 
       .wealthmax .hero h1 {
         font-size: clamp(2.3rem, 4.6vw, 3.4rem);
@@ -168,11 +178,9 @@ function WealthmaxStyles() {
       .wealthmax .subtitle {
         font-size: 1.05rem;
         margin: 0;
-        color: #46505a;
+        color: var(--muted);
       }
-      .theme-dark .wealthmax .subtitle {
-        color: #d9e7ff;
-      }
+      .theme-dark .wealthmax .subtitle { color: var(--muted); }
 
       .wealthmax .actions {
         display: flex;
@@ -194,8 +202,8 @@ function WealthmaxStyles() {
         box-shadow: 0 12px 24px -16px rgba(18, 20, 22, 0.8);
       }
       .theme-dark .wealthmax button {
-        background: #1b2b42;
-        color: #e6f0ff;
+        background: #23334a;
+        color: var(--ink);
         box-shadow: none;
       }
 
@@ -214,7 +222,7 @@ function WealthmaxStyles() {
         padding: 0.5rem 1rem;
         border-radius: 999px;
         font-weight: 600;
-        color: #46505a;
+        color: var(--muted);
         transition: background 0.2s ease, color 0.2s ease;
         background: transparent;
         border: 0;
@@ -222,23 +230,20 @@ function WealthmaxStyles() {
       }
 
       .wealthmax .nav button.active {
-        background: #121416;
+        background: var(--accent-2);
         color: #f8f6f2;
       }
       .theme-dark .wealthmax .nav button {
-        color: #e6f0ff;
+        color: var(--muted);
       }
       .theme-dark .wealthmax .nav button.active {
-        background: #244c77;
+        background: #2b5f8f;
         color: #f3f7ff;
       }
 
       .wealthmax .timestamp {
         font-size: 0.9rem;
-        color: #5b6670;
-      }
-      .theme-dark .wealthmax .timestamp {
-        color: #d9e7ff;
+        color: var(--muted);
       }
 
       .wealthmax .error {
@@ -249,7 +254,7 @@ function WealthmaxStyles() {
         margin-top: 0.5rem;
       }
       .theme-dark .wealthmax .error {
-        color: #ffc1c1;
+        color: #ffd1d1;
         background: #2b1418;
       }
 
@@ -262,13 +267,13 @@ function WealthmaxStyles() {
       .wealthmax .card {
         padding: 1.5rem;
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.92);
+        background: var(--card);
         box-shadow: 0 20px 40px -30px rgba(23, 25, 30, 0.45);
         backdrop-filter: blur(10px);
-        border: none;
+        border: 1px solid var(--border);
       }
       .theme-dark .wealthmax .card {
-        background: rgba(14, 22, 34, 0.95);
+        background: var(--card);
         box-shadow: none;
       }
 
@@ -286,13 +291,11 @@ function WealthmaxStyles() {
 
       .wealthmax .symbol {
         margin: 0.2rem 0 0;
-        color: #6a747f;
+        color: var(--muted);
         font-weight: 600;
         letter-spacing: 0.05em;
       }
-      .theme-dark .wealthmax .symbol {
-        color: #d9e7ff;
-      }
+      .theme-dark .wealthmax .symbol { color: var(--muted); }
 
       .wealthmax .pill {
         background: #f1ede5;
@@ -304,7 +307,7 @@ function WealthmaxStyles() {
       }
       .theme-dark .wealthmax .pill {
         background: #1a2a40;
-        color: #c7d8f0;
+        color: var(--ink);
       }
 
       .wealthmax .price {
@@ -315,21 +318,17 @@ function WealthmaxStyles() {
 
       .wealthmax .change {
         margin: 0.3rem 0 0;
-        color: #47525c;
+        color: var(--muted);
         font-weight: 600;
       }
-      .theme-dark .wealthmax .change {
-        color: #e6f0ff;
-      }
+      .theme-dark .wealthmax .change { color: var(--muted); }
 
       .wealthmax .note {
         margin: 0.4rem 0 0;
         font-size: 0.85rem;
-        color: #7a848e;
+        color: var(--muted);
       }
-      .theme-dark .wealthmax .note {
-        color: #d9e7ff;
-      }
+      .theme-dark .wealthmax .note { color: var(--muted); }
 
       @media (max-width: 720px) {
         .wealthmax .topbar {

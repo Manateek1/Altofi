@@ -37,16 +37,16 @@ function Styles() {
         --shadow: rgba(20, 24, 32, 0.1);
       }
       .theme-dark {
-        --bg: #0a0f16;
-        --bg-2: #070b10;
-        --ink: #eef5ff;
-        --muted: #d9e7ff;
-        --card: #0f1824;
-        --border: #1a2a3d;
-        --input-bg: #0b131e;
-        --accent: #57a6ff;
-        --accent-2: #123552;
-        --shadow: rgba(4, 8, 14, 0.55);
+        --bg: #0b1119;
+        --bg-2: #0a0f16;
+        --ink: #f4f7ff;
+        --muted: #c2cde2;
+        --card: #111b28;
+        --border: #253247;
+        --input-bg: #0c1622;
+        --accent: #78b7ff;
+        --accent-2: #2b5f8f;
+        --shadow: rgba(4, 8, 14, 0.6);
       }
 
       *,*::before,*::after { box-sizing: border-box; }
@@ -86,8 +86,7 @@ function Styles() {
       }
       .row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; }
       .label { color: var(--muted); font-size: 13px; }
-      .theme-dark .row { color: #e6f0ff; }
-      .theme-dark .label { color: #d9e7ff; }
+      .theme-dark .row { color: var(--ink); }
       .hr { border-top: 1px solid var(--border); margin: 12px 0; }
       .pos { color: #187f5a; font-weight: 700; }
       .neg { color: #b5473c; font-weight: 700; }
@@ -116,8 +115,9 @@ function Styles() {
         transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
       }
       .theme-dark .btn {
-        background: #111c2a;
-        border-color: #23354a;
+        background: #172336;
+        border-color: #2b3b52;
+        color: var(--ink);
       }
       .btn:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 8px 16px -12px var(--shadow); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -131,8 +131,9 @@ function Styles() {
         outline: none;
       }
       .theme-dark .inputSm, .theme-dark .selectSm {
-        background: #0b131e;
+        background: var(--input-bg);
         color: var(--ink);
+        border-color: var(--border);
       }
       .autoWrap { position: relative; flex: 1; min-width: 0; }
       .autoList {
@@ -191,16 +192,13 @@ function Styles() {
       .theme-dark .summaryBody { color: #eef5ff; }
       .theme-dark .summaryEmpty { color: #d9e7ff; }
       .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
-      .theme-dark .autoHint { color: #d9e7ff; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
-      .theme-dark .footerNote { color: #d9e7ff; }
       .cloudBox { border:1px solid var(--border); border-radius:14px; padding:14px; background: var(--card); }
-      .theme-dark .cloudBox { background: #0d1622; border-color: #213145; }
       .cloudTitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.12em; }
       .cloudRow { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
       .cloudInput { flex:1; min-width: 180px; }
       .cloudError { color: #b5473c; font-size: 12px; margin-top: 6px; }
-      .theme-dark .cloudError { color: #ffc1c1; }
+      .theme-dark .cloudError { color: #ffd1d1; }
       .topBar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 8px 0 22px; }
       .brand { display:flex; align-items:center; gap:12px; }
       .brandMark {
@@ -228,7 +226,7 @@ function Styles() {
         background: rgba(255,255,255,0.65);
         box-shadow: 0 12px 24px -20px var(--shadow);
       }
-      .theme-dark .navTabs { background: rgba(10,15,22,0.6); box-shadow: none; }
+      .theme-dark .navTabs { background: rgba(10,15,22,0.7); box-shadow: none; }
       .navBtn {
         border: 0;
         background: transparent;
@@ -307,7 +305,7 @@ function Styles() {
       }
       .theme-dark .homeHero {
         background:
-          linear-gradient(135deg, rgba(87,166,255,0.18) 0%, rgba(18,53,82,0.4) 55%, rgba(10,15,22,0.9) 100%);
+          linear-gradient(135deg, rgba(120,183,255,0.2) 0%, rgba(22,58,94,0.55) 55%, rgba(10,15,22,0.95) 100%);
       }
       .homeHeroContent { display: grid; gap: 12px; }
       .homeEyebrow { font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--muted); }
@@ -1316,6 +1314,38 @@ export default function App() {
           <Wealthmax />
         ) : (
           <>
+          <section className="homeHero" style={{ marginBottom: 24 }}>
+            <div className="homeHeroContent">
+              <div className="homeEyebrow">RentMax underwriting</div>
+              <h2 className="homeTitle">Price smarter, underwrite faster.</h2>
+              <p className="homeSubtitle">
+                Autofill rent bands and Zestimate pricing, then pressure-test cash flow
+                with investor-grade metrics.
+              </p>
+              <div className="homeActions">
+                <button className="btn btnPrimary" type="button" onClick={runAutofill}>
+                  Pull latest comps
+                </button>
+                <button className="btn btnGhost" type="button" onClick={() => setShowAuthPanel(true)}>
+                  Save to cloud
+                </button>
+              </div>
+            </div>
+            <div className="homeStats">
+              <div className="homeStat">
+                <div className="homeStatLabel">Rent bands</div>
+                <div className="homeStatValue">Instant low / mid / high</div>
+              </div>
+              <div className="homeStat">
+                <div className="homeStatLabel">Investor metrics</div>
+                <div className="homeStatValue">NOI, DSCR, cap rate</div>
+              </div>
+              <div className="homeStat">
+                <div className="homeStatLabel">Portfolio ready</div>
+                <div className="homeStatValue">Compare scenarios fast</div>
+              </div>
+            </div>
+          </section>
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {/* LEFT: Inputs + presets + hints */}
           <section className="card">
