@@ -402,6 +402,15 @@ function Styles() {
       }
       .premiumBanner strong { font-weight: 700; }
       .premiumBannerActions { display:flex; gap:10px; }
+      .premiumBanner .ghostBtn {
+        background: rgba(247,251,255,0.12);
+        color: #f7fbff;
+        border-color: rgba(124,196,255,0.6);
+      }
+      .premiumBanner .ghostBtn:hover {
+        background: rgba(247,251,255,0.2);
+        border-color: rgba(124,196,255,0.85);
+      }
       .lockTag { font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: rgba(247,251,255,0.7); }
       .lockedValue { opacity: 0.45; filter: blur(2px); }
       .limitNote { font-size: 12px; color: var(--muted); margin-top: 6px; }
@@ -691,7 +700,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
             Launch RentMax
           </button>
           <button className="btn btnGhost" type="button" onClick={onLaunchWealthmax}>
-            Explore Wealthmax
+            Explore WealthMax
           </button>
           {!isSignedIn && (
             <button className="ghostBtn" type="button" onClick={onShowAuth}>
@@ -724,7 +733,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
         <div className="featureColumns">
           <div>
             <h4>Underwriting engine</h4>
-            <p className="homeCardText">NOI, DSCR, cap rate, CoC — with smart inputs and clean math.</p>
+            <p className="homeCardText">NOI, DSCR, cap rate, CoC - with smart inputs and clean math.</p>
           </div>
           <div>
             <h4>Report builder</h4>
@@ -741,7 +750,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
         <h3 className="bigType">Push premium when it matters.</h3>
         <p className="bigTypeSub">
           RentMax Pro unlocks premium reports, export automation, and portfolio insights for teams
-          underwriting daily. Upgrade when you’re ready.
+          underwriting daily. Upgrade when you're ready.
         </p>
         <div className="featureColumns">
           <div>
@@ -749,7 +758,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
             <p className="homeCardText">Executive summary, report library, priority workflows.</p>
           </div>
           <div>
-            <h4>Wealthmax access</h4>
+            <h4>WealthMax access</h4>
             <p className="homeCardText">Macro market snapshots for context and timing.</p>
           </div>
           <div>
@@ -757,6 +766,55 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
             <p className="homeCardText">Extended export formats with deeper data visibility.</p>
           </div>
         </div>
+      </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">From address to decision in minutes.</h3>
+        <p className="bigTypeSub">
+          Every report is structured, consistent, and easy to share - whether you're underwriting
+          one property or a full portfolio.
+        </p>
+        <div className="featureColumns">
+          <div>
+            <h4>1. Capture the address</h4>
+            <p className="homeCardText">Pull property details, pricing context, and comps instantly.</p>
+          </div>
+          <div>
+            <h4>2. Pressure-test the rent</h4>
+            <p className="homeCardText">Set low, mid, high rent bands and validate the assumptions.</p>
+          </div>
+          <div>
+            <h4>3. Share the story</h4>
+            <p className="homeCardText">Export lender-ready reports with clean narratives and metrics.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid">
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Portfolio compare</h3>
+          <p className="homeCardText">
+            Stack reports side-by-side and spot winners fast.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Scenario planning</h3>
+          <p className="homeCardText">
+            Save multiple rent cases and track the best outcome.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Investor narrative</h3>
+          <p className="homeCardText">
+            Highlight NOI, DSCR, cap rate, and CoC in plain English.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Team-ready exports</h3>
+          <p className="homeCardText">
+            Share CSV, PDF, or JSON without cleanup or reformatting.
+          </p>
+        </article>
       </section>
     </div>
   );
@@ -813,6 +871,49 @@ function InsightsPage() {
           <h3 className="homeCardTitle">Risk overlays</h3>
           <p className="homeCardText">
             Flag elevated vacancies, seasonal slowdowns, and underwriting blind spots.
+          </p>
+        </article>
+      </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">Turn insight into action.</h3>
+        <p className="bigTypeSub">
+          Build a daily view of rent health, price shifts, and leverage risk so you know exactly
+          where to lean in or pull back.
+        </p>
+        <div className="featureColumns">
+          <div>
+            <h4>Pricing signals</h4>
+            <p className="homeCardText">Track rent deltas by neighborhood and asset class.</p>
+          </div>
+          <div>
+            <h4>Demand pressure</h4>
+            <p className="homeCardText">Watch vacancy and absorption shifts in real time.</p>
+          </div>
+          <div>
+            <h4>Yield guardrails</h4>
+            <p className="homeCardText">Spot cap rate compression before it hits the deal.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid">
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Weekly market brief</h3>
+          <p className="homeCardText">
+            Summarize the top moves across your watchlist in seconds.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Submarket alerts</h3>
+          <p className="homeCardText">
+            Get notified when rent or vacancy shifts past your threshold.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Confidence bands</h3>
+          <p className="homeCardText">
+            Layer risk scores on comps before you finalize pricing.
           </p>
         </article>
       </section>
@@ -955,7 +1056,7 @@ function PremiumPage({ onStartPro }) {
             <li><strong>Report builder</strong> with investor-grade narrative output.</li>
             <li><strong>Portfolio compare</strong> with charts and side-by-side metrics.</li>
             <li><strong>Exports</strong> in PDF, CSV, and JSON formats.</li>
-            <li><strong>Wealthmax access</strong> for macro market snapshots.</li>
+            <li><strong>WealthMax access</strong> for macro market snapshots.</li>
           </ul>
         </article>
         <article className="homeCard premiumCard">
@@ -965,6 +1066,7 @@ function PremiumPage({ onStartPro }) {
             <li><strong>Report library</strong> for saved properties and scenarios.</li>
             <li><strong>Priority workflows</strong> for teams underwriting daily.</li>
             <li><strong>Export routing</strong> built for lenders and partners.</li>
+            <li><strong>Lender-ready packets</strong> with polished formatting and callouts.</li>
           </ul>
         </article>
       </section>
@@ -978,10 +1080,10 @@ function ContactPage() {
       <section className="homeHero">
         <div className="homeHeroContent">
           <div className="homeEyebrow">Contact</div>
-          <h2 className="homeTitle">Let’s build something together.</h2>
+          <h2 className="homeTitle">Let's build something together.</h2>
           <p className="homeSubtitle">
-            This is a placeholder contact page. Drop your details and we’ll wire it to real
-            routing once you’re ready.
+            This is a placeholder contact page. Drop your details and we'll wire it to real
+            routing once you're ready.
           </p>
         </div>
         <div className="homeStats">
@@ -1019,12 +1121,12 @@ function ContactPage() {
         </article>
         <article className="homeCard">
           <h3 className="homeCardTitle">Get in touch</h3>
-          <p className="homeCardText">Tell us what you need. We’ll tailor RentMax to your workflow.</p>
+          <p className="homeCardText">Tell us what you need. We'll tailor RentMax to your workflow.</p>
           <div className="limitNote">Email, phone, and routing fields will live here.</div>
         </article>
         <article className="homeCard">
           <h3 className="homeCardTitle">Partnerships</h3>
-          <p className="homeCardText">Interested in integrations or data partnerships? Let’s talk.</p>
+          <p className="homeCardText">Interested in integrations or data partnerships? Let's talk.</p>
           <div className="limitNote">Placeholder partnership details coming soon.</div>
         </article>
         <article className="homeCard">
@@ -1894,7 +1996,7 @@ export default function App() {
                 type="button"
                 onClick={() => setPage("wealthmax")}
               >
-                Wealthmax
+                WealthMax
               </button>
               <button
                 className={`navBtn ${view === "reports" ? "active" : ""}`}
@@ -2489,6 +2591,7 @@ export default function App() {
     </>
   );
 }
+
 
 
 
