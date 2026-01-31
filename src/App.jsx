@@ -374,6 +374,54 @@ function Styles() {
       .premiumNote { color: var(--muted); font-size: 13px; }
       .featureList { margin: 0; padding-left: 18px; color: var(--muted); display: grid; gap: 8px; }
       .featureList strong { color: var(--ink); }
+      .premiumHero {
+        border-radius: 28px;
+        padding: 32px;
+        border: 1px solid var(--border);
+        background:
+          radial-gradient(420px 240px at 10% 0%, rgba(124,196,255,0.45) 0%, rgba(12,16,24,0) 70%),
+          radial-gradient(520px 280px at 100% 0%, rgba(98,255,204,0.4) 0%, rgba(12,16,24,0) 70%),
+          linear-gradient(135deg, rgba(60,88,140,0.35) 0%, rgba(18,24,36,0.9) 55%, rgba(8,12,18,1) 100%);
+        color: #f7fbff;
+        box-shadow: 0 24px 80px -50px rgba(0,0,0,0.7);
+      }
+      .premiumHero h2 { margin: 0; font-size: clamp(2.4rem, 4.4vw, 3.6rem); }
+      .premiumHero p { color: rgba(247,251,255,0.72); }
+      .premiumGlow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(124,196,255,0.18);
+        border: 1px solid rgba(124,196,255,0.45);
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .premiumCTA {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .premiumCTA .btnPrimary {
+        background: linear-gradient(120deg, #5fe3ff 0%, #78ffb0 100%);
+        border-color: transparent;
+        color: #0a0f15;
+        font-weight: 700;
+        box-shadow: 0 18px 40px -24px rgba(72,255,197,0.9);
+      }
+      .premiumBadge {
+        border-radius: 16px;
+        padding: 14px;
+        border: 1px solid rgba(124,196,255,0.4);
+        background: rgba(10,16,24,0.85);
+      }
+      .premiumStats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 20px; }
+      .premiumStatValue { font-size: 20px; font-weight: 700; color: #f7fbff; }
+      .premiumStatLabel { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(247,251,255,0.6); }
 
       .authOverlay {
         position: fixed;
@@ -781,56 +829,57 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport }) {
 function PremiumPage({ onStartPro }) {
   return (
     <div>
-      <section className="homeHero">
-        <div className="homeHeroContent">
-          <div className="homeEyebrow">RentMax Pro</div>
-          <h2 className="homeTitle"><strong>RentMax Pro</strong> gives you the full stack.</h2>
-          <p className="homeSubtitle">
-            Everything in RentMax AI, plus pro-grade exports, automation, and advanced
-            reporting. Built for serious operators and investor-ready underwriting.
-          </p>
-          <div className="pillRow">
-            <span className="pillTag">Pro exports</span>
-            <span className="pillTag">Portfolio compare</span>
-            <span className="pillTag">Cloud sync</span>
-            <span className="pillTag">Priority support</span>
-          </div>
+      <section className="premiumHero">
+        <div className="premiumGlow">RentMax Pro</div>
+        <h2>Upgrade to the <strong>flashiest</strong> underwriting stack in real estate.</h2>
+        <p>
+          RentMax Pro unlocks premium reports, export automation, and deep portfolio intelligence
+          designed for operators who move fast.
+        </p>
+        <div className="premiumCTA">
+          <button className="btn btnPrimary" type="button" onClick={onStartPro}>Start Pro Trial</button>
+          <button className="ghostBtn" type="button" onClick={() => window.location.href = "#reports"}>View Reports</button>
         </div>
-        <div className="homeStats">
-          <div className="homeStat">
-            <div className="homeStatLabel">Pro workflows</div>
-            <div className="homeStatValue">Autofill + AI</div>
+        <div className="premiumStats">
+          <div className="premiumBadge">
+            <div className="premiumStatLabel">Price</div>
+            <div className="premiumStatValue">$0.99 / month</div>
           </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Exports</div>
-            <div className="homeStatValue">PDF + CSV + JSON</div>
+          <div className="premiumBadge">
+            <div className="premiumStatLabel">Exports</div>
+            <div className="premiumStatValue">PDF + CSV + JSON</div>
           </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Reports</div>
-            <div className="homeStatValue">Investor-ready</div>
+          <div className="premiumBadge">
+            <div className="premiumStatLabel">Automation</div>
+            <div className="premiumStatValue">Autofill + AI</div>
+          </div>
+          <div className="premiumBadge">
+            <div className="premiumStatLabel">Portfolio</div>
+            <div className="premiumStatValue">Compare everything</div>
           </div>
         </div>
       </section>
 
-      <section className="homeGrid">
+      <section className="homeGrid" style={{ marginTop: 26 }}>
         <article className="homeCard premiumCard">
           <h3 className="homeCardTitle">Everything included</h3>
           <ul className="featureList">
-            <li><strong>AI Autofill</strong> with rent bands + Zestimate pricing.</li>
+            <li><strong>AI Autofill</strong> with rent bands + market pricing.</li>
             <li><strong>Underwriting engine</strong> with NOI, DSCR, cap rate, CoC.</li>
-            <li><strong>Scenario-to-report</strong> conversion with clean formatting.</li>
-            <li><strong>PDF + CSV exports</strong> ready for lenders and partners.</li>
+            <li><strong>Report builder</strong> with investor-grade narrative output.</li>
             <li><strong>Portfolio compare</strong> with charts and side-by-side metrics.</li>
+            <li><strong>Exports</strong> in PDF, CSV, and JSON formats.</li>
             <li><strong>Wealthmax access</strong> for macro market snapshots.</li>
           </ul>
         </article>
         <article className="homeCard premiumCard">
-          <h3 className="homeCardTitle">RentMax Pro</h3>
-          <div className="premiumPrice">$0.99 / month</div>
-          <div className="premiumNote">Billed monthly. Cancel anytime.</div>
-          <div className="reportActions">
-            <button className="btn btnPrimary" type="button" onClick={onStartPro}>Start Pro Trial</button>
-          </div>
+          <h3 className="homeCardTitle">Pro deliverables</h3>
+          <ul className="featureList">
+            <li><strong>Executive summary</strong> with clean spacing and highlights.</li>
+            <li><strong>Report library</strong> for saved properties and scenarios.</li>
+            <li><strong>Priority workflows</strong> for teams underwriting daily.</li>
+            <li><strong>Export routing</strong> built for lenders and partners.</li>
+          </ul>
         </article>
       </section>
     </div>
@@ -970,6 +1019,7 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [importMenuOpen, setImportMenuOpen] = useState(false);
+  const [showPremiumBanner, setShowPremiumBanner] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -988,6 +1038,27 @@ export default function App() {
       setProfileOpen(false);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const dismissed = window.sessionStorage.getItem("rentmax_dismissed_login_prompt");
+    if (dismissed || user) return;
+    const timer = window.setTimeout(() => {
+      const dismissedNow = window.sessionStorage.getItem("rentmax_dismissed_login_prompt");
+      if (!dismissedNow && !user) setShowAuthModal(true);
+    }, 60000);
+    return () => window.clearTimeout(timer);
+  }, [user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const dismissed = window.sessionStorage.getItem("rentmax_dismissed_premium_banner");
+    if (dismissed) return;
+    const timer = window.setTimeout(() => {
+      if (Math.random() < 0.55) setShowPremiumBanner(true);
+    }, 12000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1184,17 +1255,7 @@ export default function App() {
     setScenarios(next); saveLS(next);
   };
 
-  // Quick Add mini-form
-  const [quick, setQuick] = useState({ address: "", targetRent: "" });
-  const quickAdd = () => {
-    const base = { ...form, address: quick.address, targetRent: quick.targetRent };
-    const name = (quick.address || "Quick Report").trim();
-    const id = `${Date.now()}`;
-    const item = { id, name, values: base, createdAt: new Date().toISOString() };
-    const next = [item, ...scenarios];
-    setScenarios(next); saveLS(next);
-    setQuick({ address: "", targetRent: "" });
-  };
+  // Quick add removed
 
   // JSON import/export for reports
   const exportJSON = () => {
@@ -1657,7 +1718,16 @@ export default function App() {
                   <p className="authModalTitle">Sign in</p>
                   <p className="authModalSubtitle">Use your email and password to continue.</p>
                 </div>
-                <button className="ghostBtn" type="button" onClick={() => setShowAuthModal(false)}>
+                <button
+                  className="ghostBtn"
+                  type="button"
+                  onClick={() => {
+                    setShowAuthModal(false);
+                    if (typeof window !== "undefined") {
+                      window.sessionStorage.setItem("rentmax_dismissed_login_prompt", "1");
+                    }
+                  }}
+                >
                   Close
                 </button>
               </div>
@@ -1670,6 +1740,30 @@ export default function App() {
                 <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
               </div>
               {authError && <div className="cloudError">{authError}</div>}
+            </div>
+          </div>
+        )}
+
+        {showPremiumBanner && (
+          <div className="card" style={{ marginBottom: 20, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+            <div>
+              <div className="label">RentMax Pro</div>
+              <div style={{ fontSize: 16, fontWeight: 600 }}>Unlock premium reports, exports, and pro tooling.</div>
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button className="btn btnPrimary" type="button" onClick={() => setPage("premium")}>View Premium</button>
+              <button
+                className="ghostBtn"
+                type="button"
+                onClick={() => {
+                  setShowPremiumBanner(false);
+                  if (typeof window !== "undefined") {
+                    window.sessionStorage.setItem("rentmax_dismissed_premium_banner", "1");
+                  }
+                }}
+              >
+                Dismiss
+              </button>
             </div>
           </div>
         )}
@@ -1775,7 +1869,7 @@ export default function App() {
       )}
     </div>
   </div>
-  <div className="autoHint">Press Enter or click a suggestion to pull rent + Zestimate.</div>
+  <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
   {autofillError && <div className="errorInline">{autofillError}</div>}
   <Inputs
     values={form}
@@ -1819,19 +1913,17 @@ export default function App() {
               <div className="bar">
                 <input className="inputSm" type="text" value={scenarioName} onChange={(e)=>setScenarioName(e.target.value)} placeholder="Report name"/>
                 <button className="btn" type="button" onClick={saveScenario} title="Save (Ctrl/Cmd+S)">Save Report</button>
-                <select className="selectSm" ref={selectRef} value={selectedId} onChange={(e)=>loadScenario(e.target.value)}>
+                <select className="selectSm" ref={selectRef} value={selectedId} onChange={(e)=>setSelectedId(e.target.value)}>
                   <option value="">Load report...</option>
                   {scenarios.map((s)=>(
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </select>
+                <button className="btn" type="button" onClick={() => selectedId && loadScenario(selectedId)} disabled={!selectedId}>Load</button>
                 <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename Report</button>
                 <button className="btn" type="button" onClick={deleteScenario} disabled={!selectedId}>Delete Report</button>
-                <button className="btn" type="button" onClick={printPDF}>Print/PDF</button>
 
                 {/* NEW: Go Pro (Stripe Checkout) */}
-                <button className="btn" type="button" onClick={startCheckout} title="Subscribe to Pro">Go Pro</button>
-
                 <div className="menuWrap">
                   <button
                     className="btn"
@@ -1847,6 +1939,9 @@ export default function App() {
                     <div className="menuList">
                       <button className="btn" type="button" onClick={downloadCSV}>
                         Export Report CSV
+                      </button>
+                      <button className="btn" type="button" onClick={printPDF}>
+                        Print/PDF
                       </button>
                       <button className="btn" type="button" onClick={exportJSON}>
                         Export Reports JSON
@@ -1926,19 +2021,14 @@ export default function App() {
               )}
             </div>
 
-            {/* Quick Add mini-form */}
-            <div className="mini">
-              <input className="inputSm" type="text" placeholder="Address" value={quick.address} onChange={(e)=>setQuick(q=>({...q, address:e.target.value}))}/>
-              <input className="inputSm mono" type="text" placeholder="Target Rent" value={quick.targetRent} onChange={(e)=>setQuick(q=>({...q, targetRent:e.target.value}))}/>
-              <button className="btn" type="button" onClick={quickAdd}>Quick Add</button>
-            </div>
+            {/* Quick add removed */}
 
             {/* Finance add-ons */}
             <div className="row" style={{ paddingTop: 4 }}>
-              <span className="label">Zestimate (Purchase Price)</span>
+              <span className="label">Purchase Price</span>
               <input className="inputSm mono" style={{ width: 200 }} type="text" inputMode="numeric" dir="ltr"
                 value={form.purchasePrice} onFocus={unmaskOnFocus("purchasePrice")} onBlur={maskOnBlur("purchasePrice")}
-                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="Auto from Zillow" />
+                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="Auto from comps" />
             </div>
             <div className="row" style={{ paddingTop: 0 }}>
               <span className="label">Down %</span>
