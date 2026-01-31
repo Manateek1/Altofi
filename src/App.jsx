@@ -1555,6 +1555,7 @@ export default function App() {
   return (
     <>
       <Styles />
+      <Analytics />
       <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
       <div className="wrap">
         <header className="topBar">
@@ -1823,7 +1824,6 @@ export default function App() {
                 </select>
                 <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename Report</button>
                 <button className="btn" type="button" onClick={deleteScenario} disabled={!selectedId}>Delete Report</button>
-                <button className="btn" type="button" onClick={downloadCSV}>Export CSV</button>
                 <button className="btn" type="button" onClick={printPDF}>Print/PDF</button>
 
                 {/* NEW: Go Pro (Stripe Checkout) */}
@@ -1865,11 +1865,29 @@ export default function App() {
                   </button>
                   {importMenuOpen && (
                     <div className="menuList">
-                      <input ref={fileJsonRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(e)=>importJSON(e.target.files?.[0])}/>
+                      <input
+                        ref={fileJsonRef}
+                        type="file"
+                        accept="application/json"
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          importJSON(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
                       <button className="btn" type="button" onClick={()=>fileJsonRef.current?.click()}>
                         Import Reports JSON
                       </button>
-                      <input ref={fileCsvRef} type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e)=>onImportCSV(e.target.files?.[0])}/>
+                      <input
+                        ref={fileCsvRef}
+                        type="file"
+                        accept=".csv,text/csv"
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          onImportCSV(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
                       <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()}>
                         Import CSV
                       </button>
