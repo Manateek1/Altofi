@@ -353,6 +353,58 @@ function Styles() {
       }
       .homeCardTitle { margin: 0 0 6px; font-size: 16px; }
       .homeCardText { margin: 0; color: var(--muted); font-size: 14px; }
+      .heroMega {
+        border: 1px solid var(--border);
+        border-radius: 26px;
+        padding: 36px;
+        background:
+          radial-gradient(420px 240px at 12% 0%, rgba(124,196,255,0.3) 0%, rgba(12,16,24,0) 70%),
+          linear-gradient(135deg, rgba(44,108,97,0.18) 0%, rgba(255,255,255,0) 60%);
+        display: grid;
+        gap: 22px;
+      }
+      .theme-dark .heroMega {
+        background:
+          radial-gradient(520px 320px at 10% 0%, rgba(124,196,255,0.35) 0%, rgba(12,16,24,0) 70%),
+          linear-gradient(135deg, rgba(58,92,140,0.4) 0%, rgba(10,15,22,0.98) 60%);
+      }
+      .heroMegaTitle { font-size: clamp(2.6rem, 4.8vw, 4rem); margin: 0; }
+      .heroMegaSub { font-size: 1.1rem; color: var(--muted); margin: 0; max-width: 680px; }
+      .heroGrid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+      .featureStack { display:grid; gap: 14px; }
+      .bigTypeSection {
+        margin-top: 26px;
+        padding: 30px;
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        background: var(--card);
+      }
+      .bigType { font-size: clamp(2.1rem, 4vw, 3.2rem); margin: 0 0 10px; }
+      .bigTypeSub { color: var(--muted); margin: 0; max-width: 720px; }
+      .featureColumns { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 18px; }
+      .featureColumns h4 { margin: 0 0 6px; }
+      .contactGrid { display:grid; gap:18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 22px; }
+      .contactForm { display:grid; gap:12px; }
+      .contactField { display:grid; gap:6px; }
+      .premiumBanner {
+        border-radius: 18px;
+        border: 1px solid rgba(124,196,255,0.45);
+        padding: 16px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background:
+          radial-gradient(320px 160px at 0% 0%, rgba(124,196,255,0.35) 0%, rgba(12,16,24,0) 70%),
+          linear-gradient(120deg, rgba(18,26,40,0.8) 0%, rgba(10,14,20,0.98) 60%);
+        color: #f7fbff;
+        box-shadow: 0 20px 50px -30px rgba(0,0,0,0.7);
+      }
+      .premiumBanner strong { font-weight: 700; }
+      .premiumBannerActions { display:flex; gap:10px; }
+      .lockTag { font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: rgba(247,251,255,0.7); }
+      .lockedValue { opacity: 0.45; filter: blur(2px); }
+      .limitNote { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .sectionTitle { margin: 0 0 6px; font-size: 20px; }
       .sectionSub { margin: 0 0 18px; color: var(--muted); }
       .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
@@ -627,65 +679,84 @@ function runCalc(values) {
 function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
   return (
     <div>
-      <section className="homeHero">
-        <div className="homeHeroContent">
-          <div className="homeEyebrow">RentMax AI platform</div>
-          <h2 className="homeTitle">Smarter underwriting for modern landlords.</h2>
-          <p className="homeSubtitle">
-            Turn any address into clean rent bands, cash-flow models, and investor-grade
-            summaries in minutes. Fast comps, confident pricing, and portfolio clarity.
-          </p>
-          <div className="homeActions">
-            <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
-              Launch RentMax AI
+      <section className="heroMega">
+        <div className="homeEyebrow">RentMax platform</div>
+        <h2 className="heroMegaTitle">Underwrite faster. Price smarter. Sell the deal.</h2>
+        <p className="heroMegaSub">
+          RentMax turns any address into market pricing, rent bands, and a full underwriting
+          package in minutes. Built for landlords who need clarity, speed, and premium-ready reports.
+        </p>
+        <div className="homeActions">
+          <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
+            Launch RentMax
+          </button>
+          <button className="btn btnGhost" type="button" onClick={onLaunchWealthmax}>
+            Explore Wealthmax
+          </button>
+          {!isSignedIn && (
+            <button className="ghostBtn" type="button" onClick={onShowAuth}>
+              Log in / Sign up
             </button>
-            <button className="btn btnGhost" type="button" onClick={onLaunchWealthmax}>
-              Explore Wealthmax
-            </button>
-            {!isSignedIn && (
-              <button className="ghostBtn" type="button" onClick={onShowAuth}>
-                Log in / Sign up
-              </button>
-            )}
-          </div>
+          )}
         </div>
-        <div className="homeStats">
-          <div className="homeStat">
-            <div className="homeStatLabel">Zestimate pricing</div>
-            <div className="homeStatValue">Auto-filled purchase comps</div>
+        <div className="heroGrid">
+          <div className="homeCard">
+            <h3 className="homeCardTitle">Market pricing</h3>
+            <p className="homeCardText">Instant comps + purchase pricing, no spreadsheets.</p>
           </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Rent Bands</div>
-            <div className="homeStatValue">Low / Mid / High in one view</div>
+          <div className="homeCard">
+            <h3 className="homeCardTitle">Rent Bands</h3>
+            <p className="homeCardText">Low / Mid / High in one view with AI Autofill.</p>
           </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Portfolio ready</div>
-            <div className="homeStatValue">Compare reports instantly</div>
+          <div className="homeCard">
+            <h3 className="homeCardTitle">Investor-grade output</h3>
+            <p className="homeCardText">Clean reports, clear metrics, lender-ready exports.</p>
           </div>
         </div>
       </section>
 
-      <section className="homeGrid">
-        <article className="homeCard">
-          <h3 className="homeCardTitle">RentMax</h3>
-          <p className="homeCardText">
-            Underwrite rentals with cleaner inputs, smart rent guidance, and built-in
-            cash-flow modeling.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">WealthMax</h3>
-          <p className="homeCardText">
-            Track macro signals and market snapshots for the assets that influence your
-            portfolio.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Decision-ready outputs</h3>
-          <p className="homeCardText">
-            Export CSVs, build comparisons, and share reports without losing the story.
-          </p>
-        </article>
+      <section className="bigTypeSection">
+        <h3 className="bigType">Everything you need to underwrite like a pro.</h3>
+        <p className="bigTypeSub">
+          Underwriting engine with NOI, DSCR, cap rate, and CoC. Report builder with investor-grade
+          narrative output. Portfolio compare with charts and side-by-side metrics.
+        </p>
+        <div className="featureColumns">
+          <div>
+            <h4>Underwriting engine</h4>
+            <p className="homeCardText">NOI, DSCR, cap rate, CoC — with smart inputs and clean math.</p>
+          </div>
+          <div>
+            <h4>Report builder</h4>
+            <p className="homeCardText">Executive summaries with clean spacing and highlights.</p>
+          </div>
+          <div>
+            <h4>Exports</h4>
+            <p className="homeCardText">PDF, CSV, JSON formats and export routing for lenders.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">Push premium when it matters.</h3>
+        <p className="bigTypeSub">
+          RentMax Pro unlocks premium reports, export automation, and portfolio insights for teams
+          underwriting daily. Upgrade when you’re ready.
+        </p>
+        <div className="featureColumns">
+          <div>
+            <h4>Pro deliverables</h4>
+            <p className="homeCardText">Executive summary, report library, priority workflows.</p>
+          </div>
+          <div>
+            <h4>Wealthmax access</h4>
+            <p className="homeCardText">Macro market snapshots for context and timing.</p>
+          </div>
+          <div>
+            <h4>Premium exports</h4>
+            <p className="homeCardText">Extended export formats with deeper data visibility.</p>
+          </div>
+        </div>
       </section>
     </div>
   );
@@ -749,7 +820,7 @@ function InsightsPage() {
   );
 }
 
-function ReportsPage({ reports, onLoadReport, onDeleteReport }) {
+function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro }) {
   return (
     <div>
       <section className="homeHero">
@@ -813,11 +884,26 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport }) {
                   <span className="label">Cap Rate</span>
                   <span className="mono">{report.cap == null ? "-" : fmtPct(Math.round(report.cap * 100) / 100)}</span>
                 </div>
+                <div className="reportRow">
+                  <span className="label">DSCR</span>
+                  <span className={`mono ${isPro ? "" : "lockedValue"}`}>
+                    {isPro ? (report.dscr == null ? "-" : (Math.round(report.dscr * 100) / 100).toFixed(2)) : "Pro"}
+                  </span>
+                </div>
+                <div className="reportRow">
+                  <span className="label">CoC</span>
+                  <span className={`mono ${isPro ? "" : "lockedValue"}`}>
+                    {isPro ? (report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)) : "Pro"}
+                  </span>
+                </div>
               </div>
               <div className="reportActions">
                 <button className="btn" type="button" onClick={() => onLoadReport(report.id)}>Load Report</button>
                 <button className="ghostBtn" type="button" onClick={() => onDeleteReport(report.id)}>Delete</button>
               </div>
+              {!isPro && (
+                <div className="limitNote">Upgrade to Pro to unlock DSCR + CoC.</div>
+              )}
             </article>
           ))}
         </section>
@@ -864,7 +950,7 @@ function PremiumPage({ onStartPro }) {
         <article className="homeCard premiumCard">
           <h3 className="homeCardTitle">Everything included</h3>
           <ul className="featureList">
-            <li><strong>AI Autofill</strong> with rent bands + market pricing.</li>
+            <li><strong>Market pricing</strong> with AI Autofill + Rent Bands.</li>
             <li><strong>Underwriting engine</strong> with NOI, DSCR, cap rate, CoC.</li>
             <li><strong>Report builder</strong> with investor-grade narrative output.</li>
             <li><strong>Portfolio compare</strong> with charts and side-by-side metrics.</li>
@@ -880,6 +966,71 @@ function PremiumPage({ onStartPro }) {
             <li><strong>Priority workflows</strong> for teams underwriting daily.</li>
             <li><strong>Export routing</strong> built for lenders and partners.</li>
           </ul>
+        </article>
+      </section>
+    </div>
+  );
+}
+
+function ContactPage() {
+  return (
+    <div>
+      <section className="homeHero">
+        <div className="homeHeroContent">
+          <div className="homeEyebrow">Contact</div>
+          <h2 className="homeTitle">Let’s build something together.</h2>
+          <p className="homeSubtitle">
+            This is a placeholder contact page. Drop your details and we’ll wire it to real
+            routing once you’re ready.
+          </p>
+        </div>
+        <div className="homeStats">
+          <div className="homeStat">
+            <div className="homeStatLabel">Response time</div>
+            <div className="homeStatValue">Within 24 hours</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Support</div>
+            <div className="homeStatValue">Premium-first</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Coverage</div>
+            <div className="homeStatValue">US & Canada</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="contactGrid">
+        <article className="homeCard contactForm">
+          <h3 className="homeCardTitle">Send a message</h3>
+          <div className="contactField">
+            <label className="label">Name</label>
+            <input className="inputSm" type="text" placeholder="Your name" />
+          </div>
+          <div className="contactField">
+            <label className="label">Email</label>
+            <input className="inputSm" type="email" placeholder="you@company.com" />
+          </div>
+          <div className="contactField">
+            <label className="label">Message</label>
+            <textarea className="inputSm" rows={5} style={{ height: 120, resize: "vertical" }} placeholder="Tell us what you need." />
+          </div>
+          <button className="btn btnPrimary" type="button">Send message</button>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Get in touch</h3>
+          <p className="homeCardText">Tell us what you need. We’ll tailor RentMax to your workflow.</p>
+          <div className="limitNote">Email, phone, and routing fields will live here.</div>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Partnerships</h3>
+          <p className="homeCardText">Interested in integrations or data partnerships? Let’s talk.</p>
+          <div className="limitNote">Placeholder partnership details coming soon.</div>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Support</h3>
+          <p className="homeCardText">Pro users get priority support and faster responses.</p>
+          <div className="limitNote">Support channels and SLAs will be added here.</div>
         </article>
       </section>
     </div>
@@ -921,7 +1072,7 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "insights", "rentmax", "reports", "premium", "wealthmax"];
+  const validViews = ["home", "insights", "rentmax", "reports", "premium", "wealthmax", "contact"];
   const setPage = (next) => {
     if (!validViews.includes(next)) return;
     setView(next);
@@ -1020,6 +1171,7 @@ export default function App() {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [importMenuOpen, setImportMenuOpen] = useState(false);
   const [showPremiumBanner, setShowPremiumBanner] = useState(false);
+  const [usageTick, setUsageTick] = useState(0);
 
   useEffect(() => {
     if (!supabase) return;
@@ -1038,6 +1190,66 @@ export default function App() {
       setProfileOpen(false);
     }
   }, [user]);
+
+  const isPro = useMemo(() => {
+    if (typeof window !== "undefined") {
+      const localFlag = window.localStorage.getItem("rentmax_pro");
+      if (localFlag === "1") return true;
+    }
+    const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
+    return plan === "pro";
+  }, [user, usageTick]);
+
+  const usageKey = () => {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    return `rentmax_usage_${now.getFullYear()}-${month}`;
+  };
+  const readUsage = () => {
+    if (typeof window === "undefined") return { exports: 0, autofill: 0 };
+    try {
+      const raw = window.localStorage.getItem(usageKey());
+      const parsed = raw ? JSON.parse(raw) : {};
+      return {
+        exports: Number(parsed.exports) || 0,
+        autofill: Number(parsed.autofill) || 0,
+      };
+    } catch {
+      return { exports: 0, autofill: 0 };
+    }
+  };
+  const writeUsage = (next) => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(usageKey(), JSON.stringify(next));
+    setUsageTick((t) => t + 1);
+  };
+  const usage = useMemo(() => readUsage(), [usageTick]);
+
+  const canUseUsage = (field, limit, onBlocked) => {
+    if (isPro) return true;
+    const current = readUsage();
+    if (current[field] >= limit) {
+      if (onBlocked) onBlocked();
+      setShowPremiumBanner(true);
+      return false;
+    }
+    return true;
+  };
+  const incrementUsage = (field) => {
+    if (isPro) return;
+    const current = readUsage();
+    const next = { ...current, [field]: current[field] + 1 };
+    writeUsage(next);
+  };
+  const consumeUsage = (field, limit, onBlocked) => {
+    const ok = canUseUsage(field, limit, onBlocked);
+    if (!ok) return false;
+    incrementUsage(field);
+    return true;
+  };
+
+  const FREE_EXPORT_LIMIT = 10;
+  const FREE_AUTOFILL_LIMIT = 5;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1164,6 +1376,10 @@ export default function App() {
       setAutofillError("Enter an address first.");
       return;
     }
+    const ok = canUseUsage("autofill", FREE_AUTOFILL_LIMIT, () =>
+      setAutofillError("Autofill limit reached. Upgrade to Pro for more.")
+    );
+    if (!ok) return;
     setAutofillStatus("loading");
     setAutofillError("");
     setAiSummaryError("");
@@ -1206,6 +1422,7 @@ export default function App() {
         setAiSummaryError("AI summary unavailable. Check OPENAI_API_KEY.");
       }
       setAutofillStatus("success");
+      incrementUsage("autofill");
     } catch (err) {
       console.error("Autofill error:", err);
       setAutofillStatus("error");
@@ -1259,6 +1476,11 @@ export default function App() {
 
   // JSON import/export for reports
   const exportJSON = () => {
+    if (!isPro) {
+      setShowPremiumBanner(true);
+      alert("JSON exports are Pro only.");
+      return;
+    }
     const blob = new Blob([JSON.stringify(scenarios, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "rentmax_reports.json";
@@ -1371,6 +1593,10 @@ export default function App() {
   /* ----- CSV/Print ----- */
   const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const downloadCSV = () => {
+    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
+      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
+    );
+    if (!ok) return;
     const h = [
       "Address","Beds","Baths","SqFt","TargetRent","VacancyRatePct","MgmtFeePct",
       "Insurance","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
@@ -1401,7 +1627,13 @@ export default function App() {
     a.href = URL.createObjectURL(blob); a.download = "rentmax_export.csv";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
   };
-  const printPDF = () => window.print();
+  const printPDF = () => {
+    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
+      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
+    );
+    if (!ok) return;
+    window.print();
+  };
 
   /* ----- Stripe Checkout (Go Pro) ----- */
   async function startCheckout() {
@@ -1504,6 +1736,8 @@ export default function App() {
         cf: k.monthlyCashFlow,
         noi: k.noi,
         cap: k.capRate,
+        dscr: k.dscr,
+        coc: k.cashOnCash,
       };
     });
   }, [scenarios]);
@@ -1598,6 +1832,8 @@ export default function App() {
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
   const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
   const chartBarB = isDark ? "#9ad8ff" : "#1f3e44";
+  const exportsLeft = Math.max(0, FREE_EXPORT_LIMIT - usage.exports);
+  const autofillLeft = Math.max(0, FREE_AUTOFILL_LIMIT - usage.autofill);
 
   if (typeof window !== "undefined" && window.location.pathname === "/auth/callback") {
     return (
@@ -1626,7 +1862,7 @@ export default function App() {
           <div className="brand">
             <div className="brandMark">RM</div>
             <div className="brandText">
-              <div className="brandName">RentMax AI</div>
+              <div className="brandName">RentMax</div>
               <div className="brandTag">Precision rent intelligence</div>
             </div>
           </div>
@@ -1651,7 +1887,7 @@ export default function App() {
                 type="button"
                 onClick={() => setPage("rentmax")}
               >
-                RentMax AI
+                RentMax
               </button>
               <button
                 className={`navBtn ${view === "wealthmax" ? "active" : ""}`}
@@ -1673,6 +1909,13 @@ export default function App() {
                 onClick={() => setPage("premium")}
               >
                 Premium
+              </button>
+              <button
+                className={`navBtn ${view === "contact" ? "active" : ""}`}
+                type="button"
+                onClick={() => setPage("contact")}
+              >
+                Contact
               </button>
             </nav>
             <div className="topActions">
@@ -1745,12 +1988,14 @@ export default function App() {
         )}
 
         {showPremiumBanner && (
-          <div className="card" style={{ marginBottom: 20, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+          <div className="premiumBanner" style={{ marginBottom: 20 }}>
             <div>
-              <div className="label">RentMax Pro</div>
-              <div style={{ fontSize: 16, fontWeight: 600 }}>Unlock premium reports, exports, and pro tooling.</div>
+              <div className="lockTag">RentMax Pro</div>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>
+                Unlock premium reports, export automation, and pro tooling.
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 10 }}>
+            <div className="premiumBannerActions">
               <button className="btn btnPrimary" type="button" onClick={() => setPage("premium")}>View Premium</button>
               <button
                 className="ghostBtn"
@@ -1784,9 +2029,12 @@ export default function App() {
             reports={reportList}
             onLoadReport={(id) => { loadScenario(id); setPage("rentmax"); }}
             onDeleteReport={deleteReportById}
+            isPro={isPro}
           />
         ) : view === "premium" ? (
           <PremiumPage onStartPro={startCheckout} />
+        ) : view === "contact" ? (
+          <ContactPage />
         ) : (
           <>
           <section className="homeHero" style={{ marginBottom: 24 }}>
@@ -1794,7 +2042,7 @@ export default function App() {
               <div className="homeEyebrow">RentMax underwriting</div>
               <h2 className="homeTitle">Price smarter, underwrite faster.</h2>
               <p className="homeSubtitle">
-                Autofill rent bands and Zestimate pricing, then pressure-test cash flow
+                Autofill rent bands and market pricing, then pressure-test cash flow
                 with investor-grade metrics.
               </p>
             </div>
@@ -1870,6 +2118,9 @@ export default function App() {
     </div>
   </div>
   <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
+  {!isPro && (
+    <div className="limitNote">Free plan: {autofillLeft} autofills left this month.</div>
+  )}
   {autofillError && <div className="errorInline">{autofillError}</div>}
   <Inputs
     values={form}
@@ -1943,9 +2194,12 @@ export default function App() {
                       <button className="btn" type="button" onClick={printPDF}>
                         Print/PDF
                       </button>
-                      <button className="btn" type="button" onClick={exportJSON}>
-                        Export Reports JSON
+                      <button className="btn" type="button" onClick={exportJSON} disabled={!isPro}>
+                        Export Reports JSON {isPro ? "" : "(Pro)"}
                       </button>
+                      {!isPro && (
+                        <div className="limitNote">Free exports left this month: {exportsLeft}</div>
+                      )}
                     </div>
                   )}
                 </div>
