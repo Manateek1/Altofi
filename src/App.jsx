@@ -383,28 +383,6 @@ function Styles() {
       .bigTypeSub { color: var(--muted); margin: 0; max-width: 720px; }
       .featureColumns { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 18px; }
       .featureColumns h4 { margin: 0 0 6px; }
-      .contactGrid { display:grid; gap:18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 22px; }
-      .contactForm { display:grid; gap:12px; }
-      .contactField { display:grid; gap:6px; }
-      .premiumBanner {
-        border-radius: 18px;
-        border: 1px solid rgba(124,196,255,0.45);
-        padding: 16px 18px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        background:
-          radial-gradient(320px 160px at 0% 0%, rgba(124,196,255,0.35) 0%, rgba(12,16,24,0) 70%),
-          linear-gradient(120deg, rgba(18,26,40,0.8) 0%, rgba(10,14,20,0.98) 60%);
-        color: #f7fbff;
-        box-shadow: 0 20px 50px -30px rgba(0,0,0,0.7);
-      }
-      .premiumBanner strong { font-weight: 700; }
-      .premiumBannerActions { display:flex; gap:10px; }
-      .lockTag { font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: rgba(247,251,255,0.7); }
-      .lockedValue { opacity: 0.45; filter: blur(2px); }
-      .limitNote { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .sectionTitle { margin: 0 0 6px; font-size: 20px; }
       .sectionSub { margin: 0 0 18px; color: var(--muted); }
       .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
@@ -421,59 +399,6 @@ function Styles() {
       .reportMeta { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; }
       .reportRow { display:flex; justify-content:space-between; gap: 10px; }
       .reportActions { display:flex; flex-wrap:wrap; gap:8px; margin-top: 12px; }
-      .premiumCard { display: grid; gap: 12px; }
-      .premiumPrice { font-size: 28px; font-weight: 700; }
-      .premiumNote { color: var(--muted); font-size: 13px; }
-      .featureList { margin: 0; padding-left: 18px; color: var(--muted); display: grid; gap: 8px; }
-      .featureList strong { color: var(--ink); }
-      .premiumHero {
-        border-radius: 28px;
-        padding: 32px;
-        border: 1px solid var(--border);
-        background:
-          radial-gradient(420px 240px at 10% 0%, rgba(124,196,255,0.45) 0%, rgba(12,16,24,0) 70%),
-          radial-gradient(520px 280px at 100% 0%, rgba(98,255,204,0.4) 0%, rgba(12,16,24,0) 70%),
-          linear-gradient(135deg, rgba(60,88,140,0.35) 0%, rgba(18,24,36,0.9) 55%, rgba(8,12,18,1) 100%);
-        color: #f7fbff;
-        box-shadow: 0 24px 80px -50px rgba(0,0,0,0.7);
-      }
-      .premiumHero h2 { margin: 0; font-size: clamp(2.4rem, 4.4vw, 3.6rem); }
-      .premiumHero p { color: rgba(247,251,255,0.72); }
-      .premiumGlow {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        padding: 6px 14px;
-        border-radius: 999px;
-        background: rgba(124,196,255,0.18);
-        border: 1px solid rgba(124,196,255,0.45);
-        text-transform: uppercase;
-        letter-spacing: 0.18em;
-        font-size: 11px;
-        font-weight: 600;
-      }
-      .premiumCTA {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 16px;
-      }
-      .premiumCTA .btnPrimary {
-        background: linear-gradient(120deg, #5fe3ff 0%, #78ffb0 100%);
-        border-color: transparent;
-        color: #0a0f15;
-        font-weight: 700;
-        box-shadow: 0 18px 40px -24px rgba(72,255,197,0.9);
-      }
-      .premiumBadge {
-        border-radius: 16px;
-        padding: 14px;
-        border: 1px solid rgba(124,196,255,0.4);
-        background: rgba(10,16,24,0.85);
-      }
-      .premiumStats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 20px; }
-      .premiumStatValue { font-size: 20px; font-weight: 700; color: #f7fbff; }
-      .premiumStatLabel { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(247,251,255,0.6); }
 
       .authOverlay {
         position: fixed;
@@ -684,7 +609,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
         <h2 className="heroMegaTitle">Underwrite faster. Price smarter. Sell the deal.</h2>
         <p className="heroMegaSub">
           RentMax turns any address into market pricing, rent bands, and a full underwriting
-          package in minutes. Built for landlords who need clarity, speed, and premium-ready reports.
+          package in minutes. Built for landlords who need clarity, speed, and clean reports.
         </p>
         <div className="homeActions">
           <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
@@ -716,7 +641,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
       </section>
 
       <section className="bigTypeSection">
-        <h3 className="bigType">Everything you need to underwrite like a pro.</h3>
+        <h3 className="bigType">Everything you need to underwrite with confidence.</h3>
         <p className="bigTypeSub">
           Underwriting engine with NOI, DSCR, cap rate, and CoC. Report builder with investor-grade
           narrative output. Portfolio compare with charts and side-by-side metrics.
@@ -724,7 +649,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
         <div className="featureColumns">
           <div>
             <h4>Underwriting engine</h4>
-            <p className="homeCardText">NOI, DSCR, cap rate, CoC — with smart inputs and clean math.</p>
+            <p className="homeCardText">NOI, DSCR, cap rate, CoC - with smart inputs and clean math.</p>
           </div>
           <div>
             <h4>Report builder</h4>
@@ -738,23 +663,23 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
       </section>
 
       <section className="bigTypeSection">
-        <h3 className="bigType">Push premium when it matters.</h3>
+        <h3 className="bigType">Designed for real-world underwriting.</h3>
         <p className="bigTypeSub">
-          RentMax Pro unlocks premium reports, export automation, and portfolio insights for teams
-          underwriting daily. Upgrade when you’re ready.
+          Market pricing, smart rent bands, and export-ready reporting all live in one place,
+          so you can move from idea to decision fast.
         </p>
         <div className="featureColumns">
           <div>
-            <h4>Pro deliverables</h4>
-            <p className="homeCardText">Executive summary, report library, priority workflows.</p>
+            <h4>Market pricing</h4>
+            <p className="homeCardText">Clean comps and purchase price insights for every address.</p>
           </div>
           <div>
-            <h4>Wealthmax access</h4>
-            <p className="homeCardText">Macro market snapshots for context and timing.</p>
+            <h4>Portfolio clarity</h4>
+            <p className="homeCardText">Compare reports, spot outliers, and make faster calls.</p>
           </div>
           <div>
-            <h4>Premium exports</h4>
-            <p className="homeCardText">Extended export formats with deeper data visibility.</p>
+            <h4>Export-ready</h4>
+            <p className="homeCardText">PDF, CSV, and JSON deliverables that clients can trust.</p>
           </div>
         </div>
       </section>
@@ -820,7 +745,7 @@ function InsightsPage() {
   );
 }
 
-function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro }) {
+function ReportsPage({ reports, onLoadReport, onDeleteReport }) {
   return (
     <div>
       <section className="homeHero">
@@ -886,24 +811,17 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro }) {
                 </div>
                 <div className="reportRow">
                   <span className="label">DSCR</span>
-                  <span className={`mono ${isPro ? "" : "lockedValue"}`}>
-                    {isPro ? (report.dscr == null ? "-" : (Math.round(report.dscr * 100) / 100).toFixed(2)) : "Pro"}
-                  </span>
+                  <span className="mono">{report.dscr == null ? "-" : (Math.round(report.dscr * 100) / 100).toFixed(2)}</span>
                 </div>
                 <div className="reportRow">
                   <span className="label">CoC</span>
-                  <span className={`mono ${isPro ? "" : "lockedValue"}`}>
-                    {isPro ? (report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)) : "Pro"}
-                  </span>
+                  <span className="mono">{report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)}</span>
                 </div>
               </div>
               <div className="reportActions">
                 <button className="btn" type="button" onClick={() => onLoadReport(report.id)}>Load Report</button>
                 <button className="ghostBtn" type="button" onClick={() => onDeleteReport(report.id)}>Delete</button>
               </div>
-              {!isPro && (
-                <div className="limitNote">Upgrade to Pro to unlock DSCR + CoC.</div>
-              )}
             </article>
           ))}
         </section>
@@ -912,130 +830,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro }) {
   );
 }
 
-function PremiumPage({ onStartPro }) {
-  return (
-    <div>
-      <section className="premiumHero">
-        <div className="premiumGlow">RentMax Pro</div>
-        <h2>Upgrade to the <strong>flashiest</strong> underwriting stack in real estate.</h2>
-        <p>
-          RentMax Pro unlocks premium reports, export automation, and deep portfolio intelligence
-          designed for operators who move fast.
-        </p>
-        <div className="premiumCTA">
-          <button className="btn btnPrimary" type="button" onClick={onStartPro}>Start Pro Trial</button>
-          <button className="ghostBtn" type="button" onClick={() => window.location.href = "#reports"}>View Reports</button>
-        </div>
-        <div className="premiumStats">
-          <div className="premiumBadge">
-            <div className="premiumStatLabel">Price</div>
-            <div className="premiumStatValue">$0.99 / month</div>
-          </div>
-          <div className="premiumBadge">
-            <div className="premiumStatLabel">Exports</div>
-            <div className="premiumStatValue">PDF + CSV + JSON</div>
-          </div>
-          <div className="premiumBadge">
-            <div className="premiumStatLabel">Automation</div>
-            <div className="premiumStatValue">Autofill + AI</div>
-          </div>
-          <div className="premiumBadge">
-            <div className="premiumStatLabel">Portfolio</div>
-            <div className="premiumStatValue">Compare everything</div>
-          </div>
-        </div>
-      </section>
-
-      <section className="homeGrid" style={{ marginTop: 26 }}>
-        <article className="homeCard premiumCard">
-          <h3 className="homeCardTitle">Everything included</h3>
-          <ul className="featureList">
-            <li><strong>Market pricing</strong> with AI Autofill + Rent Bands.</li>
-            <li><strong>Underwriting engine</strong> with NOI, DSCR, cap rate, CoC.</li>
-            <li><strong>Report builder</strong> with investor-grade narrative output.</li>
-            <li><strong>Portfolio compare</strong> with charts and side-by-side metrics.</li>
-            <li><strong>Exports</strong> in PDF, CSV, and JSON formats.</li>
-            <li><strong>Wealthmax access</strong> for macro market snapshots.</li>
-          </ul>
-        </article>
-        <article className="homeCard premiumCard">
-          <h3 className="homeCardTitle">Pro deliverables</h3>
-          <ul className="featureList">
-            <li><strong>Executive summary</strong> with clean spacing and highlights.</li>
-            <li><strong>Report library</strong> for saved properties and scenarios.</li>
-            <li><strong>Priority workflows</strong> for teams underwriting daily.</li>
-            <li><strong>Export routing</strong> built for lenders and partners.</li>
-          </ul>
-        </article>
-      </section>
-    </div>
-  );
-}
-
-function ContactPage() {
-  return (
-    <div>
-      <section className="homeHero">
-        <div className="homeHeroContent">
-          <div className="homeEyebrow">Contact</div>
-          <h2 className="homeTitle">Let’s build something together.</h2>
-          <p className="homeSubtitle">
-            This is a placeholder contact page. Drop your details and we’ll wire it to real
-            routing once you’re ready.
-          </p>
-        </div>
-        <div className="homeStats">
-          <div className="homeStat">
-            <div className="homeStatLabel">Response time</div>
-            <div className="homeStatValue">Within 24 hours</div>
-          </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Support</div>
-            <div className="homeStatValue">Premium-first</div>
-          </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Coverage</div>
-            <div className="homeStatValue">US & Canada</div>
-          </div>
-        </div>
-      </section>
-
-      <section className="contactGrid">
-        <article className="homeCard contactForm">
-          <h3 className="homeCardTitle">Send a message</h3>
-          <div className="contactField">
-            <label className="label">Name</label>
-            <input className="inputSm" type="text" placeholder="Your name" />
-          </div>
-          <div className="contactField">
-            <label className="label">Email</label>
-            <input className="inputSm" type="email" placeholder="you@company.com" />
-          </div>
-          <div className="contactField">
-            <label className="label">Message</label>
-            <textarea className="inputSm" rows={5} style={{ height: 120, resize: "vertical" }} placeholder="Tell us what you need." />
-          </div>
-          <button className="btn btnPrimary" type="button">Send message</button>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Get in touch</h3>
-          <p className="homeCardText">Tell us what you need. We’ll tailor RentMax to your workflow.</p>
-          <div className="limitNote">Email, phone, and routing fields will live here.</div>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Partnerships</h3>
-          <p className="homeCardText">Interested in integrations or data partnerships? Let’s talk.</p>
-          <div className="limitNote">Placeholder partnership details coming soon.</div>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Support</h3>
-          <p className="homeCardText">Pro users get priority support and faster responses.</p>
-          <div className="limitNote">Support channels and SLAs will be added here.</div>
-        </article>
-      </section>
-    </div>
-  );
-}
 
 /* ---------- App ---------- */
 export default function App() {
@@ -1072,7 +866,7 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "insights", "rentmax", "reports", "premium", "wealthmax", "contact"];
+  const validViews = ["home", "insights", "rentmax", "reports", "wealthmax"];
   const setPage = (next) => {
     if (!validViews.includes(next)) return;
     setView(next);
@@ -1170,8 +964,6 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [importMenuOpen, setImportMenuOpen] = useState(false);
-  const [showPremiumBanner, setShowPremiumBanner] = useState(false);
-  const [usageTick, setUsageTick] = useState(0);
 
   useEffect(() => {
     if (!supabase) return;
@@ -1191,65 +983,6 @@ export default function App() {
     }
   }, [user]);
 
-  const isPro = useMemo(() => {
-    if (typeof window !== "undefined") {
-      const localFlag = window.localStorage.getItem("rentmax_pro");
-      if (localFlag === "1") return true;
-    }
-    const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
-    return plan === "pro";
-  }, [user, usageTick]);
-
-  const usageKey = () => {
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    return `rentmax_usage_${now.getFullYear()}-${month}`;
-  };
-  const readUsage = () => {
-    if (typeof window === "undefined") return { exports: 0, autofill: 0 };
-    try {
-      const raw = window.localStorage.getItem(usageKey());
-      const parsed = raw ? JSON.parse(raw) : {};
-      return {
-        exports: Number(parsed.exports) || 0,
-        autofill: Number(parsed.autofill) || 0,
-      };
-    } catch {
-      return { exports: 0, autofill: 0 };
-    }
-  };
-  const writeUsage = (next) => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(usageKey(), JSON.stringify(next));
-    setUsageTick((t) => t + 1);
-  };
-  const usage = useMemo(() => readUsage(), [usageTick]);
-
-  const canUseUsage = (field, limit, onBlocked) => {
-    if (isPro) return true;
-    const current = readUsage();
-    if (current[field] >= limit) {
-      if (onBlocked) onBlocked();
-      setShowPremiumBanner(true);
-      return false;
-    }
-    return true;
-  };
-  const incrementUsage = (field) => {
-    if (isPro) return;
-    const current = readUsage();
-    const next = { ...current, [field]: current[field] + 1 };
-    writeUsage(next);
-  };
-  const consumeUsage = (field, limit, onBlocked) => {
-    const ok = canUseUsage(field, limit, onBlocked);
-    if (!ok) return false;
-    incrementUsage(field);
-    return true;
-  };
-
-  const FREE_EXPORT_LIMIT = 10;
-  const FREE_AUTOFILL_LIMIT = 5;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1261,16 +994,6 @@ export default function App() {
     }, 60000);
     return () => window.clearTimeout(timer);
   }, [user]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const dismissed = window.sessionStorage.getItem("rentmax_dismissed_premium_banner");
-    if (dismissed) return;
-    const timer = window.setTimeout(() => {
-      if (Math.random() < 0.55) setShowPremiumBanner(true);
-    }, 12000);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1376,10 +1099,6 @@ export default function App() {
       setAutofillError("Enter an address first.");
       return;
     }
-    const ok = canUseUsage("autofill", FREE_AUTOFILL_LIMIT, () =>
-      setAutofillError("Autofill limit reached. Upgrade to Pro for more.")
-    );
-    if (!ok) return;
     setAutofillStatus("loading");
     setAutofillError("");
     setAiSummaryError("");
@@ -1422,7 +1141,6 @@ export default function App() {
         setAiSummaryError("AI summary unavailable. Check OPENAI_API_KEY.");
       }
       setAutofillStatus("success");
-      incrementUsage("autofill");
     } catch (err) {
       console.error("Autofill error:", err);
       setAutofillStatus("error");
@@ -1476,11 +1194,6 @@ export default function App() {
 
   // JSON import/export for reports
   const exportJSON = () => {
-    if (!isPro) {
-      setShowPremiumBanner(true);
-      alert("JSON exports are Pro only.");
-      return;
-    }
     const blob = new Blob([JSON.stringify(scenarios, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "rentmax_reports.json";
@@ -1593,10 +1306,6 @@ export default function App() {
   /* ----- CSV/Print ----- */
   const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const downloadCSV = () => {
-    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
-      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
-    );
-    if (!ok) return;
     const h = [
       "Address","Beds","Baths","SqFt","TargetRent","VacancyRatePct","MgmtFeePct",
       "Insurance","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
@@ -1627,28 +1336,7 @@ export default function App() {
     a.href = URL.createObjectURL(blob); a.download = "rentmax_export.csv";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
   };
-  const printPDF = () => {
-    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
-      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
-    );
-    if (!ok) return;
-    window.print();
-  };
-
-  /* ----- Stripe Checkout (Go Pro) ----- */
-  async function startCheckout() {
-    try {
-      const res = await fetch(`${API_BASE}/api/create-checkout-session`, { method: "POST" });
-      const data = await res.json();
-      if (data?.url) {
-        window.location.href = data.url; // Redirect to Stripe Checkout
-      } else {
-        alert("Unable to start checkout");
-      }
-    } catch {
-      alert("Checkout error");
-    }
-  }
+  const printPDF = () => window.print();
 
   /* ----- Keyboard power (save, quick switch, esc clear, nudges) ----- */
   const selectRef = useRef(null);
@@ -1832,8 +1520,6 @@ export default function App() {
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
   const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
   const chartBarB = isDark ? "#9ad8ff" : "#1f3e44";
-  const exportsLeft = Math.max(0, FREE_EXPORT_LIMIT - usage.exports);
-  const autofillLeft = Math.max(0, FREE_AUTOFILL_LIMIT - usage.autofill);
 
   if (typeof window !== "undefined" && window.location.pathname === "/auth/callback") {
     return (
@@ -1902,20 +1588,6 @@ export default function App() {
                 onClick={() => setPage("reports")}
               >
                 Reports
-              </button>
-              <button
-                className={`navBtn ${view === "premium" ? "active" : ""}`}
-                type="button"
-                onClick={() => setPage("premium")}
-              >
-                Premium
-              </button>
-              <button
-                className={`navBtn ${view === "contact" ? "active" : ""}`}
-                type="button"
-                onClick={() => setPage("contact")}
-              >
-                Contact
               </button>
             </nav>
             <div className="topActions">
@@ -1987,32 +1659,6 @@ export default function App() {
           </div>
         )}
 
-        {showPremiumBanner && (
-          <div className="premiumBanner" style={{ marginBottom: 20 }}>
-            <div>
-              <div className="lockTag">RentMax Pro</div>
-              <div style={{ fontSize: 18, fontWeight: 700 }}>
-                Unlock premium reports, export automation, and pro tooling.
-              </div>
-            </div>
-            <div className="premiumBannerActions">
-              <button className="btn btnPrimary" type="button" onClick={() => setPage("premium")}>View Premium</button>
-              <button
-                className="ghostBtn"
-                type="button"
-                onClick={() => {
-                  setShowPremiumBanner(false);
-                  if (typeof window !== "undefined") {
-                    window.sessionStorage.setItem("rentmax_dismissed_premium_banner", "1");
-                  }
-                }}
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
-
         {view === "home" ? (
           <Home
             onLaunchRentmax={() => setPage("rentmax")}
@@ -2029,12 +1675,7 @@ export default function App() {
             reports={reportList}
             onLoadReport={(id) => { loadScenario(id); setPage("rentmax"); }}
             onDeleteReport={deleteReportById}
-            isPro={isPro}
           />
-        ) : view === "premium" ? (
-          <PremiumPage onStartPro={startCheckout} />
-        ) : view === "contact" ? (
-          <ContactPage />
         ) : (
           <>
           <section className="homeHero" style={{ marginBottom: 24 }}>
@@ -2118,9 +1759,6 @@ export default function App() {
     </div>
   </div>
   <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
-  {!isPro && (
-    <div className="limitNote">Free plan: {autofillLeft} autofills left this month.</div>
-  )}
   {autofillError && <div className="errorInline">{autofillError}</div>}
   <Inputs
     values={form}
@@ -2174,7 +1812,6 @@ export default function App() {
                 <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename Report</button>
                 <button className="btn" type="button" onClick={deleteScenario} disabled={!selectedId}>Delete Report</button>
 
-                {/* NEW: Go Pro (Stripe Checkout) */}
                 <div className="menuWrap">
                   <button
                     className="btn"
@@ -2194,12 +1831,9 @@ export default function App() {
                       <button className="btn" type="button" onClick={printPDF}>
                         Print/PDF
                       </button>
-                      <button className="btn" type="button" onClick={exportJSON} disabled={!isPro}>
-                        Export Reports JSON {isPro ? "" : "(Pro)"}
+                      <button className="btn" type="button" onClick={exportJSON}>
+                        Export Reports JSON
                       </button>
-                      {!isPro && (
-                        <div className="limitNote">Free exports left this month: {exportsLeft}</div>
-                      )}
                     </div>
                   )}
                 </div>
