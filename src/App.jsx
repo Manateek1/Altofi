@@ -403,13 +403,14 @@ function Styles() {
       .premiumBanner strong { font-weight: 700; }
       .premiumBannerActions { display:flex; gap:10px; }
       .premiumBanner .ghostBtn {
-        background: rgba(247,251,255,0.12);
+        background: rgba(247,251,255,0.08);
         color: #f7fbff;
-        border-color: rgba(124,196,255,0.6);
+        border-color: rgba(247,251,255,0.75);
+        font-weight: 600;
       }
       .premiumBanner .ghostBtn:hover {
-        background: rgba(247,251,255,0.2);
-        border-color: rgba(124,196,255,0.85);
+        background: rgba(247,251,255,0.18);
+        border-color: rgba(247,251,255,0.95);
       }
       .lockTag { font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: rgba(247,251,255,0.7); }
       .lockedValue { opacity: 0.45; filter: blur(2px); }
@@ -1084,6 +1085,48 @@ function PremiumPage({ onStartPro }) {
 }
 
 function ContactPage() {
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+  const [contactStatus, setContactStatus] = useState("idle");
+  const [contactError, setContactError] = useState("");
+
+  const handleContactSubmit = async () => {
+    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
+      setContactError("Please complete all fields.");
+      setContactStatus("error");
+      return;
+    }
+
+    setContactStatus("sending");
+    setContactError("");
+    try {
+      const endpoint = `${API_BASE}/api/contact`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: contactName.trim(),
+          email: contactEmail.trim(),
+          message: contactMessage.trim(),
+        }),
+      });
+
+      if (!res.ok) {
+        const payload = await res.json().catch(() => ({}));
+        throw new Error(payload?.error || "Message failed. Try again.");
+      }
+
+      setContactStatus("sent");
+      setContactName("");
+      setContactEmail("");
+      setContactMessage("");
+    } catch (err) {
+      setContactStatus("error");
+      setContactError(err?.message || "Message failed. Try again.");
+    }
+  };
+
   return (
     <div>
       <section className="homeHero">
@@ -1102,7 +1145,7 @@ function ContactPage() {
           </div>
           <div className="homeStat">
             <div className="homeStatLabel">Support</div>
-            <div className="homeStatValue">Hyman suport</div>
+            <div className="homeStatValue">Human support</div>
           </div>
           <div className="homeStat">
             <div className="homeStatLabel">Coverage</div>
@@ -1116,17 +1159,49 @@ function ContactPage() {
           <h3 className="homeCardTitle">Send a message</h3>
           <div className="contactField">
             <label className="label">Name</label>
-            <input className="inputSm" type="text" placeholder="Your name" />
+            <input
+              className="inputSm"
+              type="text"
+              placeholder="Your name"
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+            />
           </div>
           <div className="contactField">
             <label className="label">Email</label>
-            <input className="inputSm" type="email" placeholder="you@company.com" />
+            <input
+              className="inputSm"
+              type="email"
+              placeholder="you@company.com"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+            />
           </div>
           <div className="contactField">
             <label className="label">Message</label>
-            <textarea className="inputSm" rows={5} style={{ height: 120, resize: "vertical" }} placeholder="Tell us what you need." />
+            <textarea
+              className="inputSm"
+              rows={5}
+              style={{ height: 120, resize: "vertical" }}
+              placeholder="Tell us what you need."
+              value={contactMessage}
+              onChange={(e) => setContactMessage(e.target.value)}
+            />
           </div>
-          <button className="btn btnPrimary" type="button">Send message</button>
+          <button
+            className="btn btnPrimary"
+            type="button"
+            disabled={contactStatus === "sending"}
+            onClick={handleContactSubmit}
+          >
+            {contactStatus === "sending" ? "Sending..." : "Send message"}
+          </button>
+          {contactStatus === "sent" && (
+            <div className="limitNote">Message sent. We’ll get back to you soon.</div>
+          )}
+          {contactStatus === "error" && (
+            <div className="limitNote">{contactError || "Message failed. Try again."}</div>
+          )}
         </article>
         <article className="homeCard">
           <h3 className="homeCardTitle">Get in touch</h3>
@@ -2600,7 +2675,4 @@ export default function App() {
     </>
   );
 }
-
-
-
 
