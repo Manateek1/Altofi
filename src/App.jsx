@@ -137,6 +137,7 @@ function Styles() {
         border-color: var(--border);
       }
       .autoWrap { position: relative; flex: 1; min-width: 0; }
+      .autoRow { display:flex; gap:10px; align-items:center; }
       .autoList {
         position: absolute;
         top: 40px;
@@ -186,22 +187,72 @@ function Styles() {
       .sliderInput { width:100%; accent-color: var(--accent); }
       .hintWrap { margin-top: 6px; }
       .hint { font-size: 12px; color: #9a7b2e; }
-      .summaryBox { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8f7f2; }
-      .summaryTitle { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
-      .summaryBody { white-space: pre-wrap; font-size: 13px; color: var(--ink); }
-      .summaryDetailed { display: grid; gap: 10px; line-height: 1.65; }
+      .summaryBox {
+        margin-top: 14px;
+        border: 1px solid #e6dccd;
+        border-left: 4px solid var(--accent);
+        border-radius: 14px;
+        padding: 14px 16px;
+        background: #fffdfa;
+        box-shadow: 0 16px 26px -22px var(--shadow);
+      }
+      .summaryHeader { display:flex; align-items:center; gap:10px; margin-bottom: 10px; flex-wrap: wrap; }
+      .summaryTitle { font-size: 13px; color: var(--muted); margin: 0; letter-spacing: 0.12em; text-transform: uppercase; }
+      .summaryBody { white-space: pre-wrap; font-size: 14px; color: var(--ink); line-height: 1.7; }
+      .summaryDetailed { display: grid; gap: 12px; }
       .summaryLine { margin: 0; }
       .summaryBullet { position: relative; padding-left: 16px; }
       .summaryBullet::before { content: "•"; position: absolute; left: 0; color: var(--accent); }
       .summaryLabel { font-weight: 600; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
-      .theme-dark .summaryBox { background: var(--card); }
+      .theme-dark .summaryBox { background: var(--card); border-color: var(--border); }
       .theme-dark .summaryTitle { color: var(--muted); }
       .theme-dark .summaryBody { color: var(--ink); }
       .theme-dark .summaryEmpty { color: var(--muted); }
+      .summaryCenterWrap { display: flex; justify-content: center; margin: 10px 0 20px; }
+      .summaryBoxWide { max-width: 860px; width: 100%; }
       .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+      .rentmaxShell { position: relative; }
+      .rentmaxContent { position: relative; z-index: 1; }
+      .rentmaxShell.loading .rentmaxContent { filter: blur(2px); pointer-events: none; }
+      .rentmaxOverlay {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(244, 243, 239, 0.6);
+        z-index: 2;
+        border-radius: 24px;
+        backdrop-filter: blur(6px);
+      }
+      .theme-dark .rentmaxOverlay { background: rgba(10, 15, 22, 0.7); }
+      .rentmaxOverlayCard {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        font-weight: 600;
+        box-shadow: 0 16px 28px -22px var(--shadow);
+      }
+      .rentmaxTabs { display:flex; gap:10px; flex-wrap:wrap; margin: 18px 0 6px; }
+      .rentmaxTab {
+        border: 1px solid var(--border);
+        background: rgba(255,255,255,0.7);
+        color: var(--ink);
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .theme-dark .rentmaxTab { background: rgba(18,26,40,0.9); }
+      .rentmaxTabActive { background: var(--accent); border-color: var(--accent); color: #fff; }
       .cloudBox { border:1px solid var(--border); border-radius:14px; padding:14px; background: var(--card); }
       .cloudTitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.12em; }
       .cloudRow { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
@@ -459,6 +510,8 @@ function Styles() {
       .featureColumns h4 { margin: 0 0 6px; }
       .contactGrid { display:grid; gap:18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 22px; }
       .contactForm { display:grid; gap:12px; }
+      .contactWide { grid-column: span 2; }
+      @media (max-width: 960px) { .contactWide { grid-column: span 1; } }
       .contactField { display:grid; gap:6px; }
       .premiumBanner {
         border-radius: 18px;
@@ -1547,15 +1600,13 @@ function ContactPage() {
             <div className="limitNote">{contactError || "Message failed. Try again."}</div>
           )}
         </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Get in touch</h3>
-          <p className="homeCardText">Tell us what you need. We'll tailor RentMax to your workflow.</p>
-          <div className="limitNote">Email, phone, and routing fields will live here.</div>
-        </article>
-        <article className="homeCard">
+        <article className="homeCard contactWide">
           <h3 className="homeCardTitle">Partnerships</h3>
-          <p className="homeCardText">Interested in integrations or data partnerships? Let's talk.</p>
-          <div className="limitNote">Email partnerships@rentmaxai.com for collaboration.</div>
+          <p className="homeCardText">
+            Interested in integrations, data partnerships, or co-marketing? Let's build something aligned with your
+            pipeline.
+          </p>
+          <div className="limitNote">Email partnerships@rentmaxai.com with a quick overview and timeline.</div>
         </article>
         <article className="homeCard">
           <h3 className="homeCardTitle">Support</h3>
@@ -1570,6 +1621,7 @@ function ContactPage() {
 /* ---------- App ---------- */
 export default function App() {
   const [view, setView] = useState("home");
+  const [rentmaxTab, setRentmaxTab] = useState("input");
   const [wealthTab, setWealthTab] = useState("crypto");
   const [rentmaxMenuOpen, setRentmaxMenuOpen] = useState(false);
   const [wealthmaxMenuOpen, setWealthmaxMenuOpen] = useState(false);
@@ -2698,18 +2750,28 @@ export default function App() {
               </button>
               <div className="menuWrap">
                 <button
-                className={`navBtn ${isRentmaxView ? "active" : ""}`}
-                type="button"
-                onClick={() => {
-                  setPage("rentmax");
-                  setRentmaxMenuOpen((open) => !open);
-                  setWealthmaxMenuOpen(false);
-                }}
-              >
-                RentMax
-              </button>
+                  className={`navBtn ${isRentmaxView ? "active" : ""}`}
+                  type="button"
+                  onClick={() => {
+                    setPage("rentmax");
+                    setRentmaxMenuOpen((open) => !open);
+                    setWealthmaxMenuOpen(false);
+                  }}
+                >
+                  RentMax
+                </button>
                 {rentmaxMenuOpen && (
                   <div className="menuList navMenu">
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setPage("rentmax");
+                        setRentmaxMenuOpen(false);
+                      }}
+                    >
+                      RentMax AI
+                    </button>
                     <button
                       className="navMenuItem"
                       type="button"
@@ -2783,16 +2845,18 @@ export default function App() {
                   </div>
                 )}
               </div>
-              <button
-                className={`navBtn ${view === "premium" ? "active" : ""}`}
-                type="button"
-                onClick={() => {
-                  closeNavMenus();
-                  setPage("premium");
-                }}
-              >
-                RentMax Pro
-              </button>
+              {!isPro && (
+                <button
+                  className={`navBtn ${view === "premium" ? "active" : ""}`}
+                  type="button"
+                  onClick={() => {
+                    closeNavMenus();
+                    setPage("premium");
+                  }}
+                >
+                  RentMax Pro
+                </button>
+              )}
               <button
                 className={`navBtn ${view === "contact" ? "active" : ""}`}
                 type="button"
@@ -2806,15 +2870,19 @@ export default function App() {
             </nav>
             <div className="topActions">
               <button
-                className="ghostBtn"
+                className="avatarBtn"
                 type="button"
                 onClick={() => {
                   closeNavMenus();
                   if (user) setPage("account");
                   else setShowAuthModal(true);
                 }}
+                aria-label={user ? "Account" : "Sign in"}
               >
-                {user ? "Account" : "Sign in"}
+                <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
+                </svg>
               </button>
               {isPro && <span className="proPill">Pro</span>}
             </div>
@@ -3014,7 +3082,8 @@ export default function App() {
         ) : view === "contact" ? (
           <ContactPage />
         ) : (
-          <>
+          <div className={`rentmaxShell ${autofillStatus === "loading" ? "loading" : ""}`}>
+          <div className="rentmaxContent">
           <section className="homeHero" style={{ marginBottom: 24 }}>
             <div className="homeHeroContent">
               <div className="homeEyebrow">RentMax underwriting</div>
@@ -3039,8 +3108,42 @@ export default function App() {
               </div>
             </div>
           </section>
+          <div className="rentmaxTabs">
+            <button
+              className={`rentmaxTab ${rentmaxTab === "input" ? "rentmaxTabActive" : ""}`}
+              type="button"
+              onClick={() => setRentmaxTab("input")}
+            >
+              Input
+            </button>
+            <button
+              className={`rentmaxTab ${rentmaxTab === "output" ? "rentmaxTabActive" : ""}`}
+              type="button"
+              onClick={() => setRentmaxTab("output")}
+            >
+              Output
+            </button>
+          </div>
+          {rentmaxTab === "output" && (
+            <div className="summaryCenterWrap">
+              <div className="summaryBox summaryBoxWide">
+                <div className="summaryHeader">
+                  <span className="pillTag">AI Summary</span>
+                  <div className="summaryTitle">Property Summary</div>
+                </div>
+                {aiSummary ? (
+                  <div className="summaryBody summaryDetailed">
+                    {summaryLines.map(renderSummaryLine)}
+                  </div>
+                ) : (
+                  <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
+                )}
+                {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
+              </div>
+            </div>
+          )}
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
-          {/* LEFT: Inputs + presets + hints */}
+          {rentmaxTab === "input" && (
           <section className="card">
   <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
     <div>
@@ -3049,7 +3152,7 @@ export default function App() {
     </div>
     <span className="label">Click a suggestion to fill</span>
   </div>
-  <div className="row" style={{ paddingTop: 0 }}>
+  <div className="autoRow">
     <div className="autoWrap">
       <input
         className="inputSm"
@@ -3072,8 +3175,8 @@ export default function App() {
             runAutofill();
           }
         }}
-        onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
-      />
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
+          />
       {showSuggestions && addressSuggestions.length > 0 && (
         <div className="autoList">
           {addressSuggestions.map((item) => (
@@ -3094,6 +3197,14 @@ export default function App() {
         </div>
       )}
     </div>
+    <button
+      className="btn btnPrimary"
+      type="button"
+      onClick={() => runAutofill()}
+      disabled={autofillStatus === "loading"}
+    >
+      {autofillStatus === "loading" ? "Loading..." : "Enter"}
+    </button>
   </div>
   <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
   {!isPro && (
@@ -3122,20 +3233,11 @@ export default function App() {
                 {hints.map((h, i) => (<div key={i} className="hint">- {h}</div>))}
               </div>
             )}
-            <div className="summaryBox">
-              <div className="summaryTitle">Property Summary</div>
-              {aiSummary ? (
-                <div className="summaryBody summaryDetailed">
-                  {summaryLines.map(renderSummaryLine)}
-                </div>
-              ) : (
-                <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
-              )}
-              {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
-            </div>
           </section>
+          )}
 
           {/* RIGHT: Actions + Finance + Results + Slider + Portfolio */}
+          {rentmaxTab === "output" && (
           <section className="card">
             {/* Sticky actions */}
             <div className="barSticky">
@@ -3340,7 +3442,9 @@ export default function App() {
             <div className="row"><span className="label">Break-Even Occupancy</span><span className="mono">{calc.breakEvenOcc==null?"-":fmtPct((calc.breakEvenOcc*100))}</span></div>
 
           </section>
+          )}
         </div>
+        {rentmaxTab === "output" && (
         <section className="card" style={{ marginTop: 24 }}>
           <div className="row" style={{ paddingTop: 0 }}>
             <span className="label">Reports</span>
@@ -3419,8 +3523,8 @@ export default function App() {
             </table>
           </div>
 
-          {compareIds.length > 0 && (
-            <>
+                {compareIds.length > 0 && (
+                  <>
 
               <div className="row"><span className="label">Compare Reports</span><span><button className="btn" onClick={clearCompare} type="button">Clear</button></span></div>
               <div className="tableWrap" style={{ marginTop: 8 }}>
@@ -3459,8 +3563,18 @@ export default function App() {
             </>
           )}
         </section>
+        )}
         <div className="footerNote">Registered to RentMaxAI</div>
-          </>
+          </div>
+          {autofillStatus === "loading" && (
+            <div className="rentmaxOverlay">
+              <div className="rentmaxOverlayCard">
+                <span className="spinner" />
+                Loading rent + comps...
+              </div>
+            </div>
+          )}
+          </div>
         )}
       </div>
       </div>

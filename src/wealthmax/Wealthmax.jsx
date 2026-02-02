@@ -42,6 +42,11 @@ const writeWealthUsage = (count) => {
   window.localStorage.setItem(wealthUsageKey(), String(count));
 };
 
+const getSummaryKey = (item) => {
+  if (!item) return "";
+  return `${item.type}:${item.symbol || item.code || item.id || item.name}`;
+};
+
 function WealthmaxStyles() {
   return (
     <style>{`
@@ -303,6 +308,16 @@ function WealthmaxStyles() {
         background: var(--card);
         box-shadow: none;
       }
+      .wealthmax .card.clickable {
+        cursor: pointer;
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .wealthmax .card.clickable:hover {
+        transform: translateY(-2px);
+        border-color: rgba(44,108,97,0.6);
+        box-shadow: 0 18px 30px -26px rgba(15, 23, 42, 0.35);
+      }
+      .theme-dark .wealthmax .card.clickable:hover { border-color: rgba(124,196,255,0.6); }
 
       .wealthmax .card-head {
         display: flex;
@@ -356,6 +371,41 @@ function WealthmaxStyles() {
         color: var(--muted);
       }
       .theme-dark .wealthmax .note { color: var(--muted); }
+      .wealthmax .summaryPanel {
+        margin: 1.5rem 0;
+        padding: 1.25rem 1.5rem;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 16px 30px -28px rgba(15, 23, 42, 0.25);
+      }
+      .theme-dark .wealthmax .summaryPanel { background: rgba(17, 26, 39, 0.92); }
+      .wealthmax .summaryTitle {
+        margin: 0 0 0.35rem;
+        font-size: 0.75rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .wealthmax .summaryHeading {
+        font-size: 1.1rem;
+        margin: 0 0 0.4rem;
+        font-weight: 700;
+      }
+      .wealthmax .summaryText { margin: 0; line-height: 1.6; }
+      .wealthmax .summaryMeta { display:flex; align-items:center; gap: 10px; flex-wrap: wrap; margin-top: 0.65rem; }
+      .wealthmax .summaryPill {
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        background: rgba(255,255,255,0.7);
+      }
+      .theme-dark .wealthmax .summaryPill { background: rgba(15,23,42,0.9); }
+      .wealthmax .summaryHint { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.85rem; }
 
       @media (max-width: 720px) {
         .wealthmax .topbar {
@@ -371,8 +421,46 @@ function WealthmaxStyles() {
   );
 }
 
+function SummaryPanel({ item, status, text, error, isPro, limitNote, onUpgrade }) {
+  const heading = item
+    ? `${item.name}${item.symbol ? ` (${item.symbol})` : ""}`
+    : "Click a card to generate an AI summary.";
 
-function CryptoPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrade }) {
+  return (
+    <div className="summaryPanel">
+      <div className="summaryTitle">AI Summary</div>
+      <div className="summaryHeading">{heading}</div>
+      {status === "loading" && <p className="summaryText">Generating summary...</p>}
+      {status === "error" && error && <p className="error">{error}</p>}
+      {status === "success" && text && <p className="summaryText">{text}</p>}
+      {status === "idle" && item && !text && <p className="summaryText">Select another asset to refresh the summary.</p>}
+      <div className="summaryMeta">
+        {item?.type && <span className="summaryPill">{item.type}</span>}
+        {!isPro && <span className="summaryPill">{limitNote}</span>}
+        <span className="summaryPill">Summaries count toward monthly requests</span>
+        {!isPro && onUpgrade && (
+          <button type="button" onClick={onUpgrade}>
+            Upgrade to Pro
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+function CryptoPage({
+  isPro,
+  limitReached,
+  limitNote,
+  onConsumeRequest,
+  onUpgrade,
+  onRequestSummary,
+  summaryItem,
+  summaryStatus,
+  summaryText,
+  summaryError,
+}) {
   const [prices, setPrices] = useState({});
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
@@ -438,11 +526,45 @@ function CryptoPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrad
         {status === "error" && <p className="error">{error}</p>}
       </header>
 
+      <SummaryPanel
+        item={summaryItem}
+        status={summaryStatus}
+        text={summaryText}
+        error={summaryError}
+        isPro={isPro}
+        limitNote={limitNote}
+        onUpgrade={onUpgrade}
+      />
+
       <main className="grid">
         {COINS.map((coin) => {
           const price = prices[coin.id]?.usd;
           return (
-            <article key={coin.id} className="card">
+            <article
+              key={coin.id}
+              className="card clickable"
+              role="button"
+              tabIndex={0}
+              onClick={() =>
+                onRequestSummary?.({
+                  type: "crypto",
+                  name: coin.name,
+                  symbol: coin.symbol,
+                  id: coin.id,
+                })
+              }
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onRequestSummary?.({
+                    type: "crypto",
+                    name: coin.name,
+                    symbol: coin.symbol,
+                    id: coin.id,
+                  });
+                }
+              }}
+            >
               <div className="card-head">
                 <div>
                   <h2>{coin.name}</h2>
@@ -461,7 +583,18 @@ function CryptoPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrad
   );
 }
 
-function StocksPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrade }) {
+function StocksPage({
+  isPro,
+  limitReached,
+  limitNote,
+  onConsumeRequest,
+  onUpgrade,
+  onRequestSummary,
+  summaryItem,
+  summaryStatus,
+  summaryText,
+  summaryError,
+}) {
   const [quotes, setQuotes] = useState([]);
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
@@ -601,6 +734,16 @@ function StocksPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrad
         {status === "error" && <p className="error">{error}</p>}
       </header>
 
+      <SummaryPanel
+        item={summaryItem}
+        status={summaryStatus}
+        text={summaryText}
+        error={summaryError}
+        isPro={isPro}
+        limitNote={limitNote}
+        onUpgrade={onUpgrade}
+      />
+
       <main className="grid">
         {quotes.map((quote) => {
           const priceNumber = Number(quote.price);
@@ -617,7 +760,29 @@ function StocksPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrad
           const dataNote = quote.hasData === false ? "No data from Alpaca." : "";
 
           return (
-            <article key={quote.symbol} className="card">
+            <article
+              key={quote.symbol}
+              className="card clickable"
+              role="button"
+              tabIndex={0}
+              onClick={() =>
+                onRequestSummary?.({
+                  type: "stock",
+                  name: quote.symbol,
+                  symbol: quote.symbol,
+                })
+              }
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onRequestSummary?.({
+                    type: "stock",
+                    name: quote.symbol,
+                    symbol: quote.symbol,
+                  });
+                }
+              }}
+            >
               <div className="card-head">
                 <div>
                   <h2>{quote.symbol}</h2>
@@ -636,7 +801,18 @@ function StocksPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrad
   );
 }
 
-function MetalsPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrade }) {
+function MetalsPage({
+  isPro,
+  limitReached,
+  limitNote,
+  onConsumeRequest,
+  onUpgrade,
+  onRequestSummary,
+  summaryItem,
+  summaryStatus,
+  summaryText,
+  summaryError,
+}) {
   const [rates, setRates] = useState([]);
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
@@ -733,9 +909,41 @@ function MetalsPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrad
         {status === "error" && <p className="error">{error}</p>}
       </header>
 
+      <SummaryPanel
+        item={summaryItem}
+        status={summaryStatus}
+        text={summaryText}
+        error={summaryError}
+        isPro={isPro}
+        limitNote={limitNote}
+        onUpgrade={onUpgrade}
+      />
+
       <main className="grid">
         {rates.map((metal) => (
-          <article key={metal.code} className="card">
+          <article
+            key={metal.code}
+            className="card clickable"
+            role="button"
+            tabIndex={0}
+            onClick={() =>
+              onRequestSummary?.({
+                type: "metal",
+                name: metal.name,
+                symbol: metal.code,
+              })
+            }
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onRequestSummary?.({
+                  type: "metal",
+                  name: metal.name,
+                  symbol: metal.code,
+                });
+              }
+            }}
+          >
             <div className="card-head">
               <div>
                 <h2>{metal.name}</h2>
@@ -757,6 +965,11 @@ export default function Wealthmax({ isPro = false, activeTab: controlledTab, onT
   const [internalTab, setInternalTab] = useState("crypto");
   const [requestCount, setRequestCount] = useState(0);
   const [limitError, setLimitError] = useState("");
+  const [summaryItem, setSummaryItem] = useState(null);
+  const [summaryText, setSummaryText] = useState("");
+  const [summaryStatus, setSummaryStatus] = useState("idle");
+  const [summaryError, setSummaryError] = useState("");
+  const [summaryCache, setSummaryCache] = useState({});
   const activeTab = controlledTab || internalTab;
   const setActiveTab = onTabChange || setInternalTab;
 
@@ -766,13 +979,17 @@ export default function Wealthmax({ isPro = false, activeTab: controlledTab, onT
 
   useEffect(() => {
     setLimitError("");
+    setSummaryItem(null);
+    setSummaryText("");
+    setSummaryStatus("idle");
+    setSummaryError("");
   }, [activeTab]);
 
   const requestsLeft = isPro ? Infinity : Math.max(WEALTH_USAGE_LIMIT - requestCount, 0);
   const limitReached = !isPro && requestsLeft <= 0;
   const limitNote = isPro
     ? "Unlimited Pro requests."
-    : `${requestsLeft} free requests left this month.`;
+    : `${requestsLeft} free requests left this month (prices + summaries).`;
   const consumeRequest = () => {
     if (isPro) return true;
     const current = readWealthUsage();
@@ -785,6 +1002,70 @@ export default function Wealthmax({ isPro = false, activeTab: controlledTab, onT
     setRequestCount(next);
     setLimitError("");
     return true;
+  };
+
+  const requestSummary = async (item) => {
+    if (!item) return;
+    const key = getSummaryKey(item);
+    setSummaryItem(item);
+    if (summaryCache[key]) {
+      setSummaryText(summaryCache[key]);
+      setSummaryStatus("success");
+      setSummaryError("");
+      return;
+    }
+    if (limitReached) {
+      setSummaryStatus("error");
+      setSummaryError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
+      return;
+    }
+    if (!consumeRequest()) {
+      setSummaryStatus("error");
+      setSummaryError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
+      return;
+    }
+    setSummaryStatus("loading");
+    setSummaryError("");
+    setSummaryText("");
+    try {
+      const makeRequest = async (base) => {
+        const response = await fetch(`${base}/api/wealthmax-summary`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: item.type,
+            name: item.name,
+            symbol: item.symbol,
+          }),
+        });
+        const bodyText = await response.text();
+        let data = null;
+        try {
+          data = JSON.parse(bodyText || "{}");
+        } catch {}
+        if (!response.ok || data?.error) {
+          const detail = data?.error || data?.message || bodyText || `HTTP ${response.status}`;
+          throw new Error(detail);
+        }
+        return data;
+      };
+
+      let data;
+      try {
+        data = await makeRequest(LOCAL_API_BASE);
+      } catch (localError) {
+        if (LOCAL_API_BASE === REMOTE_API_BASE) throw localError;
+        data = await makeRequest(REMOTE_API_BASE);
+      }
+      const summary = data?.summary || data?.text || "";
+      if (!summary) throw new Error("Summary unavailable.");
+      setSummaryText(summary);
+      setSummaryStatus("success");
+      setSummaryCache((prev) => ({ ...prev, [key]: summary }));
+    } catch (fetchError) {
+      setSummaryStatus("error");
+      setSummaryError(fetchError.message || "Unable to generate summary.");
+    }
   };
 
   return (
@@ -831,6 +1112,11 @@ export default function Wealthmax({ isPro = false, activeTab: controlledTab, onT
             limitNote={limitNote}
             onConsumeRequest={consumeRequest}
             onUpgrade={onUpgrade}
+            onRequestSummary={requestSummary}
+            summaryItem={summaryItem}
+            summaryStatus={summaryStatus}
+            summaryText={summaryText}
+            summaryError={summaryError}
           />
         )}
         {activeTab === "stocks" && (
@@ -840,6 +1126,11 @@ export default function Wealthmax({ isPro = false, activeTab: controlledTab, onT
             limitNote={limitNote}
             onConsumeRequest={consumeRequest}
             onUpgrade={onUpgrade}
+            onRequestSummary={requestSummary}
+            summaryItem={summaryItem}
+            summaryStatus={summaryStatus}
+            summaryText={summaryText}
+            summaryError={summaryError}
           />
         )}
         {activeTab === "metals" && (
@@ -849,6 +1140,11 @@ export default function Wealthmax({ isPro = false, activeTab: controlledTab, onT
             limitNote={limitNote}
             onConsumeRequest={consumeRequest}
             onUpgrade={onUpgrade}
+            onRequestSummary={requestSummary}
+            summaryItem={summaryItem}
+            summaryStatus={summaryStatus}
+            summaryText={summaryText}
+            summaryError={summaryError}
           />
         )}
         {limitError && <p className="wealthmaxLimitError">{limitError}</p>}
