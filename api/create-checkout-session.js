@@ -11,6 +11,12 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (!process.env.STRIPE_SECRET_KEY) {
+      return res.status(500).json({ error: "Missing STRIPE_SECRET_KEY env." });
+    }
+    if (!process.env.PRICE_ID) {
+      return res.status(500).json({ error: "Missing PRICE_ID env." });
+    }
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],

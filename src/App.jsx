@@ -1824,14 +1824,19 @@ export default function App() {
   async function startCheckout() {
     try {
       const res = await fetch(`${API_BASE}/api/create-checkout-session`, { method: "POST" });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data?.error || "Unable to start checkout";
+        alert(msg);
+        return;
+      }
       if (data?.url) {
         window.location.href = data.url; // Redirect to Stripe Checkout
       } else {
         alert("Unable to start checkout");
       }
-    } catch {
-      alert("Checkout error");
+    } catch (err) {
+      alert(err?.message || "Checkout error");
     }
   }
 
