@@ -11,6 +11,9 @@ export default async function handler(req, res) {
   }
 
   try {
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    const email = body?.email || "";
+    const userId = body?.userId || "";
     if (!process.env.STRIPE_SECRET_KEY) {
       return res.status(500).json({ error: "Missing STRIPE_SECRET_KEY env." });
     }
@@ -20,12 +23,14 @@ export default async function handler(req, res) {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],
+      customer_email: email || undefined,
       line_items: [
         {
           price: process.env.PRICE_ID, // your Price ID from Vercel env
           quantity: 1,
         },
       ],
+      subscription_data: userId ? { metadata: { user_id: userId } } : undefined,
       success_url: `${req.headers.origin}/?paid=1`,
       cancel_url: `${req.headers.origin}/?canceled=1`,
     });

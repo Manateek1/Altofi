@@ -294,6 +294,21 @@ function Styles() {
         box-shadow: 0 14px 30px -22px var(--shadow);
         z-index: 10;
       }
+      .proPill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(124,196,255,0.15);
+        border: 1px solid rgba(124,196,255,0.6);
+        color: var(--ink);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        margin-top: 6px;
+        font-weight: 600;
+      }
       .profileEmail { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
       .profileMenu .btn { width: 100%; }
       .menuWrap { position: relative; }
@@ -1022,7 +1037,7 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro }) {
   );
 }
 
-function PremiumPage({ onStartPro }) {
+function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
   return (
     <div>
       <section className="premiumHero">
@@ -1033,7 +1048,14 @@ function PremiumPage({ onStartPro }) {
           designed for operators who move fast.
         </p>
         <div className="premiumCTA">
-          <button className="btn btnPrimary" type="button" onClick={onStartPro}>Upgrade to Pro</button>
+          <button
+            className="btn btnPrimary"
+            type="button"
+            onClick={isSignedIn ? onStartPro : onRequireAuth}
+            disabled={isPro}
+          >
+            {isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")}
+          </button>
           <button className="ghostBtn" type="button" onClick={() => window.location.href = "#reports"}>View sample reports</button>
         </div>
         <div className="premiumStats">
@@ -1357,6 +1379,7 @@ export default function App() {
   const [importMenuOpen, setImportMenuOpen] = useState(false);
   const [showPremiumBanner, setShowPremiumBanner] = useState(false);
   const [usageTick, setUsageTick] = useState(0);
+  const [proStatusNote, setProStatusNote] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -1384,6 +1407,20 @@ export default function App() {
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
     return plan === "pro";
   }, [user, usageTick]);
+
+  const markPro = async () => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("rentmax_pro", "1");
+    }
+    setUsageTick((t) => t + 1);
+    if (!supabase || !user) return;
+    const { error } = await supabase.auth.updateUser({
+      data: { plan: "pro" },
+    });
+    if (error) {
+      console.error("Pro update error:", error);
+    }
+  };
 
   const usageKey = () => {
     const now = new Date();
@@ -1450,12 +1487,29 @@ export default function App() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const dismissed = window.sessionStorage.getItem("rentmax_dismissed_premium_banner");
-    if (dismissed) return;
+    if (dismissed || isPro) return;
     const timer = window.setTimeout(() => {
-      if (Math.random() < 0.55) setShowPremiumBanner(true);
+      if (!isPro && Math.random() < 0.55) setShowPremiumBanner(true);
     }, 12000);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [isPro]);
+
+  useEffect(() => {
+    if (isPro) setShowPremiumBanner(false);
+  }, [isPro]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("paid") !== "1") return;
+    if (!user) return;
+    markPro().then(() => {
+      setProStatusNote("Premium activated. Welcome to Pro.");
+      params.delete("paid");
+      const next = params.toString();
+      window.history.replaceState({}, "", `${window.location.pathname}${next ? `?${next}` : ""}`);
+    });
+  }, [user]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1822,8 +1876,24 @@ export default function App() {
 
   /* ----- Stripe Checkout (Go Pro) ----- */
   async function startCheckout() {
+    if (!user) {
+      setShowAuthModal(true);
+      setAuthError("Sign in to upgrade to Pro.");
+      return;
+    }
+    if (isPro) {
+      alert("You're already Pro.");
+      return;
+    }
     try {
-      const res = await fetch(`${API_BASE}/api/create-checkout-session`, { method: "POST" });
+      const res = await fetch(`${API_BASE}/api/create-checkout-session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: user?.email || "",
+          userId: user?.id || "",
+        }),
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const msg = data?.error || "Unable to start checkout";
@@ -2125,6 +2195,7 @@ export default function App() {
                   {profileOpen && (
                     <div className="profileMenu">
                       <div className="profileEmail">{user.email}</div>
+                      {isPro && <div className="proPill">Pro</div>}
                       <button className="btn" type="button" onClick={signOut}>Sign out</button>
                     </div>
                   )}
@@ -2177,7 +2248,7 @@ export default function App() {
           </div>
         )}
 
-        {showPremiumBanner && (
+        {showPremiumBanner && !isPro && (
           <div className="premiumBanner" style={{ marginBottom: 20 }}>
             <div>
               <div className="lockTag">RentMax Pro</div>
@@ -2203,6 +2274,20 @@ export default function App() {
           </div>
         )}
 
+        {proStatusNote && (
+          <div className="premiumBanner" style={{ marginBottom: 20 }}>
+            <div>
+              <div className="lockTag">RentMax Pro</div>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>
+                {proStatusNote}
+              </div>
+            </div>
+            <div className="premiumBannerActions">
+              <button className="ghostBtn" type="button" onClick={() => setProStatusNote("")}>Dismiss</button>
+            </div>
+          </div>
+        )}
+
         {view === "home" ? (
           <Home
             onLaunchRentmax={() => setPage("rentmax")}
@@ -2222,7 +2307,12 @@ export default function App() {
             isPro={isPro}
           />
         ) : view === "premium" ? (
-          <PremiumPage onStartPro={startCheckout} />
+          <PremiumPage
+            onStartPro={startCheckout}
+            isSignedIn={Boolean(user)}
+            isPro={isPro}
+            onRequireAuth={() => setShowAuthModal(true)}
+          />
         ) : view === "contact" ? (
           <ContactPage />
         ) : (
