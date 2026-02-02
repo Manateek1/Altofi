@@ -1027,14 +1027,14 @@ function PremiumPage({ onStartPro }) {
     <div>
       <section className="premiumHero">
         <div className="premiumGlow">RentMax Pro</div>
-        <h2>Upgrade to the <strong>flashiest</strong> underwriting stack in real estate.</h2>
+        <h2>Upgrade to the underwriting stack built for real operators.</h2>
         <p>
           RentMax Pro unlocks premium reports, export automation, and deep portfolio intelligence
           designed for operators who move fast.
         </p>
         <div className="premiumCTA">
-          <button className="btn btnPrimary" type="button" onClick={onStartPro}>Start Pro Trial</button>
-          <button className="ghostBtn" type="button" onClick={() => window.location.href = "#reports"}>View Reports</button>
+          <button className="btn btnPrimary" type="button" onClick={onStartPro}>Upgrade to Pro</button>
+          <button className="ghostBtn" type="button" onClick={() => window.location.href = "#reports"}>View sample reports</button>
         </div>
         <div className="premiumStats">
           <div className="premiumBadge">
@@ -1134,8 +1134,7 @@ function ContactPage() {
           <div className="homeEyebrow">Contact</div>
           <h2 className="homeTitle">Let's build something together.</h2>
           <p className="homeSubtitle">
-            This is a placeholder contact page. Drop your details and we'll wire it to real
-            routing once you're ready.
+            Tell us what you need and we’ll route you to the right person on our team.
           </p>
         </div>
         <div className="homeStats">
@@ -1211,12 +1210,12 @@ function ContactPage() {
         <article className="homeCard">
           <h3 className="homeCardTitle">Partnerships</h3>
           <p className="homeCardText">Interested in integrations or data partnerships? Let's talk.</p>
-          <div className="limitNote">Placeholder partnership details coming soon.</div>
+          <div className="limitNote">Email partnerships@rentmaxai.com for collaboration.</div>
         </article>
         <article className="homeCard">
           <h3 className="homeCardTitle">Support</h3>
           <p className="homeCardText">Pro users get priority support and faster responses.</p>
-          <div className="limitNote">Support channels and SLAs will be added here.</div>
+          <div className="limitNote">Email support@rentmaxai.com for help.</div>
         </article>
       </section>
     </div>
@@ -2675,4 +2674,3 @@ export default function App() {
     </>
   );
 }
-
