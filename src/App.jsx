@@ -358,6 +358,40 @@ function Styles() {
       }
       .homeStatLabel { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
       .homeStatValue { font-size: 20px; font-weight: 700; margin-top: 6px; }
+      .homeTabs { display:flex; gap:10px; flex-wrap:wrap; margin-top: 18px; }
+      .homeTab {
+        border: 1px solid var(--border);
+        background: rgba(255,255,255,0.7);
+        color: var(--ink);
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      }
+      .theme-dark .homeTab { background: rgba(18,26,40,0.9); border-color: var(--border); color: var(--ink); }
+      .homeTab:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 10px 18px -18px var(--shadow); }
+      .theme-dark .homeTab:hover { border-color: var(--accent); }
+      .homeTabActive { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 12px 20px -18px var(--shadow); }
+      .theme-dark .homeTabActive { color: #03111a; }
+      .accountInfoGrid { display:grid; gap:14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 4px; }
+      .accountField { display:grid; gap:6px; }
+      .subTabs { display:flex; gap:8px; flex-wrap:wrap; }
+      .subTab {
+        border: 1px solid var(--border);
+        background: rgba(255,255,255,0.6);
+        color: var(--ink);
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .theme-dark .subTab { background: rgba(18,26,40,0.8); }
+      .subTabActive { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
       .homeGrid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 22px; }
       .homeCard {
         background: var(--card);
@@ -1056,7 +1090,7 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
           >
             {isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")}
           </button>
-          <button className="ghostBtn" type="button" onClick={() => window.location.href = "#reports"}>View sample reports</button>
+          <button className="ghostBtn" type="button" onClick={() => setPage("reports")}>View sample reports</button>
         </div>
         <div className="premiumStats">
           <div className="premiumBadge">
@@ -1123,13 +1157,41 @@ function AccountPage({
   onUpdatePassword,
   passwordStatus,
   passwordError,
+  profileFirstName,
+  profileLastName,
+  onProfileFirstNameChange,
+  onProfileLastNameChange,
+  onSaveProfile,
+  profileStatus,
+  profileError,
   onSignOut,
 }) {
+  const [accountTab, setAccountTab] = useState("subscription");
+  const [manageOpen, setManageOpen] = useState(false);
+  const [manageTab, setManageTab] = useState("update");
   const card = billingInfo?.paymentMethod;
   const subscription = billingInfo?.subscription;
   const billingDate = subscription?.current_period_end
     ? new Date(subscription.current_period_end * 1000).toLocaleDateString()
     : null;
+  const priceInfo = subscription?.price || null;
+  const formattedStatus = subscription?.status
+    ? subscription.status
+        .toString()
+        .split("_")
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ")
+    : "—";
+  const formattedPrice = priceInfo?.unit_amount
+    ? `${(priceInfo.unit_amount / 100).toLocaleString(undefined, {
+      style: "currency",
+      currency: (priceInfo.currency || "USD").toUpperCase(),
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    })}${priceInfo.interval ? `/${priceInfo.interval}` : ""}`
+    : isPro
+      ? "—"
+      : "Free";
 
   return (
     <div>
@@ -1138,7 +1200,7 @@ function AccountPage({
           <div className="homeEyebrow">Account</div>
           <h2 className="homeTitle">Manage your plan and billing.</h2>
           <p className="homeSubtitle">
-            Update your password, review billing details, or cancel premium.
+            Update your profile, review billing details, or manage your subscription.
           </p>
         </div>
         <div className="homeStats">
@@ -1147,85 +1209,197 @@ function AccountPage({
             <div className="homeStatValue">{isPro ? "Pro" : "Free"}</div>
           </div>
           <div className="homeStat">
-            <div className="homeStatLabel">Email</div>
-            <div className="homeStatValue">{user?.email || "—"}</div>
-          </div>
-          <div className="homeStat">
             <div className="homeStatLabel">Billing status</div>
-            <div className="homeStatValue">{subscription?.status || "—"}</div>
+            <div className="homeStatValue">{formattedStatus}</div>
           </div>
         </div>
       </section>
 
-      <section className="homeGrid" style={{ marginTop: 26 }}>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Billing</h3>
-          {billingStatus === "loading" ? (
-            <div className="limitNote">Loading billing details...</div>
-          ) : billingError ? (
-            <div className="limitNote">{billingError}</div>
-          ) : (
-            <>
-              <p className="homeCardText">Card on file</p>
-              <div className="limitNote">
-                {card
-                  ? `${card.brand?.toUpperCase?.() || "Card"} •••• ${card.last4} exp ${card.exp_month}/${String(card.exp_year).slice(-2)}`
-                  : "No card on file."}
-              </div>
-              <div className="limitNote">
-                {subscription?.cancel_at_period_end
-                  ? `Cancels at period end • ${billingDate || "—"}`
-                  : billingDate
-                    ? `Next renewal • ${billingDate}`
-                    : ""}
-              </div>
-              <div className="reportActions" style={{ marginTop: 12 }}>
-                <button className="btn" type="button" onClick={onRefreshBilling}>Refresh</button>
-                <button className="btn btnDanger" type="button" onClick={onOpenPortal} disabled={portalStatus === "loading"}>
-                  {portalStatus === "loading" ? "Opening..." : "Cancel Premium"}
-                </button>
-              </div>
-              <div className="limitNote">Cancel opens the Stripe billing portal.</div>
-              {portalError && <div className="limitNote">{portalError}</div>}
-            </>
-          )}
-        </article>
+      <div className="homeTabs">
+        <button
+          className={`homeTab ${accountTab === "subscription" ? "homeTabActive" : ""}`}
+          type="button"
+          onClick={() => setAccountTab("subscription")}
+        >
+          Subscription
+        </button>
+        <button
+          className={`homeTab ${accountTab === "user" ? "homeTabActive" : ""}`}
+          type="button"
+          onClick={() => setAccountTab("user")}
+        >
+          User info
+        </button>
+      </div>
 
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Password</h3>
-          <div className="contactField">
-            <label className="label">New password</label>
-            <input
-              className="inputSm"
-              type="password"
-              value={passwordNew}
-              onChange={(e) => onPasswordChange(e.target.value)}
-              placeholder="Enter new password"
-            />
-          </div>
-          <div className="contactField">
-            <label className="label">Confirm password</label>
-            <input
-              className="inputSm"
-              type="password"
-              value={passwordConfirm}
-              onChange={(e) => onPasswordConfirmChange(e.target.value)}
-              placeholder="Re-enter new password"
-            />
-          </div>
-          <button className="btn btnPrimary" type="button" onClick={onUpdatePassword} disabled={passwordStatus === "loading"}>
-            {passwordStatus === "loading" ? "Updating..." : "Update password"}
-          </button>
-          {passwordError && <div className="limitNote">{passwordError}</div>}
-          {passwordStatus === "success" && <div className="limitNote">Password updated.</div>}
-        </article>
+      {accountTab === "subscription" ? (
+        <section className="homeGrid" style={{ marginTop: 16 }}>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Subscription</h3>
+            {billingStatus === "loading" ? (
+              <div className="limitNote">Loading billing details...</div>
+            ) : billingError ? (
+              <div className="limitNote">{billingError}</div>
+            ) : (
+              <>
+                <div className="accountInfoGrid">
+                  <div className="accountField">
+                    <div className="label">Email</div>
+                    <div className="homeStatValue" style={{ marginTop: 0 }}>{user?.email || "—"}</div>
+                  </div>
+                  <div className="accountField">
+                    <div className="label">Price</div>
+                    <div className="homeStatValue" style={{ marginTop: 0 }}>{formattedPrice}</div>
+                  </div>
+                  <div className="accountField">
+                    <div className="label">Next bill date</div>
+                    <div className="homeStatValue" style={{ marginTop: 0 }}>{billingDate || "—"}</div>
+                  </div>
+                </div>
+                <div className="reportActions" style={{ marginTop: 14 }}>
+                  <button className="btn" type="button" onClick={() => setManageOpen((o) => !o)}>
+                    {manageOpen ? "Hide manage options" : "Manage subscription"}
+                  </button>
+                  <button className="btn" type="button" onClick={onRefreshBilling}>Refresh</button>
+                </div>
+                {manageOpen && (
+                  <div style={{ marginTop: 14 }}>
+                    <div className="subTabs">
+                      <button
+                        className={`subTab ${manageTab === "update" ? "subTabActive" : ""}`}
+                        type="button"
+                        onClick={() => setManageTab("update")}
+                      >
+                        Update payment method
+                      </button>
+                      <button
+                        className={`subTab ${manageTab === "cancel" ? "subTabActive" : ""}`}
+                        type="button"
+                        onClick={() => setManageTab("cancel")}
+                      >
+                        Cancel subscription
+                      </button>
+                    </div>
+                    {manageTab === "update" ? (
+                      <div style={{ marginTop: 12 }}>
+                        <p className="homeCardText">Update the payment method on file.</p>
+                        <div className="reportActions" style={{ marginTop: 10 }}>
+                          <button className="btn btnPrimary" type="button" onClick={onOpenPortal} disabled={portalStatus === "loading"}>
+                            {portalStatus === "loading" ? "Opening..." : "Update payment method"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ marginTop: 12 }}>
+                        <p className="homeCardText">Cancel at the end of the current billing period.</p>
+                        <div className="reportActions" style={{ marginTop: 10 }}>
+                          <button className="btn btnDanger" type="button" onClick={onOpenPortal} disabled={portalStatus === "loading"}>
+                            {portalStatus === "loading" ? "Opening..." : "Cancel subscription"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    <div className="limitNote" style={{ marginTop: 8 }}>
+                      Manage actions open the Stripe billing portal.
+                    </div>
+                    {portalError && <div className="limitNote">{portalError}</div>}
+                  </div>
+                )}
+              </>
+            )}
+          </article>
 
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Account</h3>
-          <p className="homeCardText">Signed in as {user?.email}</p>
-          <button className="ghostBtn" type="button" onClick={onSignOut}>Sign out</button>
-        </article>
-      </section>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Billing details</h3>
+            <p className="homeCardText">Card on file</p>
+            <div className="limitNote">
+              {card
+                ? `${card.brand?.toUpperCase?.() || "Card"} •••• ${card.last4} exp ${card.exp_month}/${String(card.exp_year).slice(-2)}`
+                : "No card on file."}
+            </div>
+            <div className="limitNote">
+              {subscription?.cancel_at_period_end
+                ? `Cancels at period end • ${billingDate || "—"}`
+                : billingDate
+                  ? `Next renewal • ${billingDate}`
+                  : ""}
+            </div>
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Account</h3>
+            <p className="homeCardText">Signed in as {user?.email}</p>
+            <button className="ghostBtn" type="button" onClick={onSignOut}>Sign out</button>
+          </article>
+        </section>
+      ) : (
+        <section className="homeGrid" style={{ marginTop: 16 }}>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Name</h3>
+            <div className="contactField">
+              <label className="label">First name</label>
+              <input
+                className="inputSm"
+                type="text"
+                value={profileFirstName}
+                onChange={(e) => onProfileFirstNameChange(e.target.value)}
+                placeholder="First name"
+              />
+            </div>
+            <div className="contactField">
+              <label className="label">Last name</label>
+              <input
+                className="inputSm"
+                type="text"
+                value={profileLastName}
+                onChange={(e) => onProfileLastNameChange(e.target.value)}
+                placeholder="Last name"
+              />
+            </div>
+            <button className="btn btnPrimary" type="button" onClick={onSaveProfile} disabled={profileStatus === "loading"}>
+              {profileStatus === "loading" ? "Saving..." : "Save name"}
+            </button>
+            {profileError && <div className="limitNote">{profileError}</div>}
+            {profileStatus === "success" && <div className="limitNote">Name updated.</div>}
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Email</h3>
+            <p className="homeCardText">{user?.email || "—"}</p>
+            <div className="limitNote">Email changes require verification.</div>
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Password</h3>
+            <div className="limitNote">Password changes require email verification.</div>
+            <div className="contactField">
+              <label className="label">New password</label>
+              <input
+                className="inputSm"
+                type="password"
+                value={passwordNew}
+                onChange={(e) => onPasswordChange(e.target.value)}
+                placeholder="Enter new password"
+              />
+            </div>
+            <div className="contactField">
+              <label className="label">Confirm password</label>
+              <input
+                className="inputSm"
+                type="password"
+                value={passwordConfirm}
+                onChange={(e) => onPasswordConfirmChange(e.target.value)}
+                placeholder="Re-enter new password"
+              />
+            </div>
+            <button className="btn btnPrimary" type="button" onClick={onUpdatePassword} disabled={passwordStatus === "loading"}>
+              {passwordStatus === "loading" ? "Updating..." : "Update password"}
+            </button>
+            {passwordError && <div className="limitNote">{passwordError}</div>}
+            {passwordStatus === "success" && <div className="limitNote">Password updated.</div>}
+          </article>
+        </section>
+      )}
     </div>
   );
 }
@@ -1404,12 +1578,19 @@ export default function App() {
   };
 
   const validViews = ["home", "insights", "rentmax", "reports", "premium", "wealthmax", "contact", "account"];
+  const normalizePath = (path) => {
+    const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
+    if (!trimmed) return "home";
+    return validViews.includes(trimmed) ? trimmed : "home";
+  };
   const setPage = (next) => {
     if (!validViews.includes(next)) return;
     setView(next);
     if (typeof window !== "undefined") {
-      const nextHash = `#${next}`;
-      if (window.location.hash !== nextHash) window.location.hash = nextHash;
+      const nextPath = next === "home" ? "/home" : `/${next}`;
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({}, "", nextPath);
+      }
     }
   };
 
@@ -1428,17 +1609,16 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const applyHash = () => {
-      const hash = window.location.hash.replace("#", "").trim();
-      if (validViews.includes(hash)) {
-        setView(hash);
-      } else if (!hash) {
-        setView("home");
+    const applyPath = () => {
+      const next = normalizePath(window.location.pathname);
+      setView(next);
+      if (window.location.pathname === "/") {
+        window.history.replaceState({}, "", "/home");
       }
     };
-    applyHash();
-    window.addEventListener("hashchange", applyHash);
-    return () => window.removeEventListener("hashchange", applyHash);
+    applyPath();
+    window.addEventListener("popstate", applyPath);
+    return () => window.removeEventListener("popstate", applyPath);
   }, []);
 
   useEffect(() => {
@@ -1490,8 +1670,12 @@ export default function App() {
     if (arr.length && !selectedId) setSelectedId(arr[0].id);
   }, []);
 
+  const [authMode, setAuthMode] = useState("signup");
+  const [authFirstName, setAuthFirstName] = useState("");
+  const [authLastName, setAuthLastName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [authConfirmPassword, setAuthConfirmPassword] = useState("");
   const [authStatus, setAuthStatus] = useState("idle");
   const [authError, setAuthError] = useState("");
   const [user, setUser] = useState(null);
@@ -1512,6 +1696,10 @@ export default function App() {
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [passwordStatus, setPasswordStatus] = useState("idle");
   const [passwordError, setPasswordError] = useState("");
+  const [profileFirstName, setProfileFirstName] = useState("");
+  const [profileLastName, setProfileLastName] = useState("");
+  const [profileStatus, setProfileStatus] = useState("idle");
+  const [profileError, setProfileError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -1529,6 +1717,34 @@ export default function App() {
       setShowAuthModal(false);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setProfileFirstName("");
+      setProfileLastName("");
+      setProfileStatus("idle");
+      setProfileError("");
+      return;
+    }
+    const meta = user?.user_metadata || {};
+    let nextFirst = meta.first_name || "";
+    let nextLast = meta.last_name || "";
+    if (!nextFirst && !nextLast && meta.full_name) {
+      const parts = String(meta.full_name).trim().split(" ");
+      nextFirst = parts.shift() || "";
+      nextLast = parts.join(" ");
+    }
+    setProfileFirstName(nextFirst);
+    setProfileLastName(nextLast);
+    setProfileStatus("idle");
+    setProfileError("");
+  }, [user]);
+
+  useEffect(() => {
+    if (!showAuthModal) return;
+    setAuthMode("signup");
+    setAuthError("");
+  }, [showAuthModal]);
 
   const isPro = useMemo(() => {
     if (typeof window !== "undefined") {
@@ -1689,6 +1905,10 @@ export default function App() {
       setAuthError("Supabase is not configured.");
       return;
     }
+    if (!authEmail.trim() || !authPassword) {
+      setAuthError("Enter your email and password.");
+      return;
+    }
     setAuthStatus("loading");
     setAuthError("");
     const { error } = await supabase.auth.signInWithPassword({
@@ -1705,11 +1925,36 @@ export default function App() {
       setAuthError("Supabase is not configured.");
       return;
     }
+    if (!authFirstName.trim() || !authLastName.trim()) {
+      setAuthError("Enter your first and last name.");
+      return;
+    }
+    if (!authEmail.trim() || !authPassword) {
+      setAuthError("Enter your email and password.");
+      return;
+    }
+    if (authPassword.length < 8) {
+      setAuthError("Password must be at least 8 characters.");
+      return;
+    }
+    if (authPassword !== authConfirmPassword) {
+      setAuthError("Passwords do not match.");
+      return;
+    }
     setAuthStatus("loading");
     setAuthError("");
+    const first = authFirstName.trim();
+    const last = authLastName.trim();
     const { error } = await supabase.auth.signUp({
       email: authEmail,
       password: authPassword,
+      options: {
+        data: {
+          first_name: first,
+          last_name: last,
+          full_name: `${first} ${last}`.trim(),
+        },
+      },
     });
     setAuthStatus("idle");
     if (error) setAuthError(error.message);
@@ -1806,6 +2051,34 @@ export default function App() {
     setPasswordStatus("success");
     setPasswordNew("");
     setPasswordConfirm("");
+  };
+
+  const updateProfile = async () => {
+    if (!supabase || !user) {
+      setProfileError("Sign in to update your profile.");
+      return;
+    }
+    if (!profileFirstName.trim() || !profileLastName.trim()) {
+      setProfileError("Enter your first and last name.");
+      return;
+    }
+    setProfileStatus("loading");
+    setProfileError("");
+    const first = profileFirstName.trim();
+    const last = profileLastName.trim();
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        first_name: first,
+        last_name: last,
+        full_name: `${first} ${last}`.trim(),
+      },
+    });
+    if (error) {
+      setProfileStatus("error");
+      setProfileError(error.message);
+      return;
+    }
+    setProfileStatus("success");
   };
 
   const syncToCloud = async () => {
@@ -2466,7 +2739,7 @@ export default function App() {
             <div className="authModal" onClick={(e) => e.stopPropagation()}>
               <div className="authModalHeader">
                 <div>
-                  <p className="authModalTitle">Sign in</p>
+                  <p className="authModalTitle">{authMode === "signup" ? "Create account" : "Sign in"}</p>
                   <p className="authModalSubtitle">Use your email and password to continue.</p>
                 </div>
                 <button
@@ -2482,13 +2755,64 @@ export default function App() {
                   Close
                 </button>
               </div>
-              <div className="cloudRow">
+              {authMode === "signup" && (
+                <div className="cloudRow">
+                  <input className="inputSm cloudInput" type="text" placeholder="First name" value={authFirstName} onChange={(e)=>setAuthFirstName(e.target.value)} />
+                  <input className="inputSm cloudInput" type="text" placeholder="Last name" value={authLastName} onChange={(e)=>setAuthLastName(e.target.value)} />
+                </div>
+              )}
+              <div className="cloudRow" style={{ marginTop: authMode === "signup" ? 10 : 0 }}>
                 <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
                 <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
               </div>
+              {authMode === "signup" && (
+                <div className="cloudRow" style={{ marginTop: 10 }}>
+                  <input className="inputSm cloudInput" type="password" placeholder="Confirm password" value={authConfirmPassword} onChange={(e)=>setAuthConfirmPassword(e.target.value)} />
+                </div>
+              )}
               <div className="cloudRow" style={{ marginTop: 10 }}>
-                <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>Sign in</button>
-                <button className="btn" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>Create account</button>
+                {authMode === "signup" ? (
+                  <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>
+                    {authStatus === "loading" ? "Creating..." : "Create account"}
+                  </button>
+                ) : (
+                  <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>
+                    {authStatus === "loading" ? "Signing in..." : "Sign in"}
+                  </button>
+                )}
+              </div>
+              <div className="limitNote" style={{ marginTop: 8 }}>
+                {authMode === "signup" ? (
+                  <>
+                    Already have an account?{" "}
+                    <button
+                      className="ghostBtn"
+                      type="button"
+                      style={{ padding: "4px 10px", marginLeft: 6 }}
+                      onClick={() => {
+                        setAuthMode("signin");
+                        setAuthError("");
+                      }}
+                    >
+                      Sign in
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Need an account?{" "}
+                    <button
+                      className="ghostBtn"
+                      type="button"
+                      style={{ padding: "4px 10px", marginLeft: 6 }}
+                      onClick={() => {
+                        setAuthMode("signup");
+                        setAuthError("");
+                      }}
+                    >
+                      Sign up
+                    </button>
+                  </>
+                )}
               </div>
               {authError && <div className="cloudError">{authError}</div>}
             </div>
@@ -2581,6 +2905,13 @@ export default function App() {
             onUpdatePassword={updatePassword}
             passwordStatus={passwordStatus}
             passwordError={passwordError}
+            profileFirstName={profileFirstName}
+            profileLastName={profileLastName}
+            onProfileFirstNameChange={setProfileFirstName}
+            onProfileLastNameChange={setProfileLastName}
+            onSaveProfile={updateProfile}
+            profileStatus={profileStatus}
+            profileError={profileError}
             onSignOut={signOut}
           />
         ) : view === "contact" ? (

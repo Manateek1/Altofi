@@ -31,6 +31,7 @@ export default async function handler(req, res) {
       limit: 1,
     });
     const subscription = subs.data?.[0] || null;
+    const price = subscription?.items?.data?.[0]?.price || null;
 
     let paymentMethod = null;
     const paymentMethodId =
@@ -60,6 +61,15 @@ export default async function handler(req, res) {
             current_period_end: subscription.current_period_end,
             price_id: subscription.items?.data?.[0]?.price?.id || null,
             interval: subscription.items?.data?.[0]?.price?.recurring?.interval || null,
+            price: price
+              ? {
+                  unit_amount: price.unit_amount,
+                  currency: price.currency,
+                  interval: price.recurring?.interval || null,
+                  interval_count: price.recurring?.interval_count || null,
+                  nickname: price.nickname || null,
+                }
+              : null,
           }
         : null,
       paymentMethod,
