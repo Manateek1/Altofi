@@ -209,7 +209,17 @@ function Styles() {
       .cloudError { color: #b5473c; font-size: 12px; margin-top: 6px; }
       .theme-dark .cloudError { color: #ffd1d1; }
       .topBar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 8px 0 22px; }
-      .brand { display:flex; align-items:center; gap:12px; }
+      .brand {
+        display:flex;
+        align-items:center;
+        gap:12px;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        text-align: left;
+        cursor: pointer;
+        color: inherit;
+      }
       .brandMark {
         width: 42px;
         height: 42px;
@@ -376,8 +386,9 @@ function Styles() {
       .theme-dark .homeTab:hover { border-color: var(--accent); }
       .homeTabActive { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 12px 20px -18px var(--shadow); }
       .theme-dark .homeTabActive { color: #03111a; }
-      .accountInfoGrid { display:grid; gap:14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 4px; }
+      .accountInfoGrid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 4px; }
       .accountField { display:grid; gap:6px; }
+      .accountValue { font-size: 18px; font-weight: 700; margin-top: 0; word-break: break-word; }
       .subTabs { display:flex; gap:8px; flex-wrap:wrap; }
       .subTab {
         border: 1px solid var(--border);
@@ -1245,15 +1256,15 @@ function AccountPage({
                 <div className="accountInfoGrid">
                   <div className="accountField">
                     <div className="label">Email</div>
-                    <div className="homeStatValue" style={{ marginTop: 0 }}>{user?.email || "—"}</div>
+                    <div className="accountValue">{user?.email || "—"}</div>
                   </div>
                   <div className="accountField">
                     <div className="label">Price</div>
-                    <div className="homeStatValue" style={{ marginTop: 0 }}>{formattedPrice}</div>
+                    <div className="accountValue">{formattedPrice}</div>
                   </div>
                   <div className="accountField">
                     <div className="label">Next bill date</div>
-                    <div className="homeStatValue" style={{ marginTop: 0 }}>{billingDate || "—"}</div>
+                    <div className="accountValue">{billingDate || "—"}</div>
                   </div>
                 </div>
                 <div className="reportActions" style={{ marginTop: 14 }}>
@@ -2634,6 +2645,8 @@ export default function App() {
     );
   }
 
+  const isRentmaxView = view !== "wealthmax" && view !== "account";
+
   return (
     <>
       <Styles />
@@ -2641,31 +2654,17 @@ export default function App() {
       <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
       <div className="wrap">
         <header className="topBar">
-          <div className="brand">
+          <button className="brand" type="button" onClick={() => setPage("home")} aria-label="Go to home">
             <div className="brandMark">RM</div>
             <div className="brandText">
               <div className="brandName">RentMax</div>
               <div className="brandTag">Precision rent intelligence</div>
             </div>
-          </div>
+          </button>
           <div className="topLinks">
             <nav className="navTabs">
               <button
-                className={`navBtn ${view === "home" ? "active" : ""}`}
-                type="button"
-                onClick={() => setPage("home")}
-              >
-                Home
-              </button>
-              <button
-                className={`navBtn ${view === "insights" ? "active" : ""}`}
-                type="button"
-                onClick={() => setPage("insights")}
-              >
-                Insights
-              </button>
-              <button
-                className={`navBtn ${view === "rentmax" ? "active" : ""}`}
+                className={`navBtn ${isRentmaxView ? "active" : ""}`}
                 type="button"
                 onClick={() => setPage("rentmax")}
               >
@@ -2677,29 +2676,6 @@ export default function App() {
                 onClick={() => setPage("wealthmax")}
               >
                 WealthMax
-              </button>
-              <button
-                className={`navBtn ${view === "reports" ? "active" : ""}`}
-                type="button"
-                onClick={() => setPage("reports")}
-              >
-                Reports
-              </button>
-              {!isPro && (
-                <button
-                  className={`navBtn ${view === "premium" ? "active" : ""}`}
-                  type="button"
-                  onClick={() => setPage("premium")}
-                >
-                  Premium
-                </button>
-              )}
-              <button
-                className={`navBtn ${view === "contact" ? "active" : ""}`}
-                type="button"
-                onClick={() => setPage("contact")}
-              >
-                Contact
               </button>
             </nav>
             <div className="topActions">
