@@ -22,6 +22,26 @@ const METALS = [
 const CRYPTO_API_URL =
   "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,ripple&vs_currencies=usd";
 
+const WEALTH_USAGE_LIMIT = 10;
+const wealthUsageKey = () => {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  return `wealthmax_usage_${now.getFullYear()}-${month}`;
+};
+const readWealthUsage = () => {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.localStorage.getItem(wealthUsageKey());
+    return Number(raw) || 0;
+  } catch {
+    return 0;
+  }
+};
+const writeWealthUsage = (count) => {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(wealthUsageKey(), String(count));
+};
+
 function WealthmaxStyles() {
   return (
     <style>{`
@@ -258,6 +278,12 @@ function WealthmaxStyles() {
         color: #ffd1d1;
         background: #2b1418;
       }
+      .wealthmaxLimitError {
+        margin-top: 1rem;
+        color: #9b2d2d;
+        font-size: 0.95rem;
+      }
+      .theme-dark .wealthmaxLimitError { color: #ffd1d1; }
 
       .wealthmax .grid {
         display: grid;
@@ -346,13 +372,23 @@ function WealthmaxStyles() {
 }
 
 
-function CryptoPage() {
+function CryptoPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrade }) {
   const [prices, setPrices] = useState({});
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
 
   const fetchPrices = async () => {
+    if (limitReached) {
+      setStatus("error");
+      setError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
+      return;
+    }
+    if (onConsumeRequest && !onConsumeRequest()) {
+      setStatus("error");
+      setError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
+      return;
+    }
     setStatus("loading");
     setError("");
 
@@ -382,9 +418,14 @@ function CryptoPage() {
         <h1>Crypto Prices</h1>
         <p className="subtitle">Live market prices in one view.</p>
         <div className="actions">
-          <button onClick={fetchPrices} disabled={status === "loading"}>
+          <button onClick={fetchPrices} disabled={status === "loading" || limitReached}>
             {status === "loading" ? "Refreshing..." : "Refresh prices"}
           </button>
+          {limitReached && onUpgrade && (
+            <button type="button" onClick={onUpgrade}>
+              Upgrade to Pro
+            </button>
+          )}
           {updatedAt ? (
             <span className="timestamp">
               Updated {updatedAt.toLocaleTimeString()}
@@ -393,6 +434,7 @@ function CryptoPage() {
             <span className="timestamp">Fetching first update...</span>
           )}
         </div>
+        {!isPro && <p className="note">{limitNote}</p>}
         {status === "error" && <p className="error">{error}</p>}
       </header>
 
@@ -419,7 +461,7 @@ function CryptoPage() {
   );
 }
 
-function StocksPage() {
+function StocksPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrade }) {
   const [quotes, setQuotes] = useState([]);
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
@@ -431,6 +473,16 @@ function StocksPage() {
     if (symbols.length === 0) {
       setStatus("error");
       setError("Add at least one ticker to load prices.");
+      return;
+    }
+    if (limitReached) {
+      setStatus("error");
+      setError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
+      return;
+    }
+    if (onConsumeRequest && !onConsumeRequest()) {
+      setStatus("error");
+      setError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
       return;
     }
 
@@ -513,7 +565,7 @@ function StocksPage() {
             onChange={(event) => setInputValue(event.target.value)}
             placeholder="Add tickers, e.g. AAPL, TSLA"
           />
-          <button type="submit">Add</button>
+          <button type="submit" disabled={limitReached}>Add</button>
         </form>
         <div className="ticker-list">
           {tickers.map((symbol) => (
@@ -529,9 +581,14 @@ function StocksPage() {
           ))}
         </div>
         <div className="actions">
-          <button onClick={fetchQuotes} disabled={status === "loading"}>
+          <button onClick={fetchQuotes} disabled={status === "loading" || limitReached}>
             {status === "loading" ? "Refreshing..." : "Refresh prices"}
           </button>
+          {limitReached && onUpgrade && (
+            <button type="button" onClick={onUpgrade}>
+              Upgrade to Pro
+            </button>
+          )}
           {updatedAt ? (
             <span className="timestamp">
               Updated {updatedAt.toLocaleTimeString()}
@@ -540,6 +597,7 @@ function StocksPage() {
             <span className="timestamp">Fetching first update...</span>
           )}
         </div>
+        {!isPro && <p className="note">{limitNote}</p>}
         {status === "error" && <p className="error">{error}</p>}
       </header>
 
@@ -578,13 +636,23 @@ function StocksPage() {
   );
 }
 
-function MetalsPage() {
+function MetalsPage({ isPro, limitReached, limitNote, onConsumeRequest, onUpgrade }) {
   const [rates, setRates] = useState([]);
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState(null);
 
   const fetchMetals = async () => {
+    if (limitReached) {
+      setStatus("error");
+      setError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
+      return;
+    }
+    if (onConsumeRequest && !onConsumeRequest()) {
+      setStatus("error");
+      setError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
+      return;
+    }
     setStatus("loading");
     setError("");
 
@@ -645,9 +713,14 @@ function MetalsPage() {
         <h1>Metals Prices</h1>
         <p className="subtitle">Precious metals at a glance.</p>
         <div className="actions">
-          <button onClick={fetchMetals} disabled={status === "loading"}>
+          <button onClick={fetchMetals} disabled={status === "loading" || limitReached}>
             {status === "loading" ? "Refreshing..." : "Refresh prices"}
           </button>
+          {limitReached && onUpgrade && (
+            <button type="button" onClick={onUpgrade}>
+              Upgrade to Pro
+            </button>
+          )}
           {updatedAt ? (
             <span className="timestamp">
               Updated {updatedAt.toLocaleTimeString()}
@@ -656,6 +729,7 @@ function MetalsPage() {
             <span className="timestamp">Fetching first update...</span>
           )}
         </div>
+        {!isPro && <p className="note">{limitNote}</p>}
         {status === "error" && <p className="error">{error}</p>}
       </header>
 
@@ -679,8 +753,39 @@ function MetalsPage() {
   );
 }
 
-export default function Wealthmax() {
-  const [activeTab, setActiveTab] = useState("crypto");
+export default function Wealthmax({ isPro = false, activeTab: controlledTab, onTabChange, onUpgrade }) {
+  const [internalTab, setInternalTab] = useState("crypto");
+  const [requestCount, setRequestCount] = useState(0);
+  const [limitError, setLimitError] = useState("");
+  const activeTab = controlledTab || internalTab;
+  const setActiveTab = onTabChange || setInternalTab;
+
+  useEffect(() => {
+    setRequestCount(readWealthUsage());
+  }, []);
+
+  useEffect(() => {
+    setLimitError("");
+  }, [activeTab]);
+
+  const requestsLeft = isPro ? Infinity : Math.max(WEALTH_USAGE_LIMIT - requestCount, 0);
+  const limitReached = !isPro && requestsLeft <= 0;
+  const limitNote = isPro
+    ? "Unlimited Pro requests."
+    : `${requestsLeft} free requests left this month.`;
+  const consumeRequest = () => {
+    if (isPro) return true;
+    const current = readWealthUsage();
+    if (current >= WEALTH_USAGE_LIMIT) {
+      setLimitError("You’ve reached your 10 free requests this month. Upgrade to Pro for unlimited access.");
+      return false;
+    }
+    const next = current + 1;
+    writeWealthUsage(next);
+    setRequestCount(next);
+    setLimitError("");
+    return true;
+  };
 
   return (
     <div className="wealthmax">
@@ -719,9 +824,34 @@ export default function Wealthmax() {
           </nav>
         </header>
 
-        {activeTab === "crypto" && <CryptoPage />}
-        {activeTab === "stocks" && <StocksPage />}
-        {activeTab === "metals" && <MetalsPage />}
+        {activeTab === "crypto" && (
+          <CryptoPage
+            isPro={isPro}
+            limitReached={limitReached}
+            limitNote={limitNote}
+            onConsumeRequest={consumeRequest}
+            onUpgrade={onUpgrade}
+          />
+        )}
+        {activeTab === "stocks" && (
+          <StocksPage
+            isPro={isPro}
+            limitReached={limitReached}
+            limitNote={limitNote}
+            onConsumeRequest={consumeRequest}
+            onUpgrade={onUpgrade}
+          />
+        )}
+        {activeTab === "metals" && (
+          <MetalsPage
+            isPro={isPro}
+            limitReached={limitReached}
+            limitNote={limitNote}
+            onConsumeRequest={consumeRequest}
+            onUpgrade={onUpgrade}
+          />
+        )}
+        {limitError && <p className="wealthmaxLimitError">{limitError}</p>}
       </div>
     </div>
   );

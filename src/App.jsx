@@ -258,6 +258,20 @@ function Styles() {
       .navBtn.active { background: var(--accent-2); color: #fff; }
       .theme-dark .navBtn { color: var(--ink); }
       .theme-dark .navBtn.active { background: var(--accent-2); color: #f3f7ff; }
+      .navMenu { left: 0; right: auto; top: 42px; min-width: 180px; }
+      .navMenuItem {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        text-align: left;
+        padding: 8px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .navMenuItem:hover { background: #f1eee7; }
+      .theme-dark .navMenuItem:hover { background: rgba(124,196,255,0.12); }
       .topActions { display:flex; align-items:center; gap:8px; }
       .ghostBtn {
         border: 1px solid var(--border);
@@ -1556,6 +1570,9 @@ function ContactPage() {
 /* ---------- App ---------- */
 export default function App() {
   const [view, setView] = useState("home");
+  const [wealthTab, setWealthTab] = useState("crypto");
+  const [rentmaxMenuOpen, setRentmaxMenuOpen] = useState(false);
+  const [wealthmaxMenuOpen, setWealthmaxMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "dark";
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -1604,6 +1621,10 @@ export default function App() {
       }
     }
   };
+  const closeNavMenus = () => {
+    setRentmaxMenuOpen(false);
+    setWealthmaxMenuOpen(false);
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1631,6 +1652,7 @@ export default function App() {
     window.addEventListener("popstate", applyPath);
     return () => window.removeEventListener("popstate", applyPath);
   }, []);
+
 
   useEffect(() => {
     if (!mapboxToken) {
@@ -2645,7 +2667,8 @@ export default function App() {
     );
   }
 
-  const isRentmaxView = view !== "wealthmax" && view !== "account";
+  const rentmaxViews = ["rentmax", "reports", "insights"];
+  const isRentmaxView = rentmaxViews.includes(view);
 
   return (
     <>
@@ -2664,43 +2687,136 @@ export default function App() {
           <div className="topLinks">
             <nav className="navTabs">
               <button
+                className={`navBtn ${view === "home" ? "active" : ""}`}
+                type="button"
+                onClick={() => {
+                  closeNavMenus();
+                  setPage("home");
+                }}
+              >
+                Home
+              </button>
+              <div className="menuWrap">
+                <button
                 className={`navBtn ${isRentmaxView ? "active" : ""}`}
                 type="button"
-                onClick={() => setPage("rentmax")}
+                onClick={() => {
+                  setPage("rentmax");
+                  setRentmaxMenuOpen((open) => !open);
+                  setWealthmaxMenuOpen(false);
+                }}
               >
                 RentMax
               </button>
-              <button
+                {rentmaxMenuOpen && (
+                  <div className="menuList navMenu">
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setPage("reports");
+                        setRentmaxMenuOpen(false);
+                      }}
+                    >
+                      Reports
+                    </button>
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setPage("insights");
+                        setRentmaxMenuOpen(false);
+                      }}
+                    >
+                      Insights
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="menuWrap">
+                <button
                 className={`navBtn ${view === "wealthmax" ? "active" : ""}`}
                 type="button"
-                onClick={() => setPage("wealthmax")}
+                onClick={() => {
+                  setPage("wealthmax");
+                  setWealthmaxMenuOpen((open) => !open);
+                  setRentmaxMenuOpen(false);
+                }}
               >
                 WealthMax
               </button>
+                {wealthmaxMenuOpen && (
+                  <div className="menuList navMenu">
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setWealthTab("crypto");
+                        setPage("wealthmax");
+                        setWealthmaxMenuOpen(false);
+                      }}
+                    >
+                      Crypto
+                    </button>
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setWealthTab("stocks");
+                        setPage("wealthmax");
+                        setWealthmaxMenuOpen(false);
+                      }}
+                    >
+                      Stocks
+                    </button>
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setWealthTab("metals");
+                        setPage("wealthmax");
+                        setWealthmaxMenuOpen(false);
+                      }}
+                    >
+                      Metals
+                    </button>
+                  </div>
+                )}
+              </div>
+              <button
+                className={`navBtn ${view === "premium" ? "active" : ""}`}
+                type="button"
+                onClick={() => {
+                  closeNavMenus();
+                  setPage("premium");
+                }}
+              >
+                RentMax Pro
+              </button>
+              <button
+                className={`navBtn ${view === "contact" ? "active" : ""}`}
+                type="button"
+                onClick={() => {
+                  closeNavMenus();
+                  setPage("contact");
+                }}
+              >
+                Contact
+              </button>
             </nav>
             <div className="topActions">
-              {user ? (
-                <div className="profileWrap">
-                  <button
-                    className="avatarBtn"
-                    type="button"
-                    aria-label="Profile"
-                    onClick={() => {
-                      setPage("account");
-                    }}
-                  >
-                    <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <circle cx="12" cy="8" r="4" />
-                      <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
-                    </svg>
-                  </button>
-                  {isPro && <span className="proPill" style={{ marginLeft: 8 }}>Pro</span>}
-                </div>
-              ) : (
-                <button className="authBtn" type="button" onClick={() => setShowAuthModal(true)}>
-                  Log in / Sign up
-                </button>
-              )}
+              <button
+                className="ghostBtn"
+                type="button"
+                onClick={() => {
+                  closeNavMenus();
+                  if (user) setPage("account");
+                  else setShowAuthModal(true);
+                }}
+              >
+                {user ? "Account" : "Sign in"}
+              </button>
+              {isPro && <span className="proPill">Pro</span>}
             </div>
           </div>
         </header>
@@ -2845,7 +2961,12 @@ export default function App() {
         ) : view === "insights" ? (
           <InsightsPage />
         ) : view === "wealthmax" ? (
-          <Wealthmax />
+          <Wealthmax
+            isPro={isPro}
+            activeTab={wealthTab}
+            onTabChange={setWealthTab}
+            onUpgrade={() => setPage("premium")}
+          />
         ) : view === "reports" ? (
           <ReportsPage
             reports={reportList}
