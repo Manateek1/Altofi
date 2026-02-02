@@ -268,7 +268,7 @@ function Styles() {
         cursor: pointer;
       }
       .theme-dark .authBtn { background: var(--accent-2); color: #f7fbff; border-color: var(--accent-2); }
-      .profileWrap { position: relative; }
+      .profileWrap { position: relative; display:flex; align-items:center; gap:8px; }
       .avatarBtn {
         width: 38px;
         height: 38px;
@@ -306,7 +306,6 @@ function Styles() {
         font-size: 11px;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        margin-top: 6px;
         font-weight: 600;
       }
       .profileEmail { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
@@ -348,6 +347,7 @@ function Styles() {
       .homeSubtitle { font-size: 1.05rem; color: var(--muted); margin: 0; max-width: 520px; }
       .homeActions { display:flex; flex-wrap:wrap; gap:10px; margin-top: 6px; }
       .btnPrimary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .btnDanger { background: #d1584b; border-color: #d1584b; color: #fff; }
       .btnGhost { background: transparent; border-color: var(--border); }
       .homeStats { display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
       .homeStat {
@@ -1106,6 +1106,130 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
   );
 }
 
+function AccountPage({
+  user,
+  isPro,
+  billingInfo,
+  billingStatus,
+  billingError,
+  onRefreshBilling,
+  onOpenPortal,
+  portalStatus,
+  portalError,
+  passwordNew,
+  passwordConfirm,
+  onPasswordChange,
+  onPasswordConfirmChange,
+  onUpdatePassword,
+  passwordStatus,
+  passwordError,
+  onSignOut,
+}) {
+  const card = billingInfo?.paymentMethod;
+  const subscription = billingInfo?.subscription;
+  const billingDate = subscription?.current_period_end
+    ? new Date(subscription.current_period_end * 1000).toLocaleDateString()
+    : null;
+
+  return (
+    <div>
+      <section className="homeHero">
+        <div className="homeHeroContent">
+          <div className="homeEyebrow">Account</div>
+          <h2 className="homeTitle">Manage your plan and billing.</h2>
+          <p className="homeSubtitle">
+            Update your password, review billing details, or cancel premium.
+          </p>
+        </div>
+        <div className="homeStats">
+          <div className="homeStat">
+            <div className="homeStatLabel">Plan</div>
+            <div className="homeStatValue">{isPro ? "Pro" : "Free"}</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Email</div>
+            <div className="homeStatValue">{user?.email || "—"}</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Billing status</div>
+            <div className="homeStatValue">{subscription?.status || "—"}</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid" style={{ marginTop: 26 }}>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Billing</h3>
+          {billingStatus === "loading" ? (
+            <div className="limitNote">Loading billing details...</div>
+          ) : billingError ? (
+            <div className="limitNote">{billingError}</div>
+          ) : (
+            <>
+              <p className="homeCardText">Card on file</p>
+              <div className="limitNote">
+                {card
+                  ? `${card.brand?.toUpperCase?.() || "Card"} •••• ${card.last4} exp ${card.exp_month}/${String(card.exp_year).slice(-2)}`
+                  : "No card on file."}
+              </div>
+              <div className="limitNote">
+                {subscription?.cancel_at_period_end
+                  ? `Cancels at period end • ${billingDate || "—"}`
+                  : billingDate
+                    ? `Next renewal • ${billingDate}`
+                    : ""}
+              </div>
+              <div className="reportActions" style={{ marginTop: 12 }}>
+                <button className="btn" type="button" onClick={onRefreshBilling}>Refresh</button>
+                <button className="btn btnDanger" type="button" onClick={onOpenPortal} disabled={portalStatus === "loading"}>
+                  {portalStatus === "loading" ? "Opening..." : "Cancel Premium"}
+                </button>
+              </div>
+              <div className="limitNote">Cancel opens the Stripe billing portal.</div>
+              {portalError && <div className="limitNote">{portalError}</div>}
+            </>
+          )}
+        </article>
+
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Password</h3>
+          <div className="contactField">
+            <label className="label">New password</label>
+            <input
+              className="inputSm"
+              type="password"
+              value={passwordNew}
+              onChange={(e) => onPasswordChange(e.target.value)}
+              placeholder="Enter new password"
+            />
+          </div>
+          <div className="contactField">
+            <label className="label">Confirm password</label>
+            <input
+              className="inputSm"
+              type="password"
+              value={passwordConfirm}
+              onChange={(e) => onPasswordConfirmChange(e.target.value)}
+              placeholder="Re-enter new password"
+            />
+          </div>
+          <button className="btn btnPrimary" type="button" onClick={onUpdatePassword} disabled={passwordStatus === "loading"}>
+            {passwordStatus === "loading" ? "Updating..." : "Update password"}
+          </button>
+          {passwordError && <div className="limitNote">{passwordError}</div>}
+          {passwordStatus === "success" && <div className="limitNote">Password updated.</div>}
+        </article>
+
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Account</h3>
+          <p className="homeCardText">Signed in as {user?.email}</p>
+          <button className="ghostBtn" type="button" onClick={onSignOut}>Sign out</button>
+        </article>
+      </section>
+    </div>
+  );
+}
+
 function ContactPage() {
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -1279,7 +1403,7 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "insights", "rentmax", "reports", "premium", "wealthmax", "contact"];
+  const validViews = ["home", "insights", "rentmax", "reports", "premium", "wealthmax", "contact", "account"];
   const setPage = (next) => {
     if (!validViews.includes(next)) return;
     setView(next);
@@ -1374,12 +1498,20 @@ export default function App() {
   const [cloudStatus, setCloudStatus] = useState("idle");
   const [cloudError, setCloudError] = useState("");
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [importMenuOpen, setImportMenuOpen] = useState(false);
   const [showPremiumBanner, setShowPremiumBanner] = useState(false);
   const [usageTick, setUsageTick] = useState(0);
   const [proStatusNote, setProStatusNote] = useState("");
+  const [billingInfo, setBillingInfo] = useState(null);
+  const [billingStatus, setBillingStatus] = useState("idle");
+  const [billingError, setBillingError] = useState("");
+  const [portalStatus, setPortalStatus] = useState("idle");
+  const [portalError, setPortalError] = useState("");
+  const [passwordNew, setPasswordNew] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [passwordStatus, setPasswordStatus] = useState("idle");
+  const [passwordError, setPasswordError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -1395,7 +1527,6 @@ export default function App() {
   useEffect(() => {
     if (user) {
       setShowAuthModal(false);
-      setProfileOpen(false);
     }
   }, [user]);
 
@@ -1408,11 +1539,18 @@ export default function App() {
     return plan === "pro";
   }, [user, usageTick]);
 
+  const clearLocalPro = () => {
+    if (typeof window === "undefined") return;
+    window.localStorage.removeItem("rentmax_pro");
+    setUsageTick((t) => t + 1);
+  };
+
   const markPro = async () => {
     if (typeof window !== "undefined") {
       window.localStorage.setItem("rentmax_pro", "1");
     }
     setUsageTick((t) => t + 1);
+    setShowPremiumBanner(false);
     if (!supabase || !user) return;
     const { error } = await supabase.auth.updateUser({
       data: { plan: "pro" },
@@ -1501,6 +1639,16 @@ export default function App() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    if (params.get("account") !== "1") return;
+    setPage("account");
+    params.delete("account");
+    const next = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${next ? `?${next}` : ""}`);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
     if (params.get("paid") !== "1") return;
     if (!user) return;
     markPro().then(() => {
@@ -1519,6 +1667,22 @@ export default function App() {
       window.location.replace("/");
     });
   }, []);
+
+  useEffect(() => {
+    if (view !== "account") return;
+    if (!user) {
+      setShowAuthModal(true);
+      setAuthError("Sign in to access your account.");
+      return;
+    }
+    loadBillingInfo();
+  }, [view, user]);
+
+  useEffect(() => {
+    if (isPro && view === "premium") {
+      setPage("account");
+    }
+  }, [isPro, view]);
 
   const signInWithEmail = async () => {
     if (!supabase) {
@@ -1556,7 +1720,92 @@ export default function App() {
   const signOut = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
-    setProfileOpen(false);
+    clearLocalPro();
+  };
+
+  const loadBillingInfo = async () => {
+    if (!user) return;
+    setBillingStatus("loading");
+    setBillingError("");
+    try {
+      const res = await fetch(`${API_BASE}/api/billing-info`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email, userId: user.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || "Unable to load billing info.");
+      }
+      setBillingInfo(data);
+      const status = data?.subscription?.status || null;
+      if (status && !["active", "trialing", "past_due"].includes(status)) {
+        clearLocalPro();
+        if (supabase && user) {
+          await supabase.auth.updateUser({ data: { plan: "free" } });
+        }
+      }
+      setBillingStatus("idle");
+    } catch (err) {
+      setBillingStatus("error");
+      setBillingError(err?.message || "Unable to load billing info.");
+    }
+  };
+
+  const openBillingPortal = async () => {
+    if (!user) {
+      setShowAuthModal(true);
+      setAuthError("Sign in to manage billing.");
+      return;
+    }
+    setPortalStatus("loading");
+    setPortalError("");
+    try {
+      const res = await fetch(`${API_BASE}/api/create-portal-session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email, userId: user.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || "Unable to open billing portal.");
+      }
+      if (data?.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error("Unable to open billing portal.");
+      }
+      setPortalStatus("idle");
+    } catch (err) {
+      setPortalStatus("error");
+      setPortalError(err?.message || "Unable to open billing portal.");
+    }
+  };
+
+  const updatePassword = async () => {
+    if (!supabase || !user) {
+      setPasswordError("Sign in to update your password.");
+      return;
+    }
+    if (!passwordNew || passwordNew.length < 8) {
+      setPasswordError("Password must be at least 8 characters.");
+      return;
+    }
+    if (passwordNew !== passwordConfirm) {
+      setPasswordError("Passwords do not match.");
+      return;
+    }
+    setPasswordStatus("loading");
+    setPasswordError("");
+    const { error } = await supabase.auth.updateUser({ password: passwordNew });
+    if (error) {
+      setPasswordStatus("error");
+      setPasswordError(error.message);
+      return;
+    }
+    setPasswordStatus("success");
+    setPasswordNew("");
+    setPasswordConfirm("");
   };
 
   const syncToCloud = async () => {
@@ -2163,13 +2412,15 @@ export default function App() {
               >
                 Reports
               </button>
-              <button
-                className={`navBtn ${view === "premium" ? "active" : ""}`}
-                type="button"
-                onClick={() => setPage("premium")}
-              >
-                Premium
-              </button>
+              {!isPro && (
+                <button
+                  className={`navBtn ${view === "premium" ? "active" : ""}`}
+                  type="button"
+                  onClick={() => setPage("premium")}
+                >
+                  Premium
+                </button>
+              )}
               <button
                 className={`navBtn ${view === "contact" ? "active" : ""}`}
                 type="button"
@@ -2185,20 +2436,16 @@ export default function App() {
                     className="avatarBtn"
                     type="button"
                     aria-label="Profile"
-                    onClick={() => setProfileOpen((open) => !open)}
+                    onClick={() => {
+                      setPage("account");
+                    }}
                   >
                     <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                       <circle cx="12" cy="8" r="4" />
                       <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
                     </svg>
                   </button>
-                  {profileOpen && (
-                    <div className="profileMenu">
-                      <div className="profileEmail">{user.email}</div>
-                      {isPro && <div className="proPill">Pro</div>}
-                      <button className="btn" type="button" onClick={signOut}>Sign out</button>
-                    </div>
-                  )}
+                  {isPro && <span className="proPill" style={{ marginLeft: 8 }}>Pro</span>}
                 </div>
               ) : (
                 <button className="authBtn" type="button" onClick={() => setShowAuthModal(true)}>
@@ -2311,7 +2558,30 @@ export default function App() {
             onStartPro={startCheckout}
             isSignedIn={Boolean(user)}
             isPro={isPro}
-            onRequireAuth={() => setShowAuthModal(true)}
+            onRequireAuth={() => {
+              setShowAuthModal(true);
+              setAuthError("Sign in to upgrade to Pro.");
+            }}
+          />
+        ) : view === "account" ? (
+          <AccountPage
+            user={user}
+            isPro={isPro}
+            billingInfo={billingInfo}
+            billingStatus={billingStatus}
+            billingError={billingError}
+            onRefreshBilling={loadBillingInfo}
+            onOpenPortal={openBillingPortal}
+            portalStatus={portalStatus}
+            portalError={portalError}
+            passwordNew={passwordNew}
+            passwordConfirm={passwordConfirm}
+            onPasswordChange={setPasswordNew}
+            onPasswordConfirmChange={setPasswordConfirm}
+            onUpdatePassword={updatePassword}
+            passwordStatus={passwordStatus}
+            passwordError={passwordError}
+            onSignOut={signOut}
           />
         ) : view === "contact" ? (
           <ContactPage />
