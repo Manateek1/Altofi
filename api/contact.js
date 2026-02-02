@@ -17,8 +17,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Missing required fields." });
     }
 
-    const fromAddress = process.env.CONTACT_FROM || "onboarding@resend.dev";
-    const toAddress = process.env.CONTACT_TO || "dillon.nagar@gmail.cm";
+    const fromAddress = process.env.CONTACT_FROM || "support@rentmaxai.com";
+    const toAddress = process.env.CONTACT_TO || "dillon.nagar@gmail.com";
 
     const { error } = await resend.emails.send({
       from: fromAddress,
@@ -30,12 +30,18 @@ export default async function handler(req, res) {
 
     if (error) {
       console.error("Resend error:", error);
-      return res.status(500).json({ error: "Email failed to send." });
+      return res.status(500).json({
+        error: "Email failed to send.",
+        detail: error?.message || String(error),
+      });
     }
 
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error("Contact API error:", err);
-    return res.status(500).json({ error: "Email failed to send." });
+    return res.status(500).json({
+      error: "Email failed to send.",
+      detail: err?.message || String(err),
+    });
   }
 }
