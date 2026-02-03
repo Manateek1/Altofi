@@ -887,6 +887,61 @@ const DEFAULTS = {
   capexAnnual: "0",
 };
 
+const SAMPLE_SCENARIOS = [
+  {
+    id: "sample_sunset",
+    name: "Sample: Sunset Duplex",
+    values: {
+      address: "412 Sunset Ave, Austin, TX 78704",
+      beds: "3",
+      baths: "2",
+      sqft: "1450",
+      targetRent: "3250",
+      vacancyRatePct: "5",
+      mgmtFeePct: "6",
+      insurance: "120",
+      hoa: "0",
+      maintenance: "220",
+      mortgagePI: "0",
+      propertyTaxAnnual: "7200",
+      purchasePrice: "515000",
+      downPct: "20",
+      ratePct: "6.4",
+      termYears: "30",
+      pmiAnnualPct: "0.5",
+      closingCostPct: "2.5",
+      useLoan: "1",
+      capexAnnual: "2400",
+    },
+  },
+  {
+    id: "sample_coast",
+    name: "Sample: Coastal SFR",
+    values: {
+      address: "89 Coastline Dr, San Diego, CA 92109",
+      beds: "4",
+      baths: "3",
+      sqft: "1980",
+      targetRent: "4650",
+      vacancyRatePct: "4",
+      mgmtFeePct: "7",
+      insurance: "180",
+      hoa: "65",
+      maintenance: "260",
+      mortgagePI: "0",
+      propertyTaxAnnual: "9800",
+      purchasePrice: "875000",
+      downPct: "25",
+      ratePct: "6.1",
+      termYears: "30",
+      pmiAnnualPct: "0.35",
+      closingCostPct: "2.0",
+      useLoan: "1",
+      capexAnnual: "3200",
+    },
+  },
+];
+
 /* ---------- Calculations (reusable) ---------- */
 function runCalc(values) {
   const v = { ...values };
@@ -1304,7 +1359,7 @@ function InsightsPage() {
   );
 }
 
-function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro }) {
+function ReportsPage({ reports, onLoadReport, onDeleteReport, onSeedSamples, isPro }) {
   return (
     <div>
       <section className="homeHero">
@@ -1343,6 +1398,11 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro }) {
           <div className="row" style={{ paddingTop: 0 }}>
             <span className="label">No reports yet</span>
             <span className="muted">Save a property to generate your first report.</span>
+          </div>
+          <div className="reportActions" style={{ marginTop: 12 }}>
+            <button className="btn" type="button" onClick={onSeedSamples}>
+              Load sample reports
+            </button>
           </div>
         </section>
       ) : (
@@ -1396,7 +1456,7 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro }) {
   );
 }
 
-function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
+function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewSamples }) {
   return (
     <div>
       <section className="premiumHero">
@@ -1415,7 +1475,9 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
           >
             {isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")}
           </button>
-          <button className="ghostBtn" type="button" onClick={() => setPage("reports")}>View sample reports</button>
+          <button className="ghostBtn" type="button" onClick={onViewSamples}>
+            View sample reports
+          </button>
         </div>
         <div className="premiumStats">
           <div className="premiumBadge">
@@ -1462,6 +1524,135 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
           </ul>
         </article>
       </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">How landlords use RentMax Pro every week</h3>
+        <p className="bigTypeSub">
+          Pro is built for owners who underwrite multiple properties, want clearer rent targets,
+          and need repeatable deliverables to share with partners and lenders.
+        </p>
+        <div className="featureColumns">
+          <div>
+            <h4>Weekday underwriting sprint</h4>
+            <p className="homeCardText">
+              Pull 3-5 addresses, run AI Autofill, compare cash flow, and save the top candidates
+              as reports you can review later.
+            </p>
+          </div>
+          <div>
+            <h4>Partner review pack</h4>
+            <p className="homeCardText">
+              Export the report PDF, include the AI summary, and add the rent bands to your partner
+              memo before you make an offer.
+            </p>
+          </div>
+          <div>
+            <h4>Portfolio refresh</h4>
+            <p className="homeCardText">
+              Re-run reports quarterly to see how DSCR, cap rate, and cash flow move with rent changes.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid" style={{ marginTop: 24 }}>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Example: duplex acquisition</h3>
+          <p className="homeCardText">
+            Set rent to the mid band, adjust vacancy to 5%, and watch NOI + DSCR update in seconds.
+          </p>
+          <div className="limitNote">Result: cash flow positive with DSCR &gt; 1.2.</div>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Example: cash buy</h3>
+          <p className="homeCardText">
+            Toggle off loan use, input taxes + insurance, and model your pure cash-on-cash return.
+          </p>
+          <div className="limitNote">Result: cleaner cap rate view with no debt noise.</div>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Example: value-add</h3>
+          <p className="homeCardText">
+            Add CapEx, shift rent bands upward, then compare monthly cash flow before/after renovations.
+          </p>
+          <div className="limitNote">Result: clear decision on rehab payback.</div>
+        </article>
+      </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">Deep feature walkthroughs</h3>
+        <p className="bigTypeSub">Step-by-step guidance for the core RentMax workflows.</p>
+        <div className="featureColumns">
+          <div>
+            <h4>1. Autofill and rent bands</h4>
+            <p className="homeCardText">
+              Start with an address, run Autofill, then use the slider to position rent
+              between low / mid / high. Save the band that matches your comps.
+            </p>
+          </div>
+          <div>
+            <h4>2. Financing scenario</h4>
+            <p className="homeCardText">
+              Enter down %, rate %, and term. Toggle PMI, add closing costs, and compare
+              cash flow for each loan structure.
+            </p>
+          </div>
+          <div>
+            <h4>3. Save + compare reports</h4>
+            <p className="homeCardText">
+              Save each scenario as a report. Use Compare to line up cash flow, NOI, and cap rate
+              without spreadsheets.
+            </p>
+          </div>
+          <div>
+            <h4>4. Share the story</h4>
+            <p className="homeCardText">
+              Export a clean PDF or CSV for lenders, partners, or internal review.
+              Keep the AI summary to explain the deal in plain English.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid" style={{ marginTop: 24 }}>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">RentMax Pro for landlords</h3>
+          <ul className="featureList">
+            <li><strong>Faster offers</strong> with clean rent bands.</li>
+            <li><strong>Confidence</strong> with DSCR and cap rate visibility.</li>
+            <li><strong>Repeatable underwriting</strong> across your portfolio.</li>
+          </ul>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">WealthMax edge</h3>
+          <ul className="featureList">
+            <li><strong>Macro signals</strong> to time acquisitions.</li>
+            <li><strong>E-reports</strong> to share market context.</li>
+            <li><strong>Quick snapshots</strong> of crypto, stocks, metals.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">Ready to run your next deal?</h3>
+        <p className="bigTypeSub">
+          Pro is built for speed, clarity, and investor-grade reporting. Launch RentMax, save your
+          first report, and share it in minutes.
+        </p>
+        <div className="premiumCTA" style={{ marginTop: 16 }}>
+          <button
+            className="btn btnPrimary"
+            type="button"
+            onClick={isSignedIn ? onStartPro : onRequireAuth}
+            disabled={isPro}
+          >
+            {isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")}
+          </button>
+          <button className="ghostBtn" type="button" onClick={onViewSamples}>
+            View sample reports
+          </button>
+        </div>
+      </section>
     </div>
   );
 }
@@ -1491,6 +1682,9 @@ function AccountPage({
   profileStatus,
   profileError,
   onSignOut,
+  onDeleteAccount,
+  deleteStatus,
+  deleteError,
 }) {
   const [accountTab, setAccountTab] = useState("subscription");
   const [manageOpen, setManageOpen] = useState(false);
@@ -1723,6 +1917,25 @@ function AccountPage({
             </button>
             {passwordError && <div className="limitNote">{passwordError}</div>}
             {passwordStatus === "success" && <div className="limitNote">Password updated.</div>}
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Delete account</h3>
+            <p className="homeCardText">
+              Permanently delete your account and remove access to RentMax.
+            </p>
+            <div className="reportActions" style={{ marginTop: 10 }}>
+              <button
+                className="btn btnDanger"
+                type="button"
+                onClick={onDeleteAccount}
+                disabled={deleteStatus === "loading"}
+              >
+                {deleteStatus === "loading" ? "Deleting..." : "Delete account"}
+              </button>
+            </div>
+            {deleteError && <div className="limitNote">{deleteError}</div>}
+            {deleteStatus === "success" && <div className="limitNote">Account deleted.</div>}
           </article>
         </section>
       )}
@@ -2003,12 +2216,28 @@ export default function App() {
     if (arr.length && !selectedId) setSelectedId(arr[0].id);
   }, []);
 
+  const seedSampleReports = () => {
+    setScenarios((prev) => {
+      if (prev.some((s) => String(s.id).startsWith("sample_"))) return prev;
+      const now = new Date().toISOString();
+      const samples = SAMPLE_SCENARIOS.map((s) => ({
+        ...s,
+        values: { ...DEFAULTS, ...s.values },
+        createdAt: now,
+        updatedAt: now,
+      }));
+      const next = [...prev, ...samples];
+      saveLS(next);
+      setSelectedId((id) => id || next[0]?.id || "");
+      return next;
+    });
+  };
+
   const [authMode, setAuthMode] = useState("signup");
   const [authFirstName, setAuthFirstName] = useState("");
   const [authLastName, setAuthLastName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
-  const [authConfirmPassword, setAuthConfirmPassword] = useState("");
   const [authStatus, setAuthStatus] = useState("idle");
   const [authResendStatus, setAuthResendStatus] = useState("idle");
   const [authError, setAuthError] = useState("");
@@ -2035,6 +2264,8 @@ export default function App() {
   const [profileLastName, setProfileLastName] = useState("");
   const [profileStatus, setProfileStatus] = useState("idle");
   const [profileError, setProfileError] = useState("");
+  const [deleteStatus, setDeleteStatus] = useState("idle");
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -2315,10 +2546,6 @@ export default function App() {
       setAuthError("Password must be at least 8 characters.");
       return;
     }
-    if (authPassword !== authConfirmPassword) {
-      setAuthError("Passwords do not match.");
-      return;
-    }
     setAuthStatus("loading");
     setAuthError("");
     setAuthNotice("");
@@ -2482,6 +2709,46 @@ export default function App() {
       return;
     }
     setProfileStatus("success");
+  };
+
+  const deleteAccount = async () => {
+    if (!supabase || !user) {
+      setDeleteError("Sign in to delete your account.");
+      return;
+    }
+    if (typeof window !== "undefined") {
+      const ok = window.confirm("Delete your account permanently? This cannot be undone.");
+      if (!ok) return;
+    }
+    setDeleteStatus("loading");
+    setDeleteError("");
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error("No active session.");
+      const res = await fetch(`${API_BASE}/api/delete-account`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ userId: user.id }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload?.error || "Unable to delete account.");
+      }
+      await supabase.auth.signOut();
+      clearLocalPro();
+      setUser(null);
+      setDeleteStatus("success");
+      setShowAuthModal(false);
+      setPage("home");
+    } catch (err) {
+      setDeleteStatus("error");
+      setDeleteError(err?.message || "Unable to delete account.");
+    }
   };
 
   const syncToCloud = async () => {
@@ -2791,6 +3058,7 @@ export default function App() {
   };
 
   /* ----- Stripe Checkout (Go Pro) ----- */
+  const STRIPE_CHECKOUT_URL = "https://buy.stripe.com/5kQaEX2TndMU6vH2XQffy00";
   async function startCheckout() {
     if (!user) {
       setShowAuthModal(true);
@@ -2801,29 +3069,7 @@ export default function App() {
       alert("You're already Pro.");
       return;
     }
-    try {
-      const res = await fetch(`${API_BASE}/api/create-checkout-session`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: user?.email || "",
-          userId: user?.id || "",
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg = data?.error || "Unable to start checkout";
-        alert(msg);
-        return;
-      }
-      if (data?.url) {
-        window.location.href = data.url; // Redirect to Stripe Checkout
-      } else {
-        alert("Unable to start checkout");
-      }
-    } catch (err) {
-      alert(err?.message || "Checkout error");
-    }
+    window.location.href = STRIPE_CHECKOUT_URL;
   }
 
   /* ----- Keyboard power (save, quick switch, esc clear, nudges) ----- */
@@ -3182,6 +3428,18 @@ export default function App() {
               </button>
             </nav>
             <div className="topActions">
+              {!user && (
+                <button
+                  className="btn btnGhost"
+                  type="button"
+                  onClick={() => {
+                    closeNavMenus();
+                    setShowAuthModal(true);
+                  }}
+                >
+                  Sign in / Sign up
+                </button>
+              )}
               <button
                 className="avatarBtn"
                 type="button"
@@ -3208,12 +3466,15 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             onClick={() => setShowAuthModal(false)}
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setShowAuthModal(false);
+            }}
           >
             <div className="authModal" onClick={(e) => e.stopPropagation()}>
               <div className="authModalHeader">
                 <div>
                   <p className="authModalTitle">{authMode === "signup" ? "Create account" : "Sign in"}</p>
-                  <p className="authModalSubtitle">Use your email and password to continue. New accounts require email confirmation.</p>
+                  <p className="authModalSubtitle">Use your email and password to continue.</p>
                 </div>
                 <button
                   className="ghostBtn"
@@ -3238,11 +3499,6 @@ export default function App() {
                 <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
                 <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
               </div>
-              {authMode === "signup" && (
-                <div className="cloudRow" style={{ marginTop: 10 }}>
-                  <input className="inputSm cloudInput" type="password" placeholder="Confirm password" value={authConfirmPassword} onChange={(e)=>setAuthConfirmPassword(e.target.value)} />
-                </div>
-              )}
               <div className="cloudRow" style={{ marginTop: 10 }}>
                 {authMode === "signup" ? (
                   <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>
@@ -3368,6 +3624,7 @@ export default function App() {
             reports={reportList}
             onLoadReport={(id) => { loadScenario(id); setPage("rentmax"); }}
             onDeleteReport={deleteReportById}
+            onSeedSamples={seedSampleReports}
             isPro={isPro}
           />
         ) : view === "premium" ? (
@@ -3378,6 +3635,10 @@ export default function App() {
             onRequireAuth={() => {
               setShowAuthModal(true);
               setAuthError("Sign in to upgrade to Pro.");
+            }}
+            onViewSamples={() => {
+              seedSampleReports();
+              setPage("reports");
             }}
           />
         ) : view === "account" ? (
@@ -3406,6 +3667,9 @@ export default function App() {
             profileStatus={profileStatus}
             profileError={profileError}
             onSignOut={signOut}
+            onDeleteAccount={deleteAccount}
+            deleteStatus={deleteStatus}
+            deleteError={deleteError}
           />
         ) : view === "contact" ? (
           <ContactPage />
