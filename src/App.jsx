@@ -1899,6 +1899,12 @@ function AccountPage({
           </article>
 
           <article className="homeCard">
+            <h3 className="homeCardTitle">Sign out</h3>
+            <p className="homeCardText">Securely sign out of your account.</p>
+            <button className="ghostBtn" type="button" onClick={onSignOut}>Sign out</button>
+          </article>
+
+          <article className="homeCard">
             <h3 className="homeCardTitle">Password</h3>
             <div className="limitNote">Password changes require email verification.</div>
             <div className="contactField">
@@ -3441,18 +3447,6 @@ export default function App() {
                   }}
                 >
                   Sign in / Sign up
-                </button>
-              )}
-              {user && (
-                <button
-                  className="btn btnGhost"
-                  type="button"
-                  onClick={() => {
-                    closeNavMenus();
-                    signOut();
-                  }}
-                >
-                  Sign out
                 </button>
               )}
               <button
