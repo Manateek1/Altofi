@@ -1077,6 +1077,28 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
       </section>
 
       <section className="bigTypeSection">
+        <h3 className="bigType">WealthMax: scan markets in minutes.</h3>
+        <p className="bigTypeSub">
+          Check different asset classes and get AI-powered descriptions that explain the move,
+          the trend, and why it matters for your portfolio.
+        </p>
+        <div className="featureColumns">
+          <div>
+            <h4>Multi-asset watch</h4>
+            <p className="homeCardText">Jump between crypto, stocks, and metals with one click.</p>
+          </div>
+          <div>
+            <h4>AI market briefs</h4>
+            <p className="homeCardText">Get short, clear summaries you can share with partners.</p>
+          </div>
+          <div>
+            <h4>Decision context</h4>
+            <p className="homeCardText">Use WealthMax reports to time acquisitions and exits.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="bigTypeSection">
         <h3 className="bigType">Push premium when it matters.</h3>
         <p className="bigTypeSub">
           RentMax Pro unlocks unlimited AI reports, WealthMax e-reports, and portfolio insights for teams
@@ -1639,19 +1661,6 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewSampl
           Pro is built for speed, clarity, and investor-grade reporting. Launch RentMax, save your
           first report, and share it in minutes.
         </p>
-        <div className="premiumCTA" style={{ marginTop: 16 }}>
-          <button
-            className="btn btnPrimary"
-            type="button"
-            onClick={isSignedIn ? onStartPro : onRequireAuth}
-            disabled={isPro}
-          >
-            {isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")}
-          </button>
-          <button className="ghostBtn" type="button" onClick={onViewSamples}>
-            View sample reports
-          </button>
-        </div>
       </section>
     </div>
   );
