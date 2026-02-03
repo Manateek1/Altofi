@@ -2010,6 +2010,7 @@ export default function App() {
   const [authPassword, setAuthPassword] = useState("");
   const [authConfirmPassword, setAuthConfirmPassword] = useState("");
   const [authStatus, setAuthStatus] = useState("idle");
+  const [authResendStatus, setAuthResendStatus] = useState("idle");
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
   const [user, setUser] = useState(null);
@@ -2082,6 +2083,15 @@ export default function App() {
     setAuthError("");
     setAuthNotice("");
   }, [showAuthModal]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const pendingError = window.sessionStorage.getItem("rentmax_auth_error");
+    if (!pendingError) return;
+    window.sessionStorage.removeItem("rentmax_auth_error");
+    setAuthError(pendingError);
+    setShowAuthModal(true);
+  }, []);
 
   const isPro = useMemo(() => {
     if (typeof window !== "undefined") {
@@ -2226,16 +2236,24 @@ export default function App() {
         const accessToken = hashParams.get("access_token");
         const refreshToken = hashParams.get("refresh_token");
         if (tokenHash && type) {
-          await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+          const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+          if (error) throw error;
         } else if (code) {
-          await supabase.auth.exchangeCodeForSession(code);
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
         } else if (accessToken && refreshToken) {
-          await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          if (error) throw error;
         } else {
-          await supabase.auth.getSession();
+          const { error } = await supabase.auth.getSession();
+          if (error) throw error;
         }
       } catch (error) {
         console.error("Auth callback error:", error);
+        if (typeof window !== "undefined") {
+          const message = error?.message || "Email verification failed. Please resend the confirmation email.";
+          window.sessionStorage.setItem("rentmax_auth_error", message);
+        }
       } finally {
         window.location.replace("/");
       }
@@ -2323,6 +2341,27 @@ export default function App() {
     if (error) setAuthError(error.message);
     else if (data?.session) setShowAuthModal(false);
     else setAuthNotice("Check your email to confirm your account, then sign in.");
+  };
+
+  const resendConfirmation = async () => {
+    if (!supabase) {
+      setAuthError("Supabase is not configured.");
+      return;
+    }
+    if (!authEmail.trim()) {
+      setAuthError("Enter your email first.");
+      return;
+    }
+    setAuthResendStatus("loading");
+    setAuthError("");
+    setAuthNotice("");
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: authEmail,
+    });
+    setAuthResendStatus("idle");
+    if (error) setAuthError(error.message);
+    else setAuthNotice("Confirmation email resent. Check your inbox.");
   };
 
 
@@ -3212,6 +3251,16 @@ export default function App() {
                 ) : (
                   <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>
                     {authStatus === "loading" ? "Signing in..." : "Sign in"}
+                  </button>
+                )}
+                {authMode === "signup" && (
+                  <button
+                    className="btn"
+                    type="button"
+                    disabled={authResendStatus === "loading"}
+                    onClick={resendConfirmation}
+                  >
+                    {authResendStatus === "loading" ? "Resending..." : "Resend confirmation"}
                   </button>
                 )}
               </div>
