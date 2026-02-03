@@ -1953,14 +1953,14 @@ function AccountPage({
 }
 
 function ContactPage() {
-  const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  const [contactSubject, setContactSubject] = useState("");
   const [contactMessage, setContactMessage] = useState("");
   const [contactStatus, setContactStatus] = useState("idle");
   const [contactError, setContactError] = useState("");
 
   const handleContactSubmit = async () => {
-    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
+    if (!contactEmail.trim() || !contactSubject.trim() || !contactMessage.trim()) {
       setContactError("Please complete all fields.");
       setContactStatus("error");
       return;
@@ -1974,9 +1974,8 @@ function ContactPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: contactName.trim(),
           email: contactEmail.trim(),
-          message: contactMessage.trim(),
+          message: `Subject: ${contactSubject.trim()}\n\n${contactMessage.trim()}`,
         }),
       });
 
@@ -1986,8 +1985,8 @@ function ContactPage() {
       }
 
       setContactStatus("sent");
-      setContactName("");
       setContactEmail("");
+      setContactSubject("");
       setContactMessage("");
     } catch (err) {
       setContactStatus("error");
@@ -2022,18 +2021,9 @@ function ContactPage() {
       </section>
 
       <section className="contactGrid">
-        <article className="homeCard contactForm">
-          <h3 className="homeCardTitle">Send a message</h3>
-          <div className="contactField">
-            <label className="label">Name</label>
-            <input
-              className="inputSm"
-              type="text"
-              placeholder="Your name"
-              value={contactName}
-              onChange={(e) => setContactName(e.target.value)}
-            />
-          </div>
+        <article className="homeCard contactForm contactWide">
+          <h3 className="homeCardTitle">Support</h3>
+          <p className="homeCardText">Email support@rentmaxai.com or send a note below.</p>
           <div className="contactField">
             <label className="label">Email</label>
             <input
@@ -2042,6 +2032,16 @@ function ContactPage() {
               placeholder="you@company.com"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
+            />
+          </div>
+          <div className="contactField">
+            <label className="label">Subject</label>
+            <input
+              className="inputSm"
+              type="text"
+              placeholder="What's this about?"
+              value={contactSubject}
+              onChange={(e) => setContactSubject(e.target.value)}
             />
           </div>
           <div className="contactField">
@@ -2070,18 +2070,12 @@ function ContactPage() {
             <div className="limitNote">{contactError || "Message failed. Try again."}</div>
           )}
         </article>
-        <article className="homeCard contactWide">
+        <article className="homeCard">
           <h3 className="homeCardTitle">Partnerships</h3>
           <p className="homeCardText">
-            Interested in integrations, data partnerships, or co-marketing? Let's build something aligned with your
-            pipeline.
+            Want a partnership? Tell us what you have in mind.
           </p>
-          <div className="limitNote">Email partnerships@rentmaxai.com with a quick overview and timeline.</div>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Support</h3>
-          <p className="homeCardText">Pro users get priority support and faster responses.</p>
-          <div className="limitNote">Email support@rentmaxai.com for help.</div>
+          <div className="limitNote">Email partnerships@rentmaxai.com.</div>
         </article>
       </section>
     </div>
