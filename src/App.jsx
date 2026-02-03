@@ -3443,6 +3443,18 @@ export default function App() {
                   Sign in / Sign up
                 </button>
               )}
+              {user && (
+                <button
+                  className="btn btnGhost"
+                  type="button"
+                  onClick={() => {
+                    closeNavMenus();
+                    signOut();
+                  }}
+                >
+                  Sign out
+                </button>
+              )}
               <button
                 className="avatarBtn"
                 type="button"
