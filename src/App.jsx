@@ -253,6 +253,7 @@ function Styles() {
       }
       .theme-dark .rentmaxTab { background: rgba(18,26,40,0.9); }
       .rentmaxTabActive { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .rentmaxGrid { grid-template-columns: 1fr !important; }
       .panelHeader {
         display: flex;
         align-items: flex-end;
@@ -3187,25 +3188,7 @@ export default function App() {
               Performance Studio
             </button>
           </div>
-          {rentmaxTab === "output" && (
-            <div className="summaryCenterWrap">
-              <div className="summaryBox summaryBoxWide">
-                <div className="summaryHeader">
-                  <span className="pillTag">AI Summary</span>
-                  <div className="summaryTitle">Property Summary</div>
-                </div>
-                {aiSummary ? (
-                  <div className="summaryBody summaryDetailed">
-                    {summaryLines.map(renderSummaryLine)}
-                  </div>
-                ) : (
-                  <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
-                )}
-                {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
-              </div>
-            </div>
-          )}
-          <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
+          <div className="grid rentmaxGrid">
           {rentmaxTab === "input" && (
           <section className="card">
             <div className="panelHeader">
@@ -3551,7 +3534,27 @@ export default function App() {
 
           </section>
           )}
+
+        {rentmaxTab === "output" && (
+          <section className="card" style={{ marginTop: 24 }}>
+            <div className="summaryBox" style={{ marginTop: 0 }}>
+              <div className="summaryHeader">
+                <span className="pillTag">AI Summary</span>
+                <div className="summaryTitle">Property Summary</div>
+              </div>
+              {aiSummary ? (
+                <div className="summaryBody summaryDetailed">
+                  {summaryLines.map(renderSummaryLine)}
+                </div>
+              ) : (
+                <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
+              )}
+              {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
+            </div>
+          </section>
+        )}
         </div>
+
         {rentmaxTab === "output" && (
         <section className="card" style={{ marginTop: 24 }}>
           <div className="row" style={{ paddingTop: 0 }}>
@@ -3672,6 +3675,7 @@ export default function App() {
           )}
         </section>
         )}
+
         <div className="footerNote">Registered to RentMaxAI</div>
           </div>
           {autofillStatus === "loading" && (
