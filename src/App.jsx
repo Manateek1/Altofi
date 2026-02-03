@@ -307,6 +307,16 @@ function Styles() {
         color: var(--muted);
         margin: 12px 0 10px;
       }
+      .rentmaxCompact { padding: 14px; }
+      .rentmaxCompact .row { padding: 6px 0; }
+      .rentmaxCompact .sectionTitle { margin: 8px 0 8px; }
+      .denseGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 6px 16px;
+      }
+      .denseGrid .row { padding: 4px 0; }
+      .denseGrid .spanFull { grid-column: 1 / -1; }
       .metricGrid {
         display: grid;
         gap: 12px;
@@ -597,6 +607,46 @@ function Styles() {
       .bigTypeSub { color: var(--muted); margin: 0; max-width: 720px; }
       .featureColumns { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 18px; }
       .featureColumns h4 { margin: 0 0 6px; }
+      .scrollStack {
+        margin-top: 28px;
+        display: grid;
+        gap: 18px;
+      }
+      .featureRail {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+      .featureTile {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+        background: linear-gradient(135deg, rgba(44,108,97,0.14) 0%, rgba(255,255,255,0.7) 70%);
+      }
+      .useCaseGrid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
+      .faqGrid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+      .ctaBand {
+        margin-top: 24px;
+        padding: 22px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        background: linear-gradient(135deg, rgba(31,62,68,0.08), rgba(255,255,255,0.9));
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .ctaBand h4 { margin: 0; font-size: 18px; }
+      .ctaBand p { margin: 4px 0 0; color: var(--muted); }
       .contactGrid { display:grid; gap:18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 22px; }
       .contactForm { display:grid; gap:12px; }
       .contactWide { grid-column: span 2; }
@@ -1040,6 +1090,114 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
             Share CSV, PDF, or JSON without cleanup or reformatting.
           </p>
         </article>
+      </section>
+
+      <section className="scrollStack">
+        <div>
+          <h3 className="bigType">Go deeper on every deal.</h3>
+          <p className="bigTypeSub">
+            Build a premium underwriting narrative with faster comps, cleaner data, and
+            a consistent deliverable you can reuse.
+          </p>
+        </div>
+        <div className="featureRail">
+          <div className="featureTile">
+            <h4>AI rent positioning</h4>
+            <p className="homeCardText">Instant low / mid / high rent bands and a market confidence band.</p>
+          </div>
+          <div className="featureTile">
+            <h4>Scenario lanes</h4>
+            <p className="homeCardText">Save variants and compare cash flow outcomes without retyping.</p>
+          </div>
+          <div className="featureTile">
+            <h4>Export-ready story</h4>
+            <p className="homeCardText">Narrative + metrics in a format lenders can read in seconds.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">Built for every acquisition role.</h3>
+        <p className="bigTypeSub">
+          Run deals solo or share the output with partners, brokers, or investors.
+        </p>
+        <div className="useCaseGrid" style={{ marginTop: 18 }}>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Owner-operators</h3>
+            <p className="homeCardText">Quickly validate rent, NOI, and debt coverage before you tour.</p>
+          </article>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Agents & brokers</h3>
+            <p className="homeCardText">Package clean reports to move listings faster.</p>
+          </article>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Syndicators</h3>
+            <p className="homeCardText">Standardize underwriting across teams and deals.</p>
+          </article>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Lenders</h3>
+            <p className="homeCardText">Get consistent inputs and verified assumptions.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">Turn data into confidence.</h3>
+        <p className="bigTypeSub">
+          Watch deal quality with guardrails, sanity checks, and portfolio health cues.
+        </p>
+        <div className="featureColumns">
+          <div>
+            <h4>Assumption guardrails</h4>
+            <p className="homeCardText">Spot outlier inputs and keep underwriting realistic.</p>
+          </div>
+          <div>
+            <h4>Risk flags</h4>
+            <p className="homeCardText">Watch vacancy drift, negative cash flow, or coverage drops.</p>
+          </div>
+          <div>
+            <h4>Portfolio snapshots</h4>
+            <p className="homeCardText">Compare cash flow, cap rate, and CoC at a glance.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="bigTypeSection">
+        <h3 className="bigType">Frequently asked</h3>
+        <p className="bigTypeSub">Answers for teams onboarding or upgrading to Pro.</p>
+        <div className="faqGrid" style={{ marginTop: 18 }}>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">How many reports can I run?</h3>
+            <p className="homeCardText">Free accounts get 10 AI reports total. Pro is unlimited.</p>
+          </article>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Do I need to export?</h3>
+            <p className="homeCardText">Exports are optional, but helpful for lenders and partners.</p>
+          </article>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Can I share reports?</h3>
+            <p className="homeCardText">Yes. Reports are designed to be shared as-is.</p>
+          </article>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Is WealthMax included?</h3>
+            <p className="homeCardText">WealthMax e-reports are included with Pro.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="ctaBand">
+        <div>
+          <h4>Ready to underwrite the next deal?</h4>
+          <p>Launch RentMax or explore WealthMax in seconds.</p>
+        </div>
+        <div className="homeActions">
+          <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
+            Launch RentMax
+          </button>
+          <button className="btn btnGhost" type="button" onClick={onLaunchWealthmax}>
+            Explore WealthMax
+          </button>
+        </div>
       </section>
     </div>
   );
@@ -1714,6 +1872,7 @@ export default function App() {
   const [rentmaxTab, setRentmaxTab] = useState("input");
   const [wealthTab, setWealthTab] = useState("crypto");
   const [rentmaxMenuOpen, setRentmaxMenuOpen] = useState(false);
+  const [wealthmaxMenuOpen, setWealthmaxMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "dark";
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -1764,6 +1923,7 @@ export default function App() {
   };
   const closeNavMenus = () => {
     setRentmaxMenuOpen(false);
+    setWealthmaxMenuOpen(false);
   };
 
   useEffect(() => {
@@ -2060,8 +2220,17 @@ export default function App() {
       try {
         const url = new URL(window.location.href);
         const code = url.searchParams.get("code");
-        if (code) {
+        const tokenHash = url.searchParams.get("token_hash");
+        const type = url.searchParams.get("type");
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+        if (tokenHash && type) {
+          await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+        } else if (code) {
           await supabase.auth.exchangeCodeForSession(code);
+        } else if (accessToken && refreshToken) {
+          await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
         } else {
           await supabase.auth.getSession();
         }
@@ -2821,6 +2990,7 @@ export default function App() {
 
   const rentmaxViews = ["rentmax", "reports", "insights"];
   const isRentmaxView = rentmaxViews.includes(view);
+  const isWealthmaxView = view === "wealthmax";
 
   return (
     <>
@@ -2853,8 +3023,11 @@ export default function App() {
                   className={`navBtn ${isRentmaxView ? "active" : ""}`}
                   type="button"
                   onClick={() => {
-                    setPage("rentmax");
-                    setRentmaxMenuOpen((open) => !open);
+                    setRentmaxMenuOpen((open) => {
+                      const next = !open;
+                      if (next) setWealthmaxMenuOpen(false);
+                      return next;
+                    });
                   }}
                 >
                   RentMax
@@ -2894,16 +3067,58 @@ export default function App() {
                   </div>
                 )}
               </div>
-              <button
-                className={`navBtn ${view === "wealthmax" ? "active" : ""}`}
-                type="button"
-                onClick={() => {
-                  closeNavMenus();
-                  setPage("wealthmax");
-                }}
-              >
-                WealthMax
-              </button>
+              <div className="menuWrap">
+                <button
+                  className={`navBtn ${isWealthmaxView ? "active" : ""}`}
+                  type="button"
+                  onClick={() => {
+                    setWealthmaxMenuOpen((open) => {
+                      const next = !open;
+                      if (next) setRentmaxMenuOpen(false);
+                      return next;
+                    });
+                  }}
+                >
+                  WealthMax
+                </button>
+                {wealthmaxMenuOpen && (
+                  <div className="menuList navMenu">
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setWealthTab("crypto");
+                        setPage("wealthmax");
+                        setWealthmaxMenuOpen(false);
+                      }}
+                    >
+                      Crypto
+                    </button>
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setWealthTab("stocks");
+                        setPage("wealthmax");
+                        setWealthmaxMenuOpen(false);
+                      }}
+                    >
+                      Stocks
+                    </button>
+                    <button
+                      className="navMenuItem"
+                      type="button"
+                      onClick={() => {
+                        setWealthTab("metals");
+                        setPage("wealthmax");
+                        setWealthmaxMenuOpen(false);
+                      }}
+                    >
+                      Metals
+                    </button>
+                  </div>
+                )}
+              </div>
               {!isPro && (
                 <button
                   className={`navBtn ${view === "premium" ? "active" : ""}`}
@@ -3190,7 +3405,7 @@ export default function App() {
           </div>
           <div className="grid rentmaxGrid">
           {rentmaxTab === "input" && (
-          <section className="card">
+          <section className="card rentmaxCompact">
             <div className="panelHeader">
               <div>
                 <div className="panelEyebrow">Property Brief</div>
@@ -3275,6 +3490,46 @@ export default function App() {
               onFocusField={setActiveField}
             />
 
+            <div className="sectionTitle">Financing & Leverage</div>
+            <div className="row" style={{ paddingTop: 4 }}>
+              <span className="label">Purchase Price</span>
+              <input className="inputSm mono" style={{ width: 200 }} type="text" inputMode="numeric" dir="ltr"
+                value={form.purchasePrice} onFocus={unmaskOnFocus("purchasePrice")} onBlur={maskOnBlur("purchasePrice")}
+                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="Auto from comps" />
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Down %</span>
+              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.downPct} onChange={(e)=>setFieldExternal("downPct", e.target.value)} />
+              <span className="label">Rate %</span>
+              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.ratePct} onChange={(e)=>setFieldExternal("ratePct", e.target.value)} />
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Term (years)</span>
+              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.termYears} onChange={(e)=>setFieldExternal("termYears", e.target.value)} />
+              <span className="label">PMI % (annual)</span>
+              <input className="inputSm mono" style={{ width: 120, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.pmiAnnualPct} onChange={(e)=>setFieldExternal("pmiAnnualPct", e.target.value)} />
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Closing %</span>
+              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.closingCostPct} onChange={(e)=>setFieldExternal("closingCostPct", e.target.value)} />
+              <span className="label">Use Loan</span>
+              <select className="selectSm" style={{ width: 120 }} value={form.useLoan} onChange={(e)=>setFieldExternal("useLoan", e.target.value)}>
+                <option value="1">Yes</option>
+                <option value="0">No (use P&I field)</option>
+              </select>
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">CapEx (annual)</span>
+              <input className="inputSm mono" style={{ width: 180, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.capexAnnual} onFocus={unmaskOnFocus("capexAnnual")} onBlur={maskOnBlur("capexAnnual")}
+                onChange={(e)=>setFieldExternal("capexAnnual", e.target.value)} placeholder="0" />
+            </div>
+
             <div className="sectionTitle">Assumptions</div>
             <div className="chips">
               <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","3"); setFieldExternal("mgmtFeePct","0"); setFieldExternal("maintenance","200"); }} type="button">Optimistic</button>
@@ -3295,7 +3550,7 @@ export default function App() {
 
           {/* RIGHT: Actions + Finance + Results + Slider + Portfolio */}
           {rentmaxTab === "output" && (
-          <section className="card">
+          <section className="card rentmaxCompact">
             {/* Sticky actions */}
             <div className="barSticky">
               <div className="panelHeader panelHeaderTight">
@@ -3446,47 +3701,6 @@ export default function App() {
               </div>
             </div>
 
-            <div className="sectionTitle">Financing & Leverage</div>
-            <div className="row" style={{ paddingTop: 4 }}>
-              <span className="label">Purchase Price</span>
-              <input className="inputSm mono" style={{ width: 200 }} type="text" inputMode="numeric" dir="ltr"
-                value={form.purchasePrice} onFocus={unmaskOnFocus("purchasePrice")} onBlur={maskOnBlur("purchasePrice")}
-                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="Auto from comps" />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Down %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.downPct} onChange={(e)=>setFieldExternal("downPct", e.target.value)} />
-              <span className="label">Rate %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.ratePct} onChange={(e)=>setFieldExternal("ratePct", e.target.value)} />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Term (years)</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.termYears} onChange={(e)=>setFieldExternal("termYears", e.target.value)} />
-              <span className="label">PMI % (annual)</span>
-              <input className="inputSm mono" style={{ width: 120, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.pmiAnnualPct} onChange={(e)=>setFieldExternal("pmiAnnualPct", e.target.value)} />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Closing %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.closingCostPct} onChange={(e)=>setFieldExternal("closingCostPct", e.target.value)} />
-              <span className="label">Use Loan</span>
-              <select className="selectSm" style={{ width: 120 }} value={form.useLoan} onChange={(e)=>setFieldExternal("useLoan", e.target.value)}>
-                <option value="1">Yes</option>
-                <option value="0">No (use P&I field)</option>
-              </select>
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">CapEx (annual)</span>
-              <input className="inputSm mono" style={{ width: 180, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.capexAnnual} onFocus={unmaskOnFocus("capexAnnual")} onBlur={maskOnBlur("capexAnnual")}
-                onChange={(e)=>setFieldExternal("capexAnnual", e.target.value)} placeholder="0" />
-            </div>
-
-
             {/* Slider */}
             <div className="sectionTitle">Rent Positioning</div>
             <div className="slider">
@@ -3500,43 +3714,45 @@ export default function App() {
             <div className="hr" />
             {/* Results */}
             <div className="sectionTitle">Performance Breakdown</div>
-            <div className="row"><span className="label">Address</span><span>{form.address || "-"}</span></div>
-            <div className="row"><span className="label">Beds / Baths / SqFt</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
-            <div className="hr" />
-            <div className="row"><span className="label">Suggested Rent (Low)</span><span>{fmtUSD(calc.rentLow)}</span></div>
-            <div className="row"><span className="label">Suggested Rent (Mid / Target)</span><span>{fmtUSD(calc.rentMid)}</span></div>
-            <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
-            <div className="hr" />
-            <div className="row"><span className="label">Vacancy (monthly)</span><span>-{fmtUSD(calc.vacancy)}</span></div>
-            <div className="row"><span className="label">Mgmt Fee (monthly)</span><span>-{fmtUSD(calc.mgmtFee)}</span></div>
-            <div className="row"><span className="label">Effective Rent</span><span>{fmtUSD(calc.effectiveRentMid)}</span></div>
-            <div className="hr" />
-            <div className="row"><span className="label">Property Tax (monthly)</span><span>-{fmtUSD(calc.taxMonthly)}</span></div>
-            <div className="row"><span className="label">Other Fixed (ins/HOA/maint/PMI)</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
-            <div className="row"><span className="label">P&I (monthly)</span><span>-{fmtUSD(calc.monthlyPI)}</span></div>
-            {calc.monthlyPMI > 0 && <div className="row"><span className="label">PMI (monthly)</span><span>-{fmtUSD(calc.monthlyPMI)}</span></div>}
-            <div className="hr" />
-            <div className="row">
-              <span className="label">Monthly Cash Flow</span>
-              <span className={`mono ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</span>
+            <div className="denseGrid">
+              <div className="row spanFull"><span className="label">Address</span><span>{form.address || "-"}</span></div>
+              <div className="row spanFull"><span className="label">Beds / Baths / SqFt</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
+              <div className="hr spanFull" />
+              <div className="row"><span className="label">Suggested Rent (Low)</span><span>{fmtUSD(calc.rentLow)}</span></div>
+              <div className="row"><span className="label">Suggested Rent (Mid / Target)</span><span>{fmtUSD(calc.rentMid)}</span></div>
+              <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
+              <div className="hr spanFull" />
+              <div className="row"><span className="label">Vacancy (monthly)</span><span>-{fmtUSD(calc.vacancy)}</span></div>
+              <div className="row"><span className="label">Mgmt Fee (monthly)</span><span>-{fmtUSD(calc.mgmtFee)}</span></div>
+              <div className="row"><span className="label">Effective Rent</span><span>{fmtUSD(calc.effectiveRentMid)}</span></div>
+              <div className="hr spanFull" />
+              <div className="row"><span className="label">Property Tax (monthly)</span><span>-{fmtUSD(calc.taxMonthly)}</span></div>
+              <div className="row"><span className="label">Other Fixed (ins/HOA/maint/PMI)</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
+              <div className="row"><span className="label">P&I (monthly)</span><span>-{fmtUSD(calc.monthlyPI)}</span></div>
+              {calc.monthlyPMI > 0 && <div className="row"><span className="label">PMI (monthly)</span><span>-{fmtUSD(calc.monthlyPMI)}</span></div>}
+              <div className="hr spanFull" />
+              <div className="row">
+                <span className="label">Monthly Cash Flow</span>
+                <span className={`mono ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</span>
+              </div>
+              <div className="row">
+                <span className="label">Annual Profit</span>
+                <span className={`mono ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</span>
+              </div>
+              <div className="hr spanFull" />
+              <div className="row"><span className="label">NOI (annual)</span><span className="mono">{fmtUSD(calc.noi)}</span></div>
+              <div className="row"><span className="label">Cap Rate</span><span className="mono">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</span></div>
+              <div className="row"><span className="label">DSCR</span><span className="mono">{calc.dscr==null?"-":(Math.round(calc.dscr*100)/100).toFixed(2)}</span></div>
+              <div className="row"><span className="label">Cash-on-Cash</span><span className="mono">{calc.cashOnCash==null?"-":fmtPct(Math.round(calc.cashOnCash*100)/100)}</span></div>
+              <div className="row"><span className="label">Break-Even Rent</span><span className="mono">{calc.breakEvenRent==null?"-":fmtUSD(calc.breakEvenRent)}</span></div>
+              <div className="row"><span className="label">Break-Even Occupancy</span><span className="mono">{calc.breakEvenOcc==null?"-":fmtPct((calc.breakEvenOcc*100))}</span></div>
             </div>
-            <div className="row">
-              <span className="label">Annual Profit</span>
-              <span className={`mono ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</span>
-            </div>
-            <div className="hr" />
-            <div className="row"><span className="label">NOI (annual)</span><span className="mono">{fmtUSD(calc.noi)}</span></div>
-            <div className="row"><span className="label">Cap Rate</span><span className="mono">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</span></div>
-            <div className="row"><span className="label">DSCR</span><span className="mono">{calc.dscr==null?"-":(Math.round(calc.dscr*100)/100).toFixed(2)}</span></div>
-            <div className="row"><span className="label">Cash-on-Cash</span><span className="mono">{calc.cashOnCash==null?"-":fmtPct(Math.round(calc.cashOnCash*100)/100)}</span></div>
-            <div className="row"><span className="label">Break-Even Rent</span><span className="mono">{calc.breakEvenRent==null?"-":fmtUSD(calc.breakEvenRent)}</span></div>
-            <div className="row"><span className="label">Break-Even Occupancy</span><span className="mono">{calc.breakEvenOcc==null?"-":fmtPct((calc.breakEvenOcc*100))}</span></div>
 
           </section>
           )}
 
         {rentmaxTab === "output" && (
-          <section className="card" style={{ marginTop: 24 }}>
+          <section className="card rentmaxCompact" style={{ marginTop: 24 }}>
             <div className="summaryBox" style={{ marginTop: 0 }}>
               <div className="summaryHeader">
                 <span className="pillTag">AI Summary</span>
@@ -3556,7 +3772,7 @@ export default function App() {
         </div>
 
         {rentmaxTab === "output" && (
-        <section className="card" style={{ marginTop: 24 }}>
+        <section className="card rentmaxCompact" style={{ marginTop: 24 }}>
           <div className="row" style={{ paddingTop: 0 }}>
             <span className="label">Reports</span>
             <span>

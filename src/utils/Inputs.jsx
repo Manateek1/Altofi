@@ -28,8 +28,8 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
 
   const base = {
     width: "100%",
-    height: 44,
-    padding: "10px 12px",
+    height: 40,
+    padding: "8px 10px",
     border: "1px solid var(--border)",
     borderRadius: 12,
     background: "var(--input-bg)",
@@ -42,9 +42,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
     WebkitAppearance: "none",
     MozAppearance: "textfield",
   };
-  const label = { display: "block", marginBottom: 12 };
-  const labelSpan = { display: "block", fontSize: 13, color: "var(--muted)", marginBottom: 6 };
-  const two = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 };
+  const label = { display: "block", marginBottom: 10 };
+  const labelSpan = { display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 4 };
+  const two = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 };
 
   // unified onChange that records caret too
   const onChange = (key) => (e) => {
