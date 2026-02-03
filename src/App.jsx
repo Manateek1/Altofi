@@ -202,7 +202,7 @@ function Styles() {
       .summaryDetailed { display: grid; gap: 12px; }
       .summaryLine { margin: 0; }
       .summaryBullet { position: relative; padding-left: 16px; }
-      .summaryBullet::before { content: "•"; position: absolute; left: 0; color: var(--accent); }
+      .summaryBullet::before { content: "\\2022"; position: absolute; left: 0; color: var(--accent); }
       .summaryLabel { font-weight: 600; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
@@ -253,12 +253,100 @@ function Styles() {
       }
       .theme-dark .rentmaxTab { background: rgba(18,26,40,0.9); }
       .rentmaxTabActive { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .panelHeader {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .panelHeaderTight { margin-bottom: 8px; }
+      .panelEyebrow {
+        font-size: 11px;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .panelTitle {
+        margin: 4px 0 0;
+        font-family: "DM Serif Display", serif;
+        font-size: 24px;
+        font-weight: 400;
+      }
+      .panelSub {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        max-width: 420px;
+      }
+      .panelMeta {
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-align: right;
+      }
+      .panelSection {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 14px;
+        background:
+          linear-gradient(135deg, rgba(44,108,97,0.12) 0%, rgba(44,108,97,0.04) 45%, rgba(255,255,255,0) 70%),
+          linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.2));
+        margin-bottom: 16px;
+      }
+      .theme-dark .panelSection {
+        background:
+          linear-gradient(135deg, rgba(124,196,255,0.12) 0%, rgba(21,40,63,0.6) 55%, rgba(10,15,22,0.92) 100%);
+      }
+      .sectionTitle {
+        font-size: 11px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 12px 0 10px;
+      }
+      .metricGrid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        margin: 8px 0 18px;
+      }
+      .metricCard {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 12px 14px;
+        background: rgba(255,255,255,0.75);
+        box-shadow: 0 10px 20px -18px var(--shadow);
+      }
+      .theme-dark .metricCard {
+        background: rgba(16,24,36,0.9);
+        box-shadow: none;
+      }
+      .metricLabel {
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .metricValue {
+        font-size: 20px;
+        font-weight: 700;
+        margin-top: 6px;
+      }
+      .metricSub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
       .cloudBox { border:1px solid var(--border); border-radius:14px; padding:14px; background: var(--card); }
       .cloudTitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.12em; }
       .cloudRow { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
       .cloudInput { flex:1; min-width: 180px; }
       .cloudError { color: #b5473c; font-size: 12px; margin-top: 6px; }
       .theme-dark .cloudError { color: #ffd1d1; }
+      .authNotice { color: #187f5a; font-size: 12px; margin-top: 6px; }
+      .theme-dark .authNotice { color: #9ae6c4; }
       .topBar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 8px 0 22px; }
       .brand {
         display:flex;
@@ -854,7 +942,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
             <p className="homeCardText">Low / Mid / High in one view with AI Autofill.</p>
           </div>
           <div className="homeCard">
-            <h3 className="homeCardTitle">Investor-grade output</h3>
+            <h3 className="homeCardTitle">Investor-grade results</h3>
             <p className="homeCardText">Clean reports, clear metrics, lender-ready exports.</p>
           </div>
         </div>
@@ -864,12 +952,12 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
         <h3 className="bigType">Everything you need to underwrite like a pro.</h3>
         <p className="bigTypeSub">
           Underwriting engine with NOI, DSCR, cap rate, and CoC. Report builder with investor-grade
-          narrative output. Portfolio compare with charts and side-by-side metrics.
+          narrative summaries. Portfolio compare with charts and side-by-side metrics.
         </p>
         <div className="featureColumns">
           <div>
             <h4>Underwriting engine</h4>
-            <p className="homeCardText">NOI, DSCR, cap rate, CoC - with smart inputs and clean math.</p>
+            <p className="homeCardText">NOI, DSCR, cap rate, CoC - with smart assumptions and clean math.</p>
           </div>
           <div>
             <h4>Report builder</h4>
@@ -885,7 +973,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
       <section className="bigTypeSection">
         <h3 className="bigType">Push premium when it matters.</h3>
         <p className="bigTypeSub">
-          RentMax Pro unlocks premium reports, export automation, and portfolio insights for teams
+          RentMax Pro unlocks unlimited AI reports, WealthMax e-reports, and portfolio insights for teams
           underwriting daily. Upgrade when you're ready.
         </p>
         <div className="featureColumns">
@@ -1156,7 +1244,7 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
         <div className="premiumGlow">RentMax Pro</div>
         <h2>Upgrade to the underwriting stack built for real operators.</h2>
         <p>
-          RentMax Pro unlocks premium reports, export automation, and deep portfolio intelligence
+          RentMax Pro unlocks unlimited AI reports, WealthMax e-reports, and deep portfolio intelligence
           designed for operators who move fast.
         </p>
         <div className="premiumCTA">
@@ -1176,8 +1264,8 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
             <div className="premiumStatValue">$0.99 / month</div>
           </div>
           <div className="premiumBadge">
-            <div className="premiumStatLabel">Exports</div>
-            <div className="premiumStatValue">PDF + CSV + JSON</div>
+            <div className="premiumStatLabel">Reports</div>
+            <div className="premiumStatValue">Unlimited + AI</div>
           </div>
           <div className="premiumBadge">
             <div className="premiumStatLabel">Automation</div>
@@ -1196,7 +1284,8 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth }) {
           <ul className="featureList">
             <li><strong>Market pricing</strong> with AI Autofill + Rent Bands.</li>
             <li><strong>Underwriting engine</strong> with NOI, DSCR, cap rate, CoC.</li>
-            <li><strong>Report builder</strong> with investor-grade narrative output.</li>
+            <li><strong>Report builder</strong> with investor-grade narrative summaries.</li>
+            <li><strong>Unlimited AI reports</strong> + WealthMax e-reports.</li>
             <li><strong>Portfolio compare</strong> with charts and side-by-side metrics.</li>
             <li><strong>Exports</strong> in PDF, CSV, and JSON formats.</li>
             <li><strong>WealthMax access</strong> for macro market snapshots.</li>
@@ -1624,7 +1713,6 @@ export default function App() {
   const [rentmaxTab, setRentmaxTab] = useState("input");
   const [wealthTab, setWealthTab] = useState("crypto");
   const [rentmaxMenuOpen, setRentmaxMenuOpen] = useState(false);
-  const [wealthmaxMenuOpen, setWealthmaxMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "dark";
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -1675,7 +1763,6 @@ export default function App() {
   };
   const closeNavMenus = () => {
     setRentmaxMenuOpen(false);
-    setWealthmaxMenuOpen(false);
   };
 
   useEffect(() => {
@@ -1763,6 +1850,7 @@ export default function App() {
   const [authConfirmPassword, setAuthConfirmPassword] = useState("");
   const [authStatus, setAuthStatus] = useState("idle");
   const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
   const [user, setUser] = useState(null);
   const [cloudStatus, setCloudStatus] = useState("idle");
   const [cloudError, setCloudError] = useState("");
@@ -1800,6 +1888,8 @@ export default function App() {
   useEffect(() => {
     if (user) {
       setShowAuthModal(false);
+      setAuthError("");
+      setAuthNotice("");
     }
   }, [user]);
 
@@ -1829,6 +1919,7 @@ export default function App() {
     if (!showAuthModal) return;
     setAuthMode("signup");
     setAuthError("");
+    setAuthNotice("");
   }, [showAuthModal]);
 
   const isPro = useMemo(() => {
@@ -1861,22 +1952,23 @@ export default function App() {
     }
   };
 
-  const usageKey = () => {
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    return `rentmax_usage_${now.getFullYear()}-${month}`;
-  };
+  const usageKey = () => "rentmax_usage";
   const readUsage = () => {
-    if (typeof window === "undefined") return { exports: 0, autofill: 0 };
+    if (typeof window === "undefined") return { reports: 0 };
     try {
       const raw = window.localStorage.getItem(usageKey());
-      const parsed = raw ? JSON.parse(raw) : {};
+      let parsed = raw ? JSON.parse(raw) : null;
+      if (!parsed) {
+        const now = new Date();
+        const month = String(now.getMonth() + 1).padStart(2, "0");
+        const legacyRaw = window.localStorage.getItem(`rentmax_usage_${now.getFullYear()}-${month}`);
+        parsed = legacyRaw ? JSON.parse(legacyRaw) : {};
+      }
       return {
-        exports: Number(parsed.exports) || 0,
-        autofill: Number(parsed.autofill) || 0,
+        reports: Number(parsed.reports ?? parsed.exports) || 0,
       };
     } catch {
-      return { exports: 0, autofill: 0 };
+      return { reports: 0 };
     }
   };
   const writeUsage = (next) => {
@@ -1909,8 +2001,7 @@ export default function App() {
     return true;
   };
 
-  const FREE_EXPORT_LIMIT = 10;
-  const FREE_AUTOFILL_LIMIT = 5;
+  const FREE_REPORT_LIMIT = 10;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1964,9 +2055,22 @@ export default function App() {
     if (typeof window === "undefined") return;
     if (window.location.pathname !== "/auth/callback") return;
     if (!supabase) return;
-    supabase.auth.getSession().then(() => {
-      window.location.replace("/");
-    });
+    const finalizeAuth = async () => {
+      try {
+        const url = new URL(window.location.href);
+        const code = url.searchParams.get("code");
+        if (code) {
+          await supabase.auth.exchangeCodeForSession(code);
+        } else {
+          await supabase.auth.getSession();
+        }
+      } catch (error) {
+        console.error("Auth callback error:", error);
+      } finally {
+        window.location.replace("/");
+      }
+    };
+    finalizeAuth();
   }, []);
 
   useEffect(() => {
@@ -1996,6 +2100,7 @@ export default function App() {
     }
     setAuthStatus("loading");
     setAuthError("");
+    setAuthNotice("");
     const { error } = await supabase.auth.signInWithPassword({
       email: authEmail,
       password: authPassword,
@@ -2028,9 +2133,11 @@ export default function App() {
     }
     setAuthStatus("loading");
     setAuthError("");
+    setAuthNotice("");
     const first = authFirstName.trim();
     const last = authLastName.trim();
-    const { error } = await supabase.auth.signUp({
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const { data, error } = await supabase.auth.signUp({
       email: authEmail,
       password: authPassword,
       options: {
@@ -2039,11 +2146,13 @@ export default function App() {
           last_name: last,
           full_name: `${first} ${last}`.trim(),
         },
+        ...(origin ? { emailRedirectTo: `${origin}/auth/callback` } : {}),
       },
     });
     setAuthStatus("idle");
     if (error) setAuthError(error.message);
-    else setShowAuthModal(false);
+    else if (data?.session) setShowAuthModal(false);
+    else setAuthNotice("Check your email to confirm your account, then sign in.");
   };
 
 
@@ -2222,10 +2331,6 @@ export default function App() {
       setAutofillError("Enter an address first.");
       return;
     }
-    const ok = canUseUsage("autofill", FREE_AUTOFILL_LIMIT, () =>
-      setAutofillError("Autofill limit reached. Upgrade to Pro for more.")
-    );
-    if (!ok) return;
     setAutofillStatus("loading");
     setAutofillError("");
     setAiSummaryError("");
@@ -2268,7 +2373,6 @@ export default function App() {
         setAiSummaryError("AI summary unavailable. Check OPENAI_API_KEY.");
       }
       setAutofillStatus("success");
-      incrementUsage("autofill");
     } catch (err) {
       console.error("Autofill error:", err);
       setAutofillStatus("error");
@@ -2278,6 +2382,10 @@ export default function App() {
   };
 
   const saveScenario = () => {
+    const ok = consumeUsage("reports", FREE_REPORT_LIMIT, () =>
+      alert("Free plan includes 10 AI reports total. Upgrade to Pro for unlimited reports.")
+    );
+    if (!ok) return;
     const nextIndex = scenarios.length + 1;
     const fallbackName = `Property ${nextIndex}`;
     const name = (scenarioName || fallbackName).trim() || fallbackName;
@@ -2439,10 +2547,6 @@ export default function App() {
   /* ----- CSV/Print ----- */
   const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const downloadCSV = () => {
-    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
-      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
-    );
-    if (!ok) return;
     const h = [
       "Address","Beds","Baths","SqFt","TargetRent","VacancyRatePct","MgmtFeePct",
       "Insurance","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
@@ -2474,10 +2578,6 @@ export default function App() {
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
   };
   const printPDF = () => {
-    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
-      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
-    );
-    if (!ok) return;
     window.print();
   };
 
@@ -2699,8 +2799,7 @@ export default function App() {
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
   const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
   const chartBarB = isDark ? "#9ad8ff" : "#1f3e44";
-  const exportsLeft = Math.max(0, FREE_EXPORT_LIMIT - usage.exports);
-  const autofillLeft = Math.max(0, FREE_AUTOFILL_LIMIT - usage.autofill);
+  const reportsLeft = Math.max(0, FREE_REPORT_LIMIT - usage.reports);
 
   if (typeof window !== "undefined" && window.location.pathname === "/auth/callback") {
     return (
@@ -2755,7 +2854,6 @@ export default function App() {
                   onClick={() => {
                     setPage("rentmax");
                     setRentmaxMenuOpen((open) => !open);
-                    setWealthmaxMenuOpen(false);
                   }}
                 >
                   RentMax
@@ -2795,56 +2893,16 @@ export default function App() {
                   </div>
                 )}
               </div>
-              <div className="menuWrap">
-                <button
+              <button
                 className={`navBtn ${view === "wealthmax" ? "active" : ""}`}
                 type="button"
                 onClick={() => {
+                  closeNavMenus();
                   setPage("wealthmax");
-                  setWealthmaxMenuOpen((open) => !open);
-                  setRentmaxMenuOpen(false);
                 }}
               >
                 WealthMax
               </button>
-                {wealthmaxMenuOpen && (
-                  <div className="menuList navMenu">
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setWealthTab("crypto");
-                        setPage("wealthmax");
-                        setWealthmaxMenuOpen(false);
-                      }}
-                    >
-                      Crypto
-                    </button>
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setWealthTab("stocks");
-                        setPage("wealthmax");
-                        setWealthmaxMenuOpen(false);
-                      }}
-                    >
-                      Stocks
-                    </button>
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setWealthTab("metals");
-                        setPage("wealthmax");
-                        setWealthmaxMenuOpen(false);
-                      }}
-                    >
-                      Metals
-                    </button>
-                  </div>
-                )}
-              </div>
               {!isPro && (
                 <button
                   className={`navBtn ${view === "premium" ? "active" : ""}`}
@@ -2900,7 +2958,7 @@ export default function App() {
               <div className="authModalHeader">
                 <div>
                   <p className="authModalTitle">{authMode === "signup" ? "Create account" : "Sign in"}</p>
-                  <p className="authModalSubtitle">Use your email and password to continue.</p>
+                  <p className="authModalSubtitle">Use your email and password to continue. New accounts require email confirmation.</p>
                 </div>
                 <button
                   className="ghostBtn"
@@ -2952,6 +3010,7 @@ export default function App() {
                       onClick={() => {
                         setAuthMode("signin");
                         setAuthError("");
+                        setAuthNotice("");
                       }}
                     >
                       Sign in
@@ -2967,6 +3026,7 @@ export default function App() {
                       onClick={() => {
                         setAuthMode("signup");
                         setAuthError("");
+                        setAuthNotice("");
                       }}
                     >
                       Sign up
@@ -2974,6 +3034,7 @@ export default function App() {
                   </>
                 )}
               </div>
+              {authNotice && <div className="authNotice">{authNotice}</div>}
               {authError && <div className="cloudError">{authError}</div>}
             </div>
           </div>
@@ -2984,7 +3045,7 @@ export default function App() {
             <div>
               <div className="lockTag">RentMax Pro</div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>
-                Feel free to reach out whenever.
+                Unlock unlimited AI reports, WealthMax e-reports, and pro tooling.
               </div>
             </div>
             <div className="premiumBannerActions">
@@ -3034,6 +3095,8 @@ export default function App() {
             activeTab={wealthTab}
             onTabChange={setWealthTab}
             onUpgrade={() => setPage("premium")}
+            reportsLeft={reportsLeft}
+            onUseReport={(onBlocked) => consumeUsage("reports", FREE_REPORT_LIMIT, onBlocked)}
           />
         ) : view === "reports" ? (
           <ReportsPage
@@ -3114,14 +3177,14 @@ export default function App() {
               type="button"
               onClick={() => setRentmaxTab("input")}
             >
-              Input
+              Property Brief
             </button>
             <button
               className={`rentmaxTab ${rentmaxTab === "output" ? "rentmaxTabActive" : ""}`}
               type="button"
               onClick={() => setRentmaxTab("output")}
             >
-              Output
+              Performance Studio
             </button>
           </div>
           {rentmaxTab === "output" && (
@@ -3145,80 +3208,91 @@ export default function App() {
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {rentmaxTab === "input" && (
           <section className="card">
-  <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
-    <div>
-      <div className="label">Property Address</div>
-      <div style={{ fontSize: 18, fontWeight: 600 }}>AI Autofill</div>
-    </div>
-    <span className="label">Click a suggestion to fill</span>
-  </div>
-  <div className="autoRow">
-    <div className="autoWrap">
-      <input
-        className="inputSm"
-        style={{ width: "100%", height: 42 }}
-        type="text"
-        placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
-        value={form.address}
-        onChange={(e) => {
-          clearStickyFocus();
-          setFieldExternal("address", e.target.value);
-          setShowSuggestions(true);
-        }}
-        onFocus={() => {
-          clearStickyFocus();
-          setShowSuggestions(true);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            runAutofill();
-          }
-        }}
-            onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
-          />
-      {showSuggestions && addressSuggestions.length > 0 && (
-        <div className="autoList">
-          {addressSuggestions.map((item) => (
-            <button
-              key={item.id || item.label}
-              type="button"
-              className="autoItem"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                setFieldExternal("address", item.label);
-                setShowSuggestions(false);
-                runAutofill(item.label);
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-    <button
-      className="btn btnPrimary"
-      type="button"
-      onClick={() => runAutofill()}
-      disabled={autofillStatus === "loading"}
-    >
-      {autofillStatus === "loading" ? "Loading..." : "Enter"}
-    </button>
-  </div>
-  <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
-  {!isPro && (
-    <div className="limitNote">Free plan: {autofillLeft} autofills left this month.</div>
-  )}
-  {autofillError && <div className="errorInline">{autofillError}</div>}
-  <Inputs
-    values={form}
-    setField={setField}
-    activeField={activeField}
-    selection={selection}
-    onFocusField={setActiveField}
-  />
+            <div className="panelHeader">
+              <div>
+                <div className="panelEyebrow">Property Brief</div>
+                <h3 className="panelTitle">Underwriting Setup</h3>
+                <div className="panelSub">Dial in the property profile, assumptions, and AI guidance.</div>
+              </div>
+              <div className="panelMeta">AI Autofill + Comps</div>
+            </div>
 
+            <div className="panelSection">
+              <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
+                <div>
+                  <div className="label">Property Address</div>
+                  <div style={{ fontSize: 18, fontWeight: 600 }}>Autofill & Comps</div>
+                </div>
+                <span className="label">Click a suggestion to fill</span>
+              </div>
+              <div className="autoRow">
+                <div className="autoWrap">
+                  <input
+                    className="inputSm"
+                    style={{ width: "100%", height: 42 }}
+                    type="text"
+                    placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
+                    value={form.address}
+                    onChange={(e) => {
+                      clearStickyFocus();
+                      setFieldExternal("address", e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onFocus={() => {
+                      clearStickyFocus();
+                      setShowSuggestions(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        runAutofill();
+                      }
+                    }}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
+                  />
+                  {showSuggestions && addressSuggestions.length > 0 && (
+                    <div className="autoList">
+                      {addressSuggestions.map((item) => (
+                        <button
+                          key={item.id || item.label}
+                          type="button"
+                          className="autoItem"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => {
+                            setFieldExternal("address", item.label);
+                            setShowSuggestions(false);
+                            runAutofill(item.label);
+                          }}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  className="btn btnPrimary"
+                  type="button"
+                  onClick={() => runAutofill()}
+                  disabled={autofillStatus === "loading"}
+                >
+                  {autofillStatus === "loading" ? "Loading..." : "Autofill"}
+                </button>
+              </div>
+              <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
+              {autofillError && <div className="errorInline">{autofillError}</div>}
+            </div>
+
+            <div className="sectionTitle">Property Specs</div>
+            <Inputs
+              values={form}
+              setField={setField}
+              activeField={activeField}
+              selection={selection}
+              onFocusField={setActiveField}
+            />
+
+            <div className="sectionTitle">Assumptions</div>
             <div className="chips">
               <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","3"); setFieldExternal("mgmtFeePct","0"); setFieldExternal("maintenance","200"); }} type="button">Optimistic</button>
               <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","5"); setFieldExternal("mgmtFeePct","5"); setFieldExternal("maintenance","300"); }} type="button">Base</button>
@@ -3241,6 +3315,13 @@ export default function App() {
           <section className="card">
             {/* Sticky actions */}
             <div className="barSticky">
+              <div className="panelHeader panelHeaderTight">
+                <div>
+                  <div className="panelEyebrow">Deal Studio</div>
+                  <h3 className="panelTitle">Performance Snapshot</h3>
+                </div>
+                <div className="panelMeta">Reports + exports</div>
+              </div>
               <div className="bar">
                 <input className="inputSm" type="text" value={scenarioName} onChange={(e)=>setScenarioName(e.target.value)} placeholder="Report name"/>
                 <button className="btn" type="button" onClick={saveScenario} title="Save (Ctrl/Cmd+S)">Save Report</button>
@@ -3277,9 +3358,6 @@ export default function App() {
                       <button className="btn" type="button" onClick={exportJSON} disabled={!isPro}>
                         Export Reports JSON {isPro ? "" : "(Pro)"}
                       </button>
-                      {!isPro && (
-                        <div className="limitNote">Free exports left this month: {exportsLeft}</div>
-                      )}
                     </div>
                   )}
                 </div>
@@ -3328,6 +3406,10 @@ export default function App() {
                 </div>
               </div>
 
+              {!isPro && (
+                <div className="limitNote">Free plan: {reportsLeft} AI reports left.</div>
+              )}
+
               {/* Bulk CSV mapping/preview */}
               {csvMap && (
                 <div style={{ marginTop: 10, borderTop: "1px solid #1f2a44", paddingTop: 10 }}>
@@ -3358,6 +3440,30 @@ export default function App() {
             {/* Quick add removed */}
 
             {/* Finance add-ons */}
+            <div className="metricGrid">
+              <div className="metricCard">
+                <div className="metricLabel">Monthly Cash Flow</div>
+                <div className={`metricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</div>
+                <div className="metricSub">After fixed costs</div>
+              </div>
+              <div className="metricCard">
+                <div className="metricLabel">Annual Profit</div>
+                <div className={`metricValue ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</div>
+                <div className="metricSub">Cash flow x 12</div>
+              </div>
+              <div className="metricCard">
+                <div className="metricLabel">Cap Rate</div>
+                <div className="metricValue">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</div>
+                <div className="metricSub">NOI / price</div>
+              </div>
+              <div className="metricCard">
+                <div className="metricLabel">DSCR</div>
+                <div className="metricValue">{calc.dscr==null?"-":(Math.round(calc.dscr*100)/100).toFixed(2)}</div>
+                <div className="metricSub">NOI / debt</div>
+              </div>
+            </div>
+
+            <div className="sectionTitle">Financing & Leverage</div>
             <div className="row" style={{ paddingTop: 4 }}>
               <span className="label">Purchase Price</span>
               <input className="inputSm mono" style={{ width: 200 }} type="text" inputMode="numeric" dir="ltr"
@@ -3399,6 +3505,7 @@ export default function App() {
 
 
             {/* Slider */}
+            <div className="sectionTitle">Rent Positioning</div>
             <div className="slider">
               <div className="sliderHeader">
                 <div className="label">Rent Slider ({fmtUSD(minRent)}-{fmtUSD(maxRent)})</div>
@@ -3409,6 +3516,7 @@ export default function App() {
 
             <div className="hr" />
             {/* Results */}
+            <div className="sectionTitle">Performance Breakdown</div>
             <div className="row"><span className="label">Address</span><span>{form.address || "-"}</span></div>
             <div className="row"><span className="label">Beds / Baths / SqFt</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
             <div className="hr" />
