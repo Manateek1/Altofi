@@ -1,20 +1,31 @@
 import { Resend } from "resend";
+import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export default async function handler(req, res) {
+  const ctx = beginRequest(req, res, "contact");
+
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
 
   try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    if (!process.env.RESEND_API_KEY) {
+      return sendError(res, ctx, 500, "CONFIG_RESEND_KEY_MISSING", "Missing RESEND_API_KEY env.");
+    }
+
+    const body = parseRequestBody(req);
+    if (body == null) {
+      return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
+    }
+
     const name = body?.name?.trim();
     const email = body?.email?.trim();
     const message = body?.message?.trim();
 
     if (!name || !email || !message) {
-      return res.status(400).json({ error: "Missing required fields." });
+      return sendError(res, ctx, 400, "MISSING_REQUIRED_FIELDS", "Missing required fields.");
     }
 
     const fromAddress = process.env.CONTACT_FROM || "support@rentmaxai.com";
@@ -29,19 +40,25 @@ export default async function handler(req, res) {
     });
 
     if (error) {
-      console.error("Resend error:", error);
-      return res.status(500).json({
-        error: "Email failed to send.",
-        detail: error?.message || String(error),
-      });
+      return sendError(
+        res,
+        ctx,
+        500,
+        "CONTACT_EMAIL_SEND_FAILED",
+        "Email failed to send.",
+        error?.message || String(error)
+      );
     }
 
-    return res.status(200).json({ ok: true });
+    return sendSuccess(res, ctx, {});
   } catch (err) {
-    console.error("Contact API error:", err);
-    return res.status(500).json({
-      error: "Email failed to send.",
-      detail: err?.message || String(err),
-    });
+    return sendError(
+      res,
+      ctx,
+      500,
+      "CONTACT_HANDLER_FAILED",
+      "Email failed to send.",
+      err?.message || String(err)
+    );
   }
 }

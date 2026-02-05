@@ -5,6 +5,7 @@
 
 import axios from "axios";
 import OpenAI from "openai";
+import { beginRequest, sendError, sendSuccess } from "./_lib/request.js";
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
@@ -132,24 +133,31 @@ function normalizeEstimate(property) {
 }
 
 export default async function handler(req, res) {
+  const ctx = beginRequest(req, res, "estimates");
   const { address } = req.query;
 
   if (!address) {
-    return res.status(400).json({ error: "Missing address" });
+    return sendError(res, ctx, 400, "MISSING_ADDRESS", "Missing address.");
   }
 
   const cached = getCached(address);
   if (cached) {
-    return res.status(200).json({ ...cached, cached: true });
+    return sendSuccess(res, ctx, { ...cached, cached: true });
   }
 
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   if (tooSoon(ip)) {
-    return res.status(429).json({ error: "Too many requests. Slow down and try again." });
+    return sendError(
+      res,
+      ctx,
+      429,
+      "RATE_LIMIT_COOLDOWN",
+      "Too many requests. Slow down and try again."
+    );
   }
 
   if (!process.env.RAPIDAPI_KEY) {
-    return res.status(500).json({ error: "Missing RAPIDAPI_KEY" });
+    return sendError(res, ctx, 500, "CONFIG_RAPIDAPI_KEY_MISSING", "Missing RAPIDAPI_KEY.");
   }
 
   const headers = {
@@ -181,9 +189,13 @@ export default async function handler(req, res) {
     }
 
     if (!property) {
-      return res.status(404).json({
-        error: "No property data returned from the housing API",
-      });
+      return sendError(
+        res,
+        ctx,
+        404,
+        "PROPERTY_NOT_FOUND",
+        "No property data returned from the housing API."
+      );
     }
 
     const normalized = normalizeEstimate(property);
@@ -221,7 +233,6 @@ Return:
     }
 
     const payload = {
-      ok: true,
       source: "us-housing-market-data",
       property,
       compsCount: props.length,
@@ -229,23 +240,30 @@ Return:
       aiAnalysis,
     };
     setCached(address, payload);
-    return res.status(200).json(payload);
+    return sendSuccess(res, ctx, payload);
   } catch (error) {
     const status = error.response?.status;
     const detail = error.response?.data || error.message;
-    console.error("Housing API Error:", detail);
+    ctx.log("error", "Housing API error", { detail, upstreamStatus: status });
 
     if (status === 429) {
-      return res.status(429).json({
-        error: "RapidAPI rate limit hit. Try again in a minute.",
-        detail,
-      });
+      return sendError(
+        res,
+        ctx,
+        429,
+        "UPSTREAM_RATE_LIMIT",
+        "RapidAPI rate limit hit. Try again in a minute.",
+        detail
+      );
     }
 
-    return res.status(500).json({
-      error: "Failed to fetch housing data",
-      rapidKeyExists: !!process.env.RAPIDAPI_KEY,
-      detail,
-    });
+    return sendError(
+      res,
+      ctx,
+      500,
+      "ESTIMATE_FETCH_FAILED",
+      "Failed to fetch housing data.",
+      detail
+    );
   }
 }

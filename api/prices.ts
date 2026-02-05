@@ -1,3 +1,5 @@
+import { beginRequest, sendError, sendSuccess } from "./_lib/request.js";
+
 type AssetType = "crypto" | "stock" | "metal";
 
 type Asset = {
@@ -394,9 +396,10 @@ async function fetchMetals(asOfIso: string, errors: string[]): Promise<Asset[]> 
 }
 
 export default async function handler(req: any, res: any) {
+  const ctx = beginRequest(req, res, "prices");
+
   if (req.method !== "GET") {
-    res.status(405).json({ error: "Method not allowed" });
-    return;
+    return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
 
   const asOf = new Date().toISOString();
@@ -431,5 +434,5 @@ export default async function handler(req: any, res: any) {
   };
   if (errors.length) response.errors = errors;
 
-  res.status(200).json(response);
+  return sendSuccess(res, ctx, response);
 }

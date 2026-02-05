@@ -1,17 +1,19 @@
+import { beginRequest, sendError, sendSuccess } from "./_lib/request.js";
+
 declare const process: {
   env: Record<string, string | undefined>;
 };
 
 export default async function handler(req: any, res: any) {
+  const ctx = beginRequest(req, res, "stocks");
+
   if (req.method !== "GET") {
-    res.status(405).json({ error: "Method not allowed" });
-    return;
+    return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
 
   const symbolsParam = String(req.query?.symbols ?? "").trim();
   if (!symbolsParam) {
-    res.status(400).json({ error: "symbols query param is required" });
-    return;
+    return sendError(res, ctx, 400, "MISSING_SYMBOLS", "symbols query param is required.");
   }
 
   const requestedSymbols = Array.from(
@@ -27,8 +29,7 @@ export default async function handler(req: any, res: any) {
   const apiSecret = process.env.ALPACA_SECRET;
 
   if (!apiKey || !apiSecret) {
-    res.status(500).json({ error: "Missing Alpaca API credentials" });
-    return;
+    return sendError(res, ctx, 500, "CONFIG_ALPACA_KEYS_MISSING", "Missing Alpaca API credentials.");
   }
 
   try {
@@ -47,17 +48,26 @@ export default async function handler(req: any, res: any) {
     const bodyText = await response.text();
 
     if (!contentType.includes("application/json")) {
-      res.status(502).json({
-        error: "Unexpected response from Alpaca",
-        details: bodyText.slice(0, 200),
-      });
-      return;
+      return sendError(
+        res,
+        ctx,
+        502,
+        "UPSTREAM_INVALID_RESPONSE",
+        "Unexpected response from Alpaca.",
+        bodyText.slice(0, 200)
+      );
     }
 
     const data = JSON.parse(bodyText);
     if (!response.ok) {
-      res.status(response.status).json(data);
-      return;
+      return sendError(
+        res,
+        ctx,
+        response.status,
+        "UPSTREAM_ALPACA_ERROR",
+        data?.message || "Alpaca request failed.",
+        data
+      );
     }
 
     const missingSymbols = requestedSymbols.filter(
@@ -105,8 +115,15 @@ export default async function handler(req: any, res: any) {
       };
     });
 
-    res.json({ data: results });
+    return sendSuccess(res, ctx, { data: results });
   } catch (error: any) {
-    res.status(500).json({ error: error?.message || "Unknown error" });
+    return sendError(
+      res,
+      ctx,
+      500,
+      "STOCKS_HANDLER_FAILED",
+      "Unable to fetch stock data.",
+      error?.message || "Unknown error"
+    );
   }
 }

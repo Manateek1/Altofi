@@ -12,6 +12,7 @@ import Inputs from "./utils/Inputs.jsx";
 import Wealthmax from "./wealthmax/Wealthmax.jsx";
 import { Analytics } from "@vercel/analytics/react";
 import { supabase } from "./utils/supabaseClient.js";
+import { requestJson, supportMessage } from "./utils/http.js";
 // If you're on localhost, call the deployed API instead.
 // Replace the domain if your Vercel URL is different.
 const API_BASE = typeof window !== "undefined" && window.location.origin.includes("localhost")
@@ -31,6 +32,7 @@ function Styles() {
         --muted: #5f666e;
         --card: #fbfbfa;
         --border: #ddd8cf;
+        --border-soft: rgba(221, 216, 207, 0.6);
         --input-bg: #ffffff;
         --accent: #2c6c61;
         --accent-2: #1f3e44;
@@ -43,6 +45,7 @@ function Styles() {
         --muted: #c7d2e2;
         --card: #121a26;
         --border: #2a3a52;
+        --border-soft: rgba(42, 58, 82, 0.65);
         --input-bg: #0f1826;
         --accent: #7cc4ff;
         --accent-2: #3a6ea7;
@@ -55,7 +58,7 @@ function Styles() {
       body {
         margin: 0;
         color: var(--ink);
-        font: 15px/1.5 "Space Grotesk", ui-sans-serif, system-ui;
+        font: 16px/1.6 "Space Grotesk", ui-sans-serif, system-ui;
         background:
           radial-gradient(1100px 520px at 6% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
           radial-gradient(900px 520px at 100% 0%, #efece6 0%, rgba(240,235,225,0) 65%),
@@ -70,6 +73,249 @@ function Styles() {
       .appShell {
         min-height: 100%;
       }
+      .appLayout {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 22px;
+      }
+      .appLayout.navCollapsed {
+        grid-template-columns: 76px minmax(0, 1fr);
+      }
+      .sideNav {
+        position: sticky;
+        top: 24px;
+        align-self: start;
+        background: var(--card);
+        border: 1px solid var(--border-soft);
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: 0 12px 26px -22px var(--shadow);
+        display: grid;
+        gap: 12px;
+      }
+      .sideNavHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .sideNavTitle { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; color: var(--muted); }
+      .sideNavToggle { border: 1px solid var(--border); background: transparent; border-radius: 10px; padding: 6px 8px; cursor: pointer; }
+      .sideNavList { display: grid; gap: 6px; }
+      .sideNavItem {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        border-radius: 10px;
+        padding: 8px 10px;
+        cursor: pointer;
+        color: var(--ink);
+        text-align: left;
+      }
+      .sideNavItem.active { background: rgba(44,108,97,0.12); border-color: rgba(44,108,97,0.3); }
+      .theme-dark .sideNavItem.active { background: rgba(124,196,255,0.2); border-color: rgba(124,196,255,0.35); }
+      .sideNavText { font-weight: 600; }
+      .sideNavItem .pillTag { font-size: 10px; padding: 2px 8px; }
+      .sideNavSection { display: grid; gap: 8px; }
+      .recentList { display: grid; gap: 6px; }
+      .recentItem {
+        border: 1px solid var(--border-soft);
+        border-radius: 10px;
+        padding: 8px 10px;
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .recentTitle { font-weight: 600; font-size: 13px; }
+      .recentMeta { font-size: 12px; color: var(--muted); }
+      .sideNav.collapsed .sideNavText,
+      .sideNav.collapsed .sideNavTitle,
+      .sideNav.collapsed .recentList,
+      .sideNav.collapsed .sideNavSection { display: none; }
+      .sideNav.collapsed .sideNavItem { justify-content: center; padding: 8px; }
+      .sideNav.collapsed .sideNavToggle { width: 100%; }
+      .breadcrumbs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        margin: 6px 0 12px;
+      }
+      .breadcrumbSep { opacity: 0.5; }
+      .statusPill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-weight: 600;
+        border: 1px solid transparent;
+      }
+      .statusActive { background: rgba(44,108,97,0.16); border-color: rgba(44,108,97,0.4); }
+      .statusTrial { background: rgba(124,196,255,0.18); border-color: rgba(124,196,255,0.55); }
+      .statusWarn { background: rgba(219,165,91,0.2); border-color: rgba(219,165,91,0.5); }
+      .statusInactive { background: rgba(95,102,110,0.18); border-color: rgba(95,102,110,0.4); }
+      .offlineBanner,
+      .shareBanner {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 10px 0 14px;
+        background: var(--card);
+      }
+      .offlineBanner { background: rgba(219,165,91,0.15); border-color: rgba(219,165,91,0.4); }
+      .shareBanner { background: rgba(76,125,177,0.14); border-color: rgba(76,125,177,0.45); }
+      .bannerTitle { font-weight: 600; }
+      .bannerMeta { font-size: 13px; color: var(--muted); }
+      .bannerActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
+      .globalSearch {
+        display: grid;
+        gap: 8px;
+        min-width: 260px;
+      }
+      .globalSearchRow { display: flex; align-items: center; gap: 8px; }
+      .globalSearchInput {
+        flex: 1;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 8px 12px;
+        background: var(--input-bg);
+        color: var(--ink);
+      }
+      .searchChips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .searchChip {
+        border: 1px solid var(--border);
+        background: rgba(255,255,255,0.7);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .searchChipRemove { margin-left: 6px; opacity: 0.6; }
+
+      .saveBar {
+        position: sticky;
+        bottom: 16px;
+        margin-top: 16px;
+        background: var(--card);
+        border: 1px solid var(--border-soft);
+        border-radius: 14px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        box-shadow: 0 16px 26px -24px var(--shadow);
+      }
+      .saveStatus { font-size: 13px; color: var(--muted); }
+
+      .btnSecondary { background: #ffffff; border-color: var(--border); color: var(--ink); }
+      .theme-dark .btnSecondary { background: #142033; border-color: var(--border); color: var(--ink); }
+
+      .iconBtn {
+        border: 1px solid var(--border);
+        background: transparent;
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .inlineLink {
+        background: transparent;
+        border: 0;
+        padding: 0;
+        color: inherit;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .skeleton {
+        position: relative;
+        overflow: hidden;
+        background: rgba(210, 205, 196, 0.35);
+        border-radius: 10px;
+      }
+      .theme-dark .skeleton { background: rgba(42,58,82,0.45); }
+      .skeleton::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+        animation: shimmer 1.3s infinite;
+      }
+      @keyframes shimmer {
+        100% { transform: translateX(100%); }
+      }
+
+      .tableControls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+      .tableWrap thead th {
+        position: sticky;
+        top: 0;
+        background: var(--card);
+        z-index: 1;
+      }
+      .tableCards { display: none; gap: 12px; }
+      .tableCard {
+        border: 1px solid var(--border-soft);
+        border-radius: 14px;
+        padding: 12px;
+        background: var(--card);
+      }
+      .tableCardRow { display:flex; justify-content: space-between; gap: 10px; }
+      .tableCardLabel { font-size: 12px; color: var(--muted); }
+
+      .columnMenu { min-width: 220px; }
+      .columnItem { display:flex; align-items:center; gap:8px; font-size: 13px; }
+
+      .tagWrap { display:flex; flex-wrap:wrap; gap:6px; }
+      .tagChip {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px 8px;
+        font-size: 11px;
+        background: rgba(44,108,97,0.12);
+      }
+      .theme-dark .tagChip { background: rgba(124,196,255,0.16); }
+
+      .inlineEdit {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--input-bg);
+        color: var(--ink);
+      }
+
+      .onboardingCard {
+        border: 1px solid var(--border-soft);
+        border-radius: 16px;
+        padding: 16px;
+        background: var(--card);
+        display: grid;
+        gap: 10px;
+        box-shadow: 0 14px 30px -26px var(--shadow);
+      }
+      .checkItem { display:flex; align-items:center; gap:8px; font-size: 14px; }
+      .checkDone { color: var(--accent); font-weight: 600; }
+
+      @media (max-width: 1100px) {
+        .appLayout { grid-template-columns: 1fr; }
+        .sideNav { position: relative; top: 0; }
+      }
+      @media (max-width: 900px) {
+        .tableWrap.tablePrimary { display: none; }
+        .tableCards { display: grid; }
+      }
 
       .wrap { width: 100%; max-width: 1680px; margin: 0 auto; padding: 32px 24px 80px; }
       .title { font-family: "DM Serif Display", "Space Grotesk", serif; font-size: 38px; font-weight: 400; margin: 0 0 6px; }
@@ -79,10 +325,10 @@ function Styles() {
 
       .card {
         background: var(--card);
-        border: 1px solid var(--border);
+        border: 1px solid var(--border-soft);
         border-radius: 18px;
         padding: 18px;
-        box-shadow: 0 14px 30px -22px var(--shadow);
+        box-shadow: 0 12px 24px -24px var(--shadow);
       }
       .row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; }
       .label { color: var(--muted); font-size: 13px; }
@@ -202,7 +448,7 @@ function Styles() {
       .summaryDetailed { display: grid; gap: 12px; }
       .summaryLine { margin: 0; }
       .summaryBullet { position: relative; padding-left: 16px; }
-      .summaryBullet::before { content: "\\2022"; position: absolute; left: 0; color: var(--accent); }
+      .summaryBullet::before { content: "•"; position: absolute; left: 0; color: var(--accent); }
       .summaryLabel { font-weight: 600; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
@@ -253,111 +499,12 @@ function Styles() {
       }
       .theme-dark .rentmaxTab { background: rgba(18,26,40,0.9); }
       .rentmaxTabActive { background: var(--accent); border-color: var(--accent); color: #fff; }
-      .rentmaxGrid { grid-template-columns: 1fr !important; }
-      .panelHeader {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 14px;
-      }
-      .panelHeaderTight { margin-bottom: 8px; }
-      .panelEyebrow {
-        font-size: 11px;
-        letter-spacing: 0.32em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-      .panelTitle {
-        margin: 4px 0 0;
-        font-family: "DM Serif Display", serif;
-        font-size: 24px;
-        font-weight: 400;
-      }
-      .panelSub {
-        margin: 6px 0 0;
-        color: var(--muted);
-        font-size: 13px;
-        max-width: 420px;
-      }
-      .panelMeta {
-        font-size: 11px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: var(--muted);
-        text-align: right;
-      }
-      .panelSection {
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 14px;
-        background:
-          linear-gradient(135deg, rgba(44,108,97,0.12) 0%, rgba(44,108,97,0.04) 45%, rgba(255,255,255,0) 70%),
-          linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.2));
-        margin-bottom: 16px;
-      }
-      .theme-dark .panelSection {
-        background:
-          linear-gradient(135deg, rgba(124,196,255,0.12) 0%, rgba(21,40,63,0.6) 55%, rgba(10,15,22,0.92) 100%);
-      }
-      .sectionTitle {
-        font-size: 11px;
-        letter-spacing: 0.28em;
-        text-transform: uppercase;
-        color: var(--muted);
-        margin: 12px 0 10px;
-      }
-      .rentmaxCompact { padding: 14px; }
-      .rentmaxCompact .row { padding: 6px 0; }
-      .rentmaxCompact .sectionTitle { margin: 8px 0 8px; }
-      .denseGrid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 6px 16px;
-      }
-      .denseGrid .row { padding: 4px 0; }
-      .denseGrid .spanFull { grid-column: 1 / -1; }
-      .metricGrid {
-        display: grid;
-        gap: 12px;
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-        margin: 8px 0 18px;
-      }
-      .metricCard {
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 12px 14px;
-        background: rgba(255,255,255,0.75);
-        box-shadow: 0 10px 20px -18px var(--shadow);
-      }
-      .theme-dark .metricCard {
-        background: rgba(16,24,36,0.9);
-        box-shadow: none;
-      }
-      .metricLabel {
-        font-size: 11px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-      .metricValue {
-        font-size: 20px;
-        font-weight: 700;
-        margin-top: 6px;
-      }
-      .metricSub {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 4px;
-      }
       .cloudBox { border:1px solid var(--border); border-radius:14px; padding:14px; background: var(--card); }
       .cloudTitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.12em; }
       .cloudRow { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
       .cloudInput { flex:1; min-width: 180px; }
       .cloudError { color: #b5473c; font-size: 12px; margin-top: 6px; }
       .theme-dark .cloudError { color: #ffd1d1; }
-      .authNotice { color: #187f5a; font-size: 12px; margin-top: 6px; }
-      .theme-dark .authNotice { color: #9ae6c4; }
       .topBar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 8px 0 22px; }
       .brand {
         display:flex;
@@ -500,6 +647,15 @@ function Styles() {
         z-index: 12;
       }
       .menuList .btn, .menuList .ghostBtn { width: 100%; text-align: left; }
+      .toggleRow { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; }
+      .toggleRow input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
+      .teamRow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+      .auditList { display:grid; gap:8px; max-height: 260px; overflow:auto; }
+      .auditItem { border:1px solid var(--border-soft); border-radius:12px; padding:8px 10px; background: var(--input-bg); display:grid; gap:4px; }
+      .auditMeta { font-size: 12px; color: var(--muted); }
+      .usageBar { height: 8px; border-radius: 999px; background: var(--border-soft); overflow:hidden; }
+      .usageFill { height: 100%; background: var(--accent); }
+      .printWatermark { display:none; }
 
       .homeHero {
         border: 1px solid var(--border);
@@ -570,13 +726,13 @@ function Styles() {
       .homeGrid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 22px; }
       .homeCard {
         background: var(--card);
-        border: 1px solid var(--border);
+        border: 1px solid var(--border-soft);
         border-radius: 18px;
         padding: 18px;
-        box-shadow: 0 14px 30px -22px var(--shadow);
+        box-shadow: 0 12px 24px -24px var(--shadow);
       }
-      .homeCardTitle { margin: 0 0 6px; font-size: 16px; }
-      .homeCardText { margin: 0; color: var(--muted); font-size: 14px; }
+      .homeCardTitle { margin: 0 0 6px; font-size: 17px; }
+      .homeCardText { margin: 0; color: var(--muted); font-size: 15px; }
       .heroMega {
         border: 1px solid var(--border);
         border-radius: 26px;
@@ -607,46 +763,6 @@ function Styles() {
       .bigTypeSub { color: var(--muted); margin: 0; max-width: 720px; }
       .featureColumns { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 18px; }
       .featureColumns h4 { margin: 0 0 6px; }
-      .scrollStack {
-        margin-top: 28px;
-        display: grid;
-        gap: 18px;
-      }
-      .featureRail {
-        display: grid;
-        gap: 14px;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      }
-      .featureTile {
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 16px;
-        background: linear-gradient(135deg, rgba(44,108,97,0.14) 0%, rgba(255,255,255,0.7) 70%);
-      }
-      .useCaseGrid {
-        display: grid;
-        gap: 12px;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      }
-      .faqGrid {
-        display: grid;
-        gap: 12px;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      }
-      .ctaBand {
-        margin-top: 24px;
-        padding: 22px;
-        border-radius: 20px;
-        border: 1px solid var(--border);
-        background: linear-gradient(135deg, rgba(31,62,68,0.08), rgba(255,255,255,0.9));
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
-      .ctaBand h4 { margin: 0; font-size: 18px; }
-      .ctaBand p { margin: 4px 0 0; color: var(--muted); }
       .contactGrid { display:grid; gap:18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 22px; }
       .contactForm { display:grid; gap:12px; }
       .contactWide { grid-column: span 2; }
@@ -780,6 +896,134 @@ function Styles() {
       .authModalHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 16px; }
       .authModalTitle { margin: 0; font-size: 20px; }
       .authModalSubtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+      .supportCode { color: var(--muted); font-size: 12px; }
+
+      .sidePanelOverlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(7, 10, 14, 0.45);
+        backdrop-filter: blur(4px);
+        z-index: 28;
+      }
+      .sidePanel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(520px, 96vw);
+        height: 100vh;
+        overflow: auto;
+        background: var(--card);
+        border-left: 1px solid var(--border);
+        box-shadow: -28px 0 52px -40px var(--shadow);
+        z-index: 29;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      .sidePanelHeader {
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--border-soft);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .sidePanelBody { padding: 18px 20px; display: grid; gap: 14px; align-content: start; }
+      .sidePanelFooter { padding: 16px 20px; border-top: 1px solid var(--border-soft); display: flex; gap: 10px; justify-content: flex-end; }
+      .sidePanelTitle { margin: 0; font-size: 20px; }
+      .sidePanelSub { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+
+      .metricLabelWrap { display: inline-flex; align-items: center; gap: 8px; }
+      .metricDocLink {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 11px;
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      .tourCard {
+        position: fixed;
+        bottom: 24px;
+        left: 24px;
+        width: min(360px, calc(100vw - 32px));
+        z-index: 32;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: 0 20px 30px -24px var(--shadow);
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .tourMeta { font-size: 11px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+
+      .npsBox {
+        margin-top: 14px;
+        border: 1px solid var(--border-soft);
+        border-radius: 14px;
+        background: rgba(124,196,255,0.08);
+        padding: 12px;
+        display: grid;
+        gap: 10px;
+      }
+      .npsScale { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; }
+      .npsBtn {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: transparent;
+        padding: 6px 0;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .npsBtn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+      .passwordMeter {
+        margin-top: 8px;
+        display: grid;
+        gap: 6px;
+      }
+      .passwordTrack {
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(42, 58, 82, 0.25);
+        overflow: hidden;
+      }
+      .passwordFill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #b5473c 0%, #dba55b 55%, #2c6c61 100%);
+      }
+      .passwordHint { font-size: 12px; color: var(--muted); }
+
+      .settingsGrid {
+        display: grid;
+        gap: 14px;
+      }
+      .settingsRow {
+        display: grid;
+        gap: 8px;
+      }
+
+      .appBusy .busyGuard {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgba(7, 10, 14, 0.28);
+        backdrop-filter: blur(2px);
+        display: grid;
+        place-items: center;
+        color: #ffffff;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+      .appBusy .busyGuard::after {
+        content: "Processing...";
+        background: rgba(10, 15, 22, 0.85);
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 999px;
+        padding: 10px 14px;
+      }
 
       @media (min-width: 980px) {
         .homeHero { grid-template-columns: 1.2fr 1fr; align-items: center; }
@@ -817,18 +1061,80 @@ function Styles() {
         html, body { background:#fff !important; color:#000 !important; }
         .wrap { padding: 0; }
         .card { box-shadow:none; border:1px solid #ddd; }
+        .topBar, .sideNav, .breadcrumbs, .saveBar, .offlineBanner, .shareBanner { display:none !important; }
         .barSticky, .chips, .slider, .sub, .portfolio, .mini { display:none !important; }
         .grid { grid-template-columns: 1fr !important; gap: 0; }
+        .printWatermark { display:block; position: fixed; bottom: 18px; right: 20px; font-size: 12px; opacity: 0.3; letter-spacing: 0.08em; text-transform: uppercase; }
       }
     `}</style>
   );
 }
 /* ------------------------------------------------------------- */
 
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error, info) {
+    console.error("RentMax UI error", error, info);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="appShell">
+          <div className="wrap">
+            <div className="card">
+              <div className="row" style={{ paddingTop: 0 }}>
+                <span className="label">Something went wrong.</span>
+              </div>
+              <div className="limitNote">
+                Try reloading the page or clearing the last action.
+              </div>
+              <div className="row">
+                <button
+                  className="btn btnPrimary"
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== "undefined") window.location.reload();
+                  }}
+                >
+                  Reload
+                </button>
+                <button
+                  className="btn btnSecondary"
+                  type="button"
+                  onClick={() => this.setState({ hasError: false, error: null })}
+                >
+                  Try again
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 /* ---------- Utilities ---------- */
-const fmtUSD = (n) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+const getPref = (key, fallback) => {
+  if (typeof window === "undefined") return fallback;
+  return window.localStorage.getItem(key) || fallback;
+};
+const getFormatPrefs = () => ({
+  locale: (typeof window !== "undefined" && window.__rentmax_locale) || getPref("rentmax_locale", "en-US"),
+  currency: (typeof window !== "undefined" && window.__rentmax_currency) || getPref("rentmax_currency", "USD"),
+});
+const fmtUSD = (n) => {
+  const { locale, currency } = getFormatPrefs();
+  return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 })
     .format(Number.isFinite(n) ? n : 0);
+};
 
 const fmtPct = (p) => (Number.isFinite(p) ? `${(Math.round(p * 100) / 100).toFixed(2)}%` : "-");
 
@@ -844,8 +1150,92 @@ const maskThousands = (s) => {
   if (!raw) return "";
   const n = Number(raw);
   if (!Number.isFinite(n)) return "";
-  return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  const { locale } = getFormatPrefs();
+  return n.toLocaleString(locale, { maximumFractionDigits: 0 });
 };
+
+const formatDate = (value, options = { dateStyle: "medium" }) => {
+  if (!value) return "—";
+  const { locale } = getFormatPrefs();
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(locale, options).format(date);
+};
+
+const FIELD_LABELS = {
+  address: "Address",
+  beds: "Beds",
+  baths: "Baths",
+  sqft: "Square Feet",
+  targetRent: "Target Rent",
+  vacancyRatePct: "Vacancy Rate",
+  mgmtFeePct: "Management Fee",
+  insurance: "Insurance",
+  hoa: "HOA",
+  maintenance: "Maintenance",
+  mortgagePI: "Mortgage P&I",
+  propertyTaxAnnual: "Property Tax",
+  purchasePrice: "Purchase Price",
+  downPct: "Down Payment %",
+  ratePct: "Interest Rate %",
+  termYears: "Loan Term",
+  pmiAnnualPct: "PMI %",
+  closingCostPct: "Closing Cost %",
+  capexAnnual: "CapEx Annual",
+};
+
+const METRIC_DOCS = {
+  noi: "https://www.investopedia.com/terms/n/noi.asp",
+  capRate: "https://www.investopedia.com/terms/c/capitalizationrate.asp",
+  dscr: "https://www.investopedia.com/terms/d/dscr.asp",
+  cashOnCash: "https://www.investopedia.com/terms/c/cashoncashreturn.asp",
+};
+
+function computePasswordStrength(password) {
+  const value = String(password || "");
+  let score = 0;
+  if (value.length >= 8) score += 1;
+  if (value.length >= 12) score += 1;
+  if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
+  if (/\d/.test(value)) score += 1;
+  if (/[^A-Za-z0-9]/.test(value)) score += 1;
+  if (value.length === 0) score = 0;
+  if (score > 4) score = 4;
+
+  const labels = ["Too weak", "Weak", "Fair", "Good", "Strong"];
+  const requirements = [
+    "Use 8+ characters.",
+    "Add upper + lower case letters.",
+    "Add a number and symbol.",
+  ];
+
+  return {
+    score,
+    label: labels[score],
+    requirements,
+    progress: Math.max(6, Math.round((score / 4) * 100)),
+  };
+}
+
+function diffSnapshots(previous, current) {
+  if (!previous || !current) return [];
+  const keys = Array.from(
+    new Set([...Object.keys(previous || {}), ...Object.keys(current || {})])
+  );
+  const changed = [];
+  keys.forEach((key) => {
+    const before = String(previous?.[key] ?? "").trim();
+    const after = String(current?.[key] ?? "").trim();
+    if (before === after) return;
+    changed.push({
+      key,
+      label: FIELD_LABELS[key] || key,
+      before,
+      after,
+    });
+  });
+  return changed;
+}
 
 const mortgagePI = (loanAmount, ratePct, termYears) => {
   const P = Math.max(0, loanAmount);
@@ -886,61 +1276,6 @@ const DEFAULTS = {
   useLoan: "1",
   capexAnnual: "0",
 };
-
-const SAMPLE_SCENARIOS = [
-  {
-    id: "sample_sunset",
-    name: "Sample: Sunset Duplex",
-    values: {
-      address: "412 Sunset Ave, Austin, TX 78704",
-      beds: "3",
-      baths: "2",
-      sqft: "1450",
-      targetRent: "3250",
-      vacancyRatePct: "5",
-      mgmtFeePct: "6",
-      insurance: "120",
-      hoa: "0",
-      maintenance: "220",
-      mortgagePI: "0",
-      propertyTaxAnnual: "7200",
-      purchasePrice: "515000",
-      downPct: "20",
-      ratePct: "6.4",
-      termYears: "30",
-      pmiAnnualPct: "0.5",
-      closingCostPct: "2.5",
-      useLoan: "1",
-      capexAnnual: "2400",
-    },
-  },
-  {
-    id: "sample_coast",
-    name: "Sample: Coastal SFR",
-    values: {
-      address: "89 Coastline Dr, San Diego, CA 92109",
-      beds: "4",
-      baths: "3",
-      sqft: "1980",
-      targetRent: "4650",
-      vacancyRatePct: "4",
-      mgmtFeePct: "7",
-      insurance: "180",
-      hoa: "65",
-      maintenance: "260",
-      mortgagePI: "0",
-      propertyTaxAnnual: "9800",
-      purchasePrice: "875000",
-      downPct: "25",
-      ratePct: "6.1",
-      termYears: "30",
-      pmiAnnualPct: "0.35",
-      closingCostPct: "2.0",
-      useLoan: "1",
-      capexAnnual: "3200",
-    },
-  },
-];
 
 /* ---------- Calculations (reusable) ---------- */
 function runCalc(values) {
@@ -1015,9 +1350,27 @@ function runCalc(values) {
   };
 }
 
-function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
+function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
   return (
     <div>
+      {showChecklist && (
+        <section className="onboardingCard" style={{ marginBottom: 20 }}>
+          <div className="row" style={{ paddingTop: 0 }}>
+            <span className="label">Getting started</span>
+            <button className="ghostBtn" type="button" onClick={onDismissChecklist}>Dismiss</button>
+          </div>
+          {checklistItems.map((item) => (
+            <div key={item.id} className={`checkItem ${item.done ? "checkDone" : ""}`}>
+              <span>{item.done ? "✓" : "•"}</span>
+              <span>{item.label}</span>
+            </div>
+          ))}
+          <div className="reportActions" style={{ marginTop: 8 }}>
+            <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>Start in RentMax</button>
+            <button className="btn btnSecondary" type="button" onClick={onLaunchWealthmax}>Explore WealthMax</button>
+          </div>
+        </section>
+      )}
       <section className="heroMega">
         <div className="homeEyebrow">RentMax platform</div>
         <h2 className="heroMegaTitle">Underwrite faster. Price smarter. Sell the deal.</h2>
@@ -1029,7 +1382,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
           <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
             Launch RentMax
           </button>
-          <button className="btn btnGhost" type="button" onClick={onLaunchWealthmax}>
+          <button className="btn btnSecondary" type="button" onClick={onLaunchWealthmax}>
             Explore WealthMax
           </button>
           {!isSignedIn && (
@@ -1048,7 +1401,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
             <p className="homeCardText">Low / Mid / High in one view with AI Autofill.</p>
           </div>
           <div className="homeCard">
-            <h3 className="homeCardTitle">Investor-grade results</h3>
+            <h3 className="homeCardTitle">Investor-grade output</h3>
             <p className="homeCardText">Clean reports, clear metrics, lender-ready exports.</p>
           </div>
         </div>
@@ -1058,12 +1411,12 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
         <h3 className="bigType">Everything you need to underwrite like a pro.</h3>
         <p className="bigTypeSub">
           Underwriting engine with NOI, DSCR, cap rate, and CoC. Report builder with investor-grade
-          narrative summaries. Portfolio compare with charts and side-by-side metrics.
+          narrative output. Portfolio compare with charts and side-by-side metrics.
         </p>
         <div className="featureColumns">
           <div>
             <h4>Underwriting engine</h4>
-            <p className="homeCardText">NOI, DSCR, cap rate, CoC - with smart assumptions and clean math.</p>
+            <p className="homeCardText">NOI, DSCR, cap rate, CoC - with smart inputs and clean math.</p>
           </div>
           <div>
             <h4>Report builder</h4>
@@ -1077,31 +1430,9 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
       </section>
 
       <section className="bigTypeSection">
-        <h3 className="bigType">WealthMax: scan markets in minutes.</h3>
-        <p className="bigTypeSub">
-          Check different asset classes and get AI-powered descriptions that explain the move,
-          the trend, and why it matters for your portfolio.
-        </p>
-        <div className="featureColumns">
-          <div>
-            <h4>Multi-asset watch</h4>
-            <p className="homeCardText">Jump between crypto, stocks, and metals with one click.</p>
-          </div>
-          <div>
-            <h4>AI market briefs</h4>
-            <p className="homeCardText">Get short, clear summaries you can share with partners.</p>
-          </div>
-          <div>
-            <h4>Decision context</h4>
-            <p className="homeCardText">Use WealthMax reports to time acquisitions and exits.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bigTypeSection">
         <h3 className="bigType">Push premium when it matters.</h3>
         <p className="bigTypeSub">
-          RentMax Pro unlocks unlimited AI reports, WealthMax e-reports, and portfolio insights for teams
+          RentMax Pro unlocks premium reports, export automation, and portfolio insights for teams
           underwriting daily. Upgrade when you're ready.
         </p>
         <div className="featureColumns">
@@ -1168,220 +1499,36 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn }) {
           </p>
         </article>
       </section>
-
-      <section className="scrollStack">
-        <div>
-          <h3 className="bigType">Go deeper on every deal.</h3>
-          <p className="bigTypeSub">
-            Build a premium underwriting narrative with faster comps, cleaner data, and
-            a consistent deliverable you can reuse.
-          </p>
-        </div>
-        <div className="featureRail">
-          <div className="featureTile">
-            <h4>AI rent positioning</h4>
-            <p className="homeCardText">Instant low / mid / high rent bands and a market confidence band.</p>
-          </div>
-          <div className="featureTile">
-            <h4>Scenario lanes</h4>
-            <p className="homeCardText">Save variants and compare cash flow outcomes without retyping.</p>
-          </div>
-          <div className="featureTile">
-            <h4>Export-ready story</h4>
-            <p className="homeCardText">Narrative + metrics in a format lenders can read in seconds.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">Built for every acquisition role.</h3>
-        <p className="bigTypeSub">
-          Run deals solo or share the output with partners, brokers, or investors.
-        </p>
-        <div className="useCaseGrid" style={{ marginTop: 18 }}>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Owner-operators</h3>
-            <p className="homeCardText">Quickly validate rent, NOI, and debt coverage before you tour.</p>
-          </article>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Agents & brokers</h3>
-            <p className="homeCardText">Package clean reports to move listings faster.</p>
-          </article>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Syndicators</h3>
-            <p className="homeCardText">Standardize underwriting across teams and deals.</p>
-          </article>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Lenders</h3>
-            <p className="homeCardText">Get consistent inputs and verified assumptions.</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">Turn data into confidence.</h3>
-        <p className="bigTypeSub">
-          Watch deal quality with guardrails, sanity checks, and portfolio health cues.
-        </p>
-        <div className="featureColumns">
-          <div>
-            <h4>Assumption guardrails</h4>
-            <p className="homeCardText">Spot outlier inputs and keep underwriting realistic.</p>
-          </div>
-          <div>
-            <h4>Risk flags</h4>
-            <p className="homeCardText">Watch vacancy drift, negative cash flow, or coverage drops.</p>
-          </div>
-          <div>
-            <h4>Portfolio snapshots</h4>
-            <p className="homeCardText">Compare cash flow, cap rate, and CoC at a glance.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">Frequently asked</h3>
-        <p className="bigTypeSub">Answers for teams onboarding or upgrading to Pro.</p>
-        <div className="faqGrid" style={{ marginTop: 18 }}>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">How many reports can I run?</h3>
-            <p className="homeCardText">Free accounts get 10 AI reports total. Pro is unlimited.</p>
-          </article>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Do I need to export?</h3>
-            <p className="homeCardText">Exports are optional, but helpful for lenders and partners.</p>
-          </article>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Can I share reports?</h3>
-            <p className="homeCardText">Yes. Reports are designed to be shared as-is.</p>
-          </article>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Is WealthMax included?</h3>
-            <p className="homeCardText">WealthMax e-reports are included with Pro.</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="ctaBand">
-        <div>
-          <h4>Ready to underwrite the next deal?</h4>
-          <p>Launch RentMax or explore WealthMax in seconds.</p>
-        </div>
-        <div className="homeActions">
-          <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
-            Launch RentMax
-          </button>
-          <button className="btn btnGhost" type="button" onClick={onLaunchWealthmax}>
-            Explore WealthMax
-          </button>
-        </div>
-      </section>
     </div>
   );
 }
 
-function InsightsPage() {
-  return (
-    <div>
-      <section className="homeHero">
-        <div className="homeHeroContent">
-          <div className="homeEyebrow">Rent intelligence</div>
-          <h2 className="homeTitle">Market signals you can act on.</h2>
-          <p className="homeSubtitle">
-            Track rent momentum, vacancy pressure, and pricing deltas by submarket.
-            Use insights to underwrite faster and price with confidence.
-          </p>
-          <div className="pillRow">
-            <span className="pillTag">Rent velocity</span>
-            <span className="pillTag">Vacancy pressure</span>
-            <span className="pillTag">Yield spread</span>
-            <span className="pillTag">Risk flags</span>
-          </div>
-        </div>
-        <div className="homeStats">
-          <div className="homeStat">
-            <div className="homeStatLabel">Signal score</div>
-            <div className="homeStatValue">A+ pricing zones</div>
-          </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Rent delta</div>
-            <div className="homeStatValue">Above market comps</div>
-          </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Risk watch</div>
-            <div className="homeStatValue">Vacancy spikes</div>
-          </div>
-        </div>
+function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro, globalSearch, onStartReport, loading }) {
+  const filteredReports = reports.filter((report) => {
+    const terms = String(globalSearch || "")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!terms.length) return true;
+    const hay = [report.name, report.address, ...(report.tags || [])].map(x => String(x || "")).join(" ").toLowerCase();
+    return terms.every((t) => hay.includes(t));
+  });
+  if (loading) {
+    return (
+      <section className="homeGrid" style={{ marginTop: 24 }}>
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <article key={idx} className="homeCard">
+            <div className="skeleton" style={{ height: 18, width: "70%", marginBottom: 10 }} />
+            <div className="skeleton" style={{ height: 14, width: "90%", marginBottom: 16 }} />
+            <div className="skeleton" style={{ height: 12, width: "60%", marginBottom: 6 }} />
+            <div className="skeleton" style={{ height: 12, width: "50%", marginBottom: 6 }} />
+            <div className="skeleton" style={{ height: 12, width: "65%" }} />
+          </article>
+        ))}
       </section>
-
-      <section className="homeGrid">
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Rent momentum</h3>
-          <p className="homeCardText">
-            See month-over-month rent drift and identify submarkets with rising demand.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Comp gaps</h3>
-          <p className="homeCardText">
-            Compare your target rent against verified comps to spot pricing inefficiencies.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Risk overlays</h3>
-          <p className="homeCardText">
-            Flag elevated vacancies, seasonal slowdowns, and underwriting blind spots.
-          </p>
-        </article>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">Turn insight into action.</h3>
-        <p className="bigTypeSub">
-          Build a daily view of rent health, price shifts, and leverage risk so you know exactly
-          where to lean in or pull back.
-        </p>
-        <div className="featureColumns">
-          <div>
-            <h4>Pricing signals</h4>
-            <p className="homeCardText">Track rent deltas by neighborhood and asset class.</p>
-          </div>
-          <div>
-            <h4>Demand pressure</h4>
-            <p className="homeCardText">Watch vacancy and absorption shifts in real time.</p>
-          </div>
-          <div>
-            <h4>Yield guardrails</h4>
-            <p className="homeCardText">Spot cap rate compression before it hits the deal.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="homeGrid">
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Weekly market brief</h3>
-          <p className="homeCardText">
-            Summarize the top moves across your watchlist in seconds.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Submarket alerts</h3>
-          <p className="homeCardText">
-            Get notified when rent or vacancy shifts past your threshold.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Confidence bands</h3>
-          <p className="homeCardText">
-            Layer risk scores on comps before you finalize pricing.
-          </p>
-        </article>
-      </section>
-    </div>
-  );
-}
-
-function ReportsPage({ reports, onLoadReport, onDeleteReport, onSeedSamples, isPro }) {
+    );
+  }
   return (
     <div>
       <section className="homeHero">
@@ -1422,17 +1569,22 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, onSeedSamples, isP
             <span className="muted">Save a property to generate your first report.</span>
           </div>
           <div className="reportActions" style={{ marginTop: 12 }}>
-            <button className="btn" type="button" onClick={onSeedSamples}>
-              Load sample reports
-            </button>
+            <button className="btn btnPrimary" type="button" onClick={onStartReport}>Start a report</button>
           </div>
         </section>
       ) : (
         <section className="homeGrid">
-          {reports.map((report) => (
+          {filteredReports.map((report) => (
             <article key={report.id} className="homeCard">
               <h3 className="homeCardTitle">{report.name}</h3>
               <p className="homeCardText">{report.address || "No address saved yet."}</p>
+              {report.tags?.length > 0 && (
+                <div className="tagWrap" style={{ marginTop: 8 }}>
+                  {report.tags.map((tag) => (
+                    <span key={tag} className="tagChip">{tag}</span>
+                  ))}
+                </div>
+              )}
               <div className="reportMeta">
                 <div className="reportRow">
                   <span className="label">Rent</span>
@@ -1462,30 +1614,43 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, onSeedSamples, isP
                     {isPro ? (report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)) : "Pro"}
                   </span>
                 </div>
+                <div className="reportRow">
+                  <span className="label">Last saved</span>
+                  <span className="mono">{report.updatedAt ? formatDate(report.updatedAt, { dateStyle: "medium", timeStyle: "short" }) : "—"}</span>
+                </div>
               </div>
               <div className="reportActions">
-                <button className="btn" type="button" onClick={() => onLoadReport(report.id)}>Load Report</button>
-                <button className="ghostBtn" type="button" onClick={() => onDeleteReport(report.id)}>Delete</button>
+                <button className="btn btnSecondary" type="button" onClick={() => onLoadReport(report.id)}>Load Report</button>
+                <button className="btn btnDanger" type="button" onClick={() => onDeleteReport(report.id)}>Delete</button>
               </div>
               {!isPro && (
                 <div className="limitNote">Upgrade to Pro to unlock DSCR + CoC.</div>
               )}
             </article>
           ))}
+          {filteredReports.length === 0 && (
+            <article className="homeCard">
+              <h3 className="homeCardTitle">No matches</h3>
+              <p className="homeCardText">Try a different search or clear the global search bar.</p>
+              <div className="reportActions">
+                <button className="btn btnSecondary" type="button" onClick={onStartReport}>Open RentMax</button>
+              </div>
+            </article>
+          )}
         </section>
       )}
     </div>
   );
 }
 
-function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewSamples }) {
+function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewReports }) {
   return (
     <div>
       <section className="premiumHero">
         <div className="premiumGlow">RentMax Pro</div>
         <h2>Upgrade to the underwriting stack built for real operators.</h2>
         <p>
-          RentMax Pro unlocks unlimited AI reports, WealthMax e-reports, and deep portfolio intelligence
+          RentMax Pro unlocks premium reports, export automation, and deep portfolio intelligence
           designed for operators who move fast.
         </p>
         <div className="premiumCTA">
@@ -1497,9 +1662,7 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewSampl
           >
             {isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")}
           </button>
-          <button className="ghostBtn" type="button" onClick={onViewSamples}>
-            View sample reports
-          </button>
+          <button className="ghostBtn" type="button" onClick={onViewReports}>View sample reports</button>
         </div>
         <div className="premiumStats">
           <div className="premiumBadge">
@@ -1507,8 +1670,8 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewSampl
             <div className="premiumStatValue">$0.99 / month</div>
           </div>
           <div className="premiumBadge">
-            <div className="premiumStatLabel">Reports</div>
-            <div className="premiumStatValue">Unlimited + AI</div>
+            <div className="premiumStatLabel">Exports</div>
+            <div className="premiumStatValue">PDF + CSV + JSON</div>
           </div>
           <div className="premiumBadge">
             <div className="premiumStatLabel">Automation</div>
@@ -1527,8 +1690,7 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewSampl
           <ul className="featureList">
             <li><strong>Market pricing</strong> with AI Autofill + Rent Bands.</li>
             <li><strong>Underwriting engine</strong> with NOI, DSCR, cap rate, CoC.</li>
-            <li><strong>Report builder</strong> with investor-grade narrative summaries.</li>
-            <li><strong>Unlimited AI reports</strong> + WealthMax e-reports.</li>
+            <li><strong>Report builder</strong> with investor-grade narrative output.</li>
             <li><strong>Portfolio compare</strong> with charts and side-by-side metrics.</li>
             <li><strong>Exports</strong> in PDF, CSV, and JSON formats.</li>
             <li><strong>WealthMax access</strong> for macro market snapshots.</li>
@@ -1546,122 +1708,6 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewSampl
           </ul>
         </article>
       </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">How landlords use RentMax Pro every week</h3>
-        <p className="bigTypeSub">
-          Pro is built for owners who underwrite multiple properties, want clearer rent targets,
-          and need repeatable deliverables to share with partners and lenders.
-        </p>
-        <div className="featureColumns">
-          <div>
-            <h4>Weekday underwriting sprint</h4>
-            <p className="homeCardText">
-              Pull 3-5 addresses, run AI Autofill, compare cash flow, and save the top candidates
-              as reports you can review later.
-            </p>
-          </div>
-          <div>
-            <h4>Partner review pack</h4>
-            <p className="homeCardText">
-              Export the report PDF, include the AI summary, and add the rent bands to your partner
-              memo before you make an offer.
-            </p>
-          </div>
-          <div>
-            <h4>Portfolio refresh</h4>
-            <p className="homeCardText">
-              Re-run reports quarterly to see how DSCR, cap rate, and cash flow move with rent changes.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="homeGrid" style={{ marginTop: 24 }}>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Example: duplex acquisition</h3>
-          <p className="homeCardText">
-            Set rent to the mid band, adjust vacancy to 5%, and watch NOI + DSCR update in seconds.
-          </p>
-          <div className="limitNote">Result: cash flow positive with DSCR &gt; 1.2.</div>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Example: cash buy</h3>
-          <p className="homeCardText">
-            Toggle off loan use, input taxes + insurance, and model your pure cash-on-cash return.
-          </p>
-          <div className="limitNote">Result: cleaner cap rate view with no debt noise.</div>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Example: value-add</h3>
-          <p className="homeCardText">
-            Add CapEx, shift rent bands upward, then compare monthly cash flow before/after renovations.
-          </p>
-          <div className="limitNote">Result: clear decision on rehab payback.</div>
-        </article>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">Deep feature walkthroughs</h3>
-        <p className="bigTypeSub">Step-by-step guidance for the core RentMax workflows.</p>
-        <div className="featureColumns">
-          <div>
-            <h4>1. Autofill and rent bands</h4>
-            <p className="homeCardText">
-              Start with an address, run Autofill, then use the slider to position rent
-              between low / mid / high. Save the band that matches your comps.
-            </p>
-          </div>
-          <div>
-            <h4>2. Financing scenario</h4>
-            <p className="homeCardText">
-              Enter down %, rate %, and term. Toggle PMI, add closing costs, and compare
-              cash flow for each loan structure.
-            </p>
-          </div>
-          <div>
-            <h4>3. Save + compare reports</h4>
-            <p className="homeCardText">
-              Save each scenario as a report. Use Compare to line up cash flow, NOI, and cap rate
-              without spreadsheets.
-            </p>
-          </div>
-          <div>
-            <h4>4. Share the story</h4>
-            <p className="homeCardText">
-              Export a clean PDF or CSV for lenders, partners, or internal review.
-              Keep the AI summary to explain the deal in plain English.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="homeGrid" style={{ marginTop: 24 }}>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">RentMax Pro for landlords</h3>
-          <ul className="featureList">
-            <li><strong>Faster offers</strong> with clean rent bands.</li>
-            <li><strong>Confidence</strong> with DSCR and cap rate visibility.</li>
-            <li><strong>Repeatable underwriting</strong> across your portfolio.</li>
-          </ul>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">WealthMax edge</h3>
-          <ul className="featureList">
-            <li><strong>Macro signals</strong> to time acquisitions.</li>
-            <li><strong>E-reports</strong> to share market context.</li>
-            <li><strong>Quick snapshots</strong> of crypto, stocks, metals.</li>
-          </ul>
-        </article>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">Ready to run your next deal?</h3>
-        <p className="bigTypeSub">
-          Pro is built for speed, clarity, and investor-grade reporting. Launch RentMax, save your
-          first report, and share it in minutes.
-        </p>
-      </section>
     </div>
   );
 }
@@ -1672,15 +1718,44 @@ function AccountPage({
   billingInfo,
   billingStatus,
   billingError,
+  usage,
+  exportsLeft,
+  autofillLeft,
+  freeExportLimit,
+  freeAutofillLimit,
   onRefreshBilling,
   onOpenPortal,
   portalStatus,
   portalError,
+  onContactSupport,
+  emailVerified,
+  onResendVerification,
+  locale,
+  currency,
+  unitSystem,
+  onLocaleChange,
+  onCurrencyChange,
+  onUnitSystemChange,
+  exportTemplate,
+  onExportTemplateChange,
+  activeOrg,
+  onUpdateOrgName,
+  branding,
+  onUpdateBranding,
+  featureFlags,
+  onUpdateFeatureFlag,
+  orgUsers,
+  onAddOrgUser,
+  onUpdateOrgUserRole,
+  onRemoveOrgUser,
+  auditLog,
+  onClearAuditLog,
   passwordNew,
   passwordConfirm,
   onPasswordChange,
   onPasswordConfirmChange,
   onUpdatePassword,
+  passwordStrength,
   passwordStatus,
   passwordError,
   profileFirstName,
@@ -1690,18 +1765,29 @@ function AccountPage({
   onSaveProfile,
   profileStatus,
   profileError,
+  twoFactorEnabled,
+  mfaStatus,
+  mfaError,
+  mfaQrCode,
+  mfaCode,
+  onMfaCodeChange,
+  onEnableMfa,
+  onVerifyMfa,
+  onDisableMfa,
+  activeSessions,
+  onRevokeSession,
+  onSignOutOthers,
   onSignOut,
-  onDeleteAccount,
-  deleteStatus,
-  deleteError,
 }) {
   const [accountTab, setAccountTab] = useState("subscription");
-  const [manageOpen, setManageOpen] = useState(false);
-  const [manageTab, setManageTab] = useState("update");
+  const [orgNameDraft, setOrgNameDraft] = useState(activeOrg?.name || "");
+  useEffect(() => {
+    setOrgNameDraft(activeOrg?.name || "");
+  }, [activeOrg?.id]);
   const card = billingInfo?.paymentMethod;
   const subscription = billingInfo?.subscription;
   const billingDate = subscription?.current_period_end
-    ? new Date(subscription.current_period_end * 1000).toLocaleDateString()
+    ? formatDate(new Date(subscription.current_period_end * 1000))
     : null;
   const priceInfo = subscription?.price || null;
   const formattedStatus = subscription?.status
@@ -1712,7 +1798,7 @@ function AccountPage({
         .join(" ")
     : "—";
   const formattedPrice = priceInfo?.unit_amount
-    ? `${(priceInfo.unit_amount / 100).toLocaleString(undefined, {
+    ? `${(priceInfo.unit_amount / 100).toLocaleString(locale || undefined, {
       style: "currency",
       currency: (priceInfo.currency || "USD").toUpperCase(),
       minimumFractionDigits: 0,
@@ -1721,6 +1807,10 @@ function AccountPage({
     : isPro
       ? "—"
       : "Free";
+  const now = new Date();
+  const nextReset = formatDate(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+  const exportPct = !isPro && freeExportLimit ? Math.min(100, Math.round(((usage?.exports || 0) / freeExportLimit) * 100)) : 0;
+  const autofillPct = !isPro && freeAutofillLimit ? Math.min(100, Math.round(((usage?.autofill || 0) / freeAutofillLimit) * 100)) : 0;
 
   return (
     <div>
@@ -1759,6 +1849,20 @@ function AccountPage({
         >
           User info
         </button>
+        <button
+          className={`homeTab ${accountTab === "security" ? "homeTabActive" : ""}`}
+          type="button"
+          onClick={() => setAccountTab("security")}
+        >
+          Security
+        </button>
+        <button
+          className={`homeTab ${accountTab === "settings" ? "homeTabActive" : ""}`}
+          type="button"
+          onClick={() => setAccountTab("settings")}
+        >
+          Settings
+        </button>
       </div>
 
       {accountTab === "subscription" ? (
@@ -1766,9 +1870,32 @@ function AccountPage({
           <article className="homeCard">
             <h3 className="homeCardTitle">Subscription</h3>
             {billingStatus === "loading" ? (
-              <div className="limitNote">Loading billing details...</div>
+              <div className="accountInfoGrid">
+                <div className="accountField">
+                  <div className="label">Email</div>
+                  <div className="skeleton" style={{ height: 18, width: "80%" }} />
+                </div>
+                <div className="accountField">
+                  <div className="label">Price</div>
+                  <div className="skeleton" style={{ height: 18, width: "60%" }} />
+                </div>
+                <div className="accountField">
+                  <div className="label">Next bill date</div>
+                  <div className="skeleton" style={{ height: 18, width: "70%" }} />
+                </div>
+              </div>
             ) : billingError ? (
-              <div className="limitNote">{billingError}</div>
+              <>
+                <div className="limitNote">{billingError}</div>
+                <div className="reportActions" style={{ marginTop: 10 }}>
+                  <button className="btn btnSecondary" type="button" onClick={onRefreshBilling}>
+                    Retry
+                  </button>
+                  <button className="ghostBtn" type="button" onClick={onContactSupport}>
+                    Contact support
+                  </button>
+                </div>
+              </>
             ) : (
               <>
                 <div className="accountInfoGrid">
@@ -1784,54 +1911,30 @@ function AccountPage({
                     <div className="label">Next bill date</div>
                     <div className="accountValue">{billingDate || "—"}</div>
                   </div>
+                  <div className="accountField">
+                    <div className="label">Status</div>
+                    <div className="accountValue">{formattedStatus}</div>
+                  </div>
                 </div>
                 <div className="reportActions" style={{ marginTop: 14 }}>
-                  <button className="btn" type="button" onClick={() => setManageOpen((o) => !o)}>
-                    {manageOpen ? "Hide manage options" : "Manage subscription"}
+                  <button className="btn btnPrimary" type="button" onClick={onOpenPortal} disabled={portalStatus === "loading"}>
+                    {portalStatus === "loading" ? "Opening..." : "Manage options"}
                   </button>
-                  <button className="btn" type="button" onClick={onRefreshBilling}>Refresh</button>
                 </div>
-                {manageOpen && (
-                  <div style={{ marginTop: 14 }}>
-                    <div className="subTabs">
-                      <button
-                        className={`subTab ${manageTab === "update" ? "subTabActive" : ""}`}
-                        type="button"
-                        onClick={() => setManageTab("update")}
-                      >
-                        Update payment method
+                <div className="limitNote" style={{ marginTop: 8 }}>
+                  Stripe billing portal opens for payment updates, invoices, or cancellation.
+                </div>
+                {portalError && (
+                  <div style={{ marginTop: 8 }}>
+                    <div className="limitNote">{portalError}</div>
+                    <div className="reportActions" style={{ marginTop: 8 }}>
+                      <button className="btn btnSecondary" type="button" onClick={onOpenPortal}>
+                        Try again
                       </button>
-                      <button
-                        className={`subTab ${manageTab === "cancel" ? "subTabActive" : ""}`}
-                        type="button"
-                        onClick={() => setManageTab("cancel")}
-                      >
-                        Cancel subscription
+                      <button className="ghostBtn" type="button" onClick={onContactSupport}>
+                        Contact support
                       </button>
                     </div>
-                    {manageTab === "update" ? (
-                      <div style={{ marginTop: 12 }}>
-                        <p className="homeCardText">Update the payment method on file.</p>
-                        <div className="reportActions" style={{ marginTop: 10 }}>
-                          <button className="btn btnPrimary" type="button" onClick={onOpenPortal} disabled={portalStatus === "loading"}>
-                            {portalStatus === "loading" ? "Opening..." : "Update payment method"}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ marginTop: 12 }}>
-                        <p className="homeCardText">Cancel at the end of the current billing period.</p>
-                        <div className="reportActions" style={{ marginTop: 10 }}>
-                          <button className="btn btnDanger" type="button" onClick={onOpenPortal} disabled={portalStatus === "loading"}>
-                            {portalStatus === "loading" ? "Opening..." : "Cancel subscription"}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    <div className="limitNote" style={{ marginTop: 8 }}>
-                      Manage actions open the Stripe billing portal.
-                    </div>
-                    {portalError && <div className="limitNote">{portalError}</div>}
                   </div>
                 )}
               </>
@@ -1841,18 +1944,53 @@ function AccountPage({
           <article className="homeCard">
             <h3 className="homeCardTitle">Billing details</h3>
             <p className="homeCardText">Card on file</p>
-            <div className="limitNote">
-              {card
-                ? `${card.brand?.toUpperCase?.() || "Card"} •••• ${card.last4} exp ${card.exp_month}/${String(card.exp_year).slice(-2)}`
-                : "No card on file."}
-            </div>
-            <div className="limitNote">
-              {subscription?.cancel_at_period_end
-                ? `Cancels at period end • ${billingDate || "—"}`
-                : billingDate
-                  ? `Next renewal • ${billingDate}`
-                  : ""}
-            </div>
+            {billingStatus === "loading" ? (
+              <div style={{ display: "grid", gap: 8 }}>
+                <div className="skeleton" style={{ height: 16, width: "85%" }} />
+                <div className="skeleton" style={{ height: 16, width: "65%" }} />
+              </div>
+            ) : (
+              <>
+                <div className="limitNote">
+                  {card
+                    ? `${card.brand?.toUpperCase?.() || "Card"} •••• ${card.last4} exp ${card.exp_month}/${String(card.exp_year).slice(-2)}`
+                    : "No card on file."}
+                </div>
+                <div className="limitNote">
+                  {subscription?.cancel_at_period_end
+                    ? `Cancels at period end • ${billingDate || "—"}`
+                    : billingDate
+                      ? `Next renewal • ${billingDate}`
+                      : ""}
+                </div>
+              </>
+            )}
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Usage limits</h3>
+            {isPro ? (
+              <>
+                <p className="homeCardText">Unlimited exports and autofills on Pro.</p>
+                <div className="limitNote">Usage still refreshes monthly on {nextReset}.</div>
+              </>
+            ) : (
+              <>
+                <div className="row" style={{ paddingTop: 0 }}>
+                  <span className="label">Exports</span>
+                  <span className="mono">{exportsLeft} left</span>
+                </div>
+                <div className="usageBar"><div className="usageFill" style={{ width: `${exportPct}%` }} /></div>
+                <div className="row" style={{ paddingTop: 10 }}>
+                  <span className="label">Autofill runs</span>
+                  <span className="mono">{autofillLeft} left</span>
+                </div>
+                <div className="usageBar"><div className="usageFill" style={{ width: `${autofillPct}%` }} /></div>
+                <div className="limitNote" style={{ marginTop: 8 }}>
+                  Free plan: {freeExportLimit} exports + {freeAutofillLimit} autofills per month. Resets {nextReset}.
+                </div>
+              </>
+            )}
           </article>
 
           <article className="homeCard">
@@ -1861,7 +1999,7 @@ function AccountPage({
             <button className="ghostBtn" type="button" onClick={onSignOut}>Sign out</button>
           </article>
         </section>
-      ) : (
+      ) : accountTab === "user" ? (
         <section className="homeGrid" style={{ marginTop: 16 }}>
           <article className="homeCard">
             <h3 className="homeCardTitle">Name</h3>
@@ -1895,13 +2033,12 @@ function AccountPage({
           <article className="homeCard">
             <h3 className="homeCardTitle">Email</h3>
             <p className="homeCardText">{user?.email || "—"}</p>
-            <div className="limitNote">Email changes require verification.</div>
-          </article>
-
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Sign out</h3>
-            <p className="homeCardText">Securely sign out of your account.</p>
-            <button className="ghostBtn" type="button" onClick={onSignOut}>Sign out</button>
+            <div className="limitNote">{emailVerified ? "Email verified." : "Email not verified."}</div>
+            {!emailVerified && (
+              <button className="btn btnSecondary" type="button" onClick={onResendVerification}>
+                Resend verification email
+              </button>
+            )}
           </article>
 
           <article className="homeCard">
@@ -1916,6 +2053,12 @@ function AccountPage({
                 onChange={(e) => onPasswordChange(e.target.value)}
                 placeholder="Enter new password"
               />
+              <div className="passwordMeter">
+                <div className="passwordTrack">
+                  <div className="passwordFill" style={{ width: `${passwordStrength.progress}%` }} />
+                </div>
+                <div className="passwordHint">Strength: {passwordStrength.label}</div>
+              </div>
             </div>
             <div className="contactField">
               <label className="label">Confirm password</label>
@@ -1933,24 +2076,253 @@ function AccountPage({
             {passwordError && <div className="limitNote">{passwordError}</div>}
             {passwordStatus === "success" && <div className="limitNote">Password updated.</div>}
           </article>
+        </section>
+      ) : accountTab === "security" ? (
+        <section className="homeGrid" style={{ marginTop: 16 }}>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Two-factor authentication</h3>
+            <div className="limitNote">
+              {twoFactorEnabled ? "2FA is enabled for this account." : "2FA is optional and currently disabled."}
+            </div>
+            {!twoFactorEnabled ? (
+              <button className="btn btnPrimary" type="button" onClick={onEnableMfa} disabled={mfaStatus === "loading"}>
+                {mfaStatus === "loading" ? "Preparing..." : "Set up 2FA"}
+              </button>
+            ) : (
+              <button className="btn btnDanger" type="button" onClick={onDisableMfa} disabled={mfaStatus === "loading"}>
+                {mfaStatus === "loading" ? "Updating..." : "Disable 2FA"}
+              </button>
+            )}
+            {mfaQrCode && !twoFactorEnabled && (
+              <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
+                <div className="limitNote">Scan the QR in your authenticator app, then enter your one-time code.</div>
+                <img
+                  src={mfaQrCode.startsWith("data:") ? mfaQrCode : `data:image/svg+xml;utf8,${encodeURIComponent(mfaQrCode)}`}
+                  alt="2FA setup QR"
+                  style={{ width: 180, height: 180, borderRadius: 12, border: "1px solid var(--border)" }}
+                />
+                <input
+                  className="inputSm"
+                  type="text"
+                  inputMode="numeric"
+                  value={mfaCode}
+                  onChange={(e) => onMfaCodeChange(e.target.value)}
+                  placeholder="123456"
+                  maxLength={6}
+                />
+                <button className="btn btnPrimary" type="button" onClick={onVerifyMfa} disabled={mfaStatus === "loading"}>
+                  {mfaStatus === "loading" ? "Verifying..." : "Verify code"}
+                </button>
+              </div>
+            )}
+            {mfaError && <div className="limitNote" style={{ marginTop: 8 }}>{mfaError}</div>}
+          </article>
 
           <article className="homeCard">
-            <h3 className="homeCardTitle">Delete account</h3>
-            <p className="homeCardText">
-              Permanently delete your account and remove access to RentMax.
-            </p>
-            <div className="reportActions" style={{ marginTop: 10 }}>
-              <button
-                className="btn btnDanger"
-                type="button"
-                onClick={onDeleteAccount}
-                disabled={deleteStatus === "loading"}
-              >
-                {deleteStatus === "loading" ? "Deleting..." : "Delete account"}
+            <h3 className="homeCardTitle">Active sessions</h3>
+            <div className="reportActions">
+              <button className="btn btnSecondary" type="button" onClick={onSignOutOthers}>
+                Sign out other sessions
               </button>
             </div>
-            {deleteError && <div className="limitNote">{deleteError}</div>}
-            {deleteStatus === "success" && <div className="limitNote">Account deleted.</div>}
+            <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+              {(activeSessions || []).length === 0 && (
+                <div className="limitNote">No sessions found.</div>
+              )}
+              {(activeSessions || []).map((session) => (
+                <div key={session.id} className="row" style={{ paddingTop: 0 }}>
+                  <div>
+                    <div className="mono">{session.label || "Browser session"}</div>
+                    <div className="label">
+                      Last active {formatDate(session.lastSeenAt, { dateStyle: "medium", timeStyle: "short" })}
+                    </div>
+                  </div>
+                  {session.current ? (
+                    <span className="statusPill statusActive">Current</span>
+                  ) : (
+                    <button className="btn btnSecondary" type="button" onClick={() => onRevokeSession(session.id)}>
+                      Revoke
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </article>
+        </section>
+      ) : (
+        <section className="homeGrid" style={{ marginTop: 16 }}>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Organization</h3>
+            <div className="contactField">
+              <label className="label">Organization name</label>
+              <input
+                className="inputSm"
+                type="text"
+                value={orgNameDraft}
+                onChange={(e) => setOrgNameDraft(e.target.value)}
+                placeholder="Organization name"
+              />
+            </div>
+            <button
+              className="btn btnPrimary"
+              type="button"
+              onClick={() => onUpdateOrgName(activeOrg?.id, orgNameDraft)}
+              disabled={!orgNameDraft.trim()}
+            >
+              Save organization
+            </button>
+            <div className="contactField" style={{ marginTop: 14 }}>
+              <label className="label">Brand name</label>
+              <input
+                className="inputSm"
+                type="text"
+                value={branding?.name || ""}
+                onChange={(e) => onUpdateBranding({ name: e.target.value })}
+                placeholder="Brand name"
+              />
+            </div>
+            <div className="contactField">
+              <label className="label">Tagline</label>
+              <input
+                className="inputSm"
+                type="text"
+                value={branding?.tag || ""}
+                onChange={(e) => onUpdateBranding({ tag: e.target.value })}
+                placeholder="Tagline"
+              />
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Primary color</span>
+              <input
+                type="color"
+                value={branding?.accent || "#2c6c61"}
+                onChange={(e) => onUpdateBranding({ accent: e.target.value })}
+              />
+              <span className="label">Secondary color</span>
+              <input
+                type="color"
+                value={branding?.accent2 || branding?.accent || "#1f3e44"}
+                onChange={(e) => onUpdateBranding({ accent2: e.target.value })}
+              />
+            </div>
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Preferences</h3>
+            <div className="contactField">
+              <label className="label">Locale</label>
+              <select className="selectSm" value={locale} onChange={(e) => onLocaleChange(e.target.value)}>
+                <option value="en-US">English (US)</option>
+                <option value="en-GB">English (UK)</option>
+                <option value="fr-FR">Français</option>
+                <option value="de-DE">Deutsch</option>
+                <option value="es-ES">Español</option>
+                <option value="it-IT">Italiano</option>
+              </select>
+            </div>
+            <div className="contactField">
+              <label className="label">Currency</label>
+              <select className="selectSm" value={currency} onChange={(e) => onCurrencyChange(e.target.value)}>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="GBP">GBP</option>
+                <option value="CAD">CAD</option>
+                <option value="AUD">AUD</option>
+              </select>
+            </div>
+            <div className="contactField">
+              <label className="label">Area units</label>
+              <select className="selectSm" value={unitSystem} onChange={(e) => onUnitSystemChange(e.target.value)}>
+                <option value="sqft">Square feet</option>
+                <option value="sqm">Square meters</option>
+              </select>
+            </div>
+            <div className="contactField">
+              <label className="label">Default export template</label>
+              <select className="selectSm" value={exportTemplate} onChange={(e) => onExportTemplateChange(e.target.value)}>
+                <option value="lender">Lender</option>
+                <option value="investor">Investor</option>
+                <option value="internal">Internal</option>
+              </select>
+            </div>
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Team & access</h3>
+            {orgUsers?.length ? (
+              <div style={{ display: "grid", gap: 10 }}>
+                {orgUsers.map((member) => (
+                  <div key={member.id} className="teamRow">
+                    <div style={{ flex: 1 }}>
+                      <div className="label">{member.name || "User"}</div>
+                      <div className="limitNote">
+                        {member.email || "—"}{member.email && user?.email === member.email ? " • You" : ""}
+                      </div>
+                    </div>
+                    <select
+                      className="selectSm"
+                      value={member.role || "Analyst"}
+                      onChange={(e) => onUpdateOrgUserRole(member.id, e.target.value)}
+                    >
+                      <option value="Admin">Admin</option>
+                      <option value="Analyst">Analyst</option>
+                      <option value="Viewer">Viewer</option>
+                    </select>
+                    <button className="ghostBtn" type="button" onClick={() => onRemoveOrgUser(member.id)}>Remove</button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="limitNote">No team members yet.</div>
+            )}
+            <button className="btn btnSecondary" type="button" onClick={onAddOrgUser} style={{ marginTop: 10 }}>
+              Add team member
+            </button>
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Feature flags</h3>
+            <div className="toggleRow">
+              <span className="label">Share links</span>
+              <input type="checkbox" checked={featureFlags?.shareLinks} onChange={(e) => onUpdateFeatureFlag("shareLinks", e.target.checked)} />
+            </div>
+            <div className="toggleRow">
+              <span className="label">PDF preview</span>
+              <input type="checkbox" checked={featureFlags?.pdfPreview} onChange={(e) => onUpdateFeatureFlag("pdfPreview", e.target.checked)} />
+            </div>
+            <div className="toggleRow">
+              <span className="label">Version history</span>
+              <input type="checkbox" checked={featureFlags?.history} onChange={(e) => onUpdateFeatureFlag("history", e.target.checked)} />
+            </div>
+            <div className="toggleRow">
+              <span className="label">Enterprise SSO</span>
+              <input type="checkbox" checked={featureFlags?.enterpriseSSO} onChange={(e) => onUpdateFeatureFlag("enterpriseSSO", e.target.checked)} />
+            </div>
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Audit log</h3>
+            {auditLog?.length ? (
+              <div className="auditList">
+                {auditLog.map((event) => {
+                  const detail = event?.detail && Object.keys(event.detail).length
+                    ? Object.entries(event.detail).map(([k, v]) => `${k}: ${v}`).join(" • ")
+                    : "—";
+                  return (
+                    <div key={event.id} className="auditItem">
+                      <div className="label">{event.type}</div>
+                      <div className="auditMeta">{formatDate(event.at, { dateStyle: "medium", timeStyle: "short" })} • {event.actor || "—"}</div>
+                      <div className="limitNote">{detail}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="limitNote">No activity logged yet.</div>
+            )}
+            <button className="btn btnSecondary" type="button" onClick={onClearAuditLog} style={{ marginTop: 10 }}>
+              Clear log
+            </button>
           </article>
         </section>
       )}
@@ -1959,14 +2331,14 @@ function AccountPage({
 }
 
 function ContactPage() {
+  const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
-  const [contactSubject, setContactSubject] = useState("");
   const [contactMessage, setContactMessage] = useState("");
   const [contactStatus, setContactStatus] = useState("idle");
   const [contactError, setContactError] = useState("");
 
   const handleContactSubmit = async () => {
-    if (!contactEmail.trim() || !contactSubject.trim() || !contactMessage.trim()) {
+    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
       setContactError("Please complete all fields.");
       setContactStatus("error");
       return;
@@ -1976,27 +2348,27 @@ function ContactPage() {
     setContactError("");
     try {
       const endpoint = `${API_BASE}/api/contact`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: contactEmail.trim(),
-          message: `Subject: ${contactSubject.trim()}\n\n${contactMessage.trim()}`,
-        }),
-      });
-
-      if (!res.ok) {
-        const payload = await res.json().catch(() => ({}));
-        throw new Error(payload?.error || "Message failed. Try again.");
-      }
+      await requestJson(
+        endpoint,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: contactName.trim(),
+            email: contactEmail.trim(),
+            message: contactMessage.trim(),
+          }),
+        },
+        { retries: 2 }
+      );
 
       setContactStatus("sent");
+      setContactName("");
       setContactEmail("");
-      setContactSubject("");
       setContactMessage("");
     } catch (err) {
       setContactStatus("error");
-      setContactError(err?.message || "Message failed. Try again.");
+      setContactError(supportMessage(err, "Message failed. Try again."));
     }
   };
 
@@ -2027,9 +2399,18 @@ function ContactPage() {
       </section>
 
       <section className="contactGrid">
-        <article className="homeCard contactForm contactWide">
-          <h3 className="homeCardTitle">Support</h3>
-          <p className="homeCardText">Email support@rentmaxai.com or send a note below.</p>
+        <article className="homeCard contactForm">
+          <h3 className="homeCardTitle">Send a message</h3>
+          <div className="contactField">
+            <label className="label">Name</label>
+            <input
+              className="inputSm"
+              type="text"
+              placeholder="Your name"
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+            />
+          </div>
           <div className="contactField">
             <label className="label">Email</label>
             <input
@@ -2038,16 +2419,6 @@ function ContactPage() {
               placeholder="you@company.com"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
-            />
-          </div>
-          <div className="contactField">
-            <label className="label">Subject</label>
-            <input
-              className="inputSm"
-              type="text"
-              placeholder="What's this about?"
-              value={contactSubject}
-              onChange={(e) => setContactSubject(e.target.value)}
             />
           </div>
           <div className="contactField">
@@ -2076,12 +2447,18 @@ function ContactPage() {
             <div className="limitNote">{contactError || "Message failed. Try again."}</div>
           )}
         </article>
-        <article className="homeCard">
+        <article className="homeCard contactWide">
           <h3 className="homeCardTitle">Partnerships</h3>
           <p className="homeCardText">
-            Want a partnership? Tell us what you have in mind.
+            Interested in integrations, data partnerships, or co-marketing? Let's build something aligned with your
+            pipeline.
           </p>
-          <div className="limitNote">Email partnerships@rentmaxai.com.</div>
+          <div className="limitNote">Email partnerships@rentmaxai.com with a quick overview and timeline.</div>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Support</h3>
+          <p className="homeCardText">Pro users get priority support and faster responses.</p>
+          <div className="limitNote">Email support@rentmaxai.com for help.</div>
         </article>
       </section>
     </div>
@@ -2093,12 +2470,117 @@ export default function App() {
   const [view, setView] = useState("home");
   const [rentmaxTab, setRentmaxTab] = useState("input");
   const [wealthTab, setWealthTab] = useState("crypto");
-  const [rentmaxMenuOpen, setRentmaxMenuOpen] = useState(false);
-  const [wealthmaxMenuOpen, setWealthmaxMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "dark";
+    const stored = window.localStorage.getItem("rentmax_theme");
+    if (stored === "light" || stored === "dark") return stored;
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
+  const [locale, setLocale] = useState(() => getPref("rentmax_locale", "en-US"));
+  const [currency, setCurrency] = useState(() => getPref("rentmax_currency", "USD"));
+  const [unitSystem, setUnitSystem] = useState(() => getPref("rentmax_units", "sqft"));
+  const [orgs, setOrgs] = useState(() => {
+    if (typeof window === "undefined") return [{ id: "org_main", name: "Main" }];
+    try {
+      const stored = JSON.parse(window.localStorage.getItem("rentmax_orgs") || "null");
+      if (Array.isArray(stored) && stored.length) return stored;
+    } catch {}
+    return [{ id: "org_main", name: "Main" }];
+  });
+  const [activeOrgId, setActiveOrgId] = useState(() => getPref("rentmax_active_org", "org_main"));
+  const [brandingByOrg, setBrandingByOrg] = useState(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_branding") || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const [orgUsersByOrg, setOrgUsersByOrg] = useState(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_org_users") || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const [featureFlags, setFeatureFlags] = useState(() => {
+    const defaults = { shareLinks: true, pdfPreview: true, history: true, enterpriseSSO: false };
+    if (typeof window === "undefined") return defaults;
+    try {
+      const stored = JSON.parse(window.localStorage.getItem("rentmax_feature_flags") || "null") || {};
+      return { ...defaults, ...stored };
+    } catch {
+      return defaults;
+    }
+  });
+  const [auditLog, setAuditLog] = useState(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_audit_log") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [isOnline, setIsOnline] = useState(() => (typeof window === "undefined" ? true : window.navigator.onLine));
+  const [shareModal, setShareModal] = useState(null);
+  const [historyModal, setHistoryModal] = useState(null);
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const [quickAddPanelOpen, setQuickAddPanelOpen] = useState(false);
+  const [quickAddForm, setQuickAddForm] = useState({ address: "", beds: "", baths: "", sqft: "", targetRent: "" });
+  const [tourStep, setTourStep] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    return window.localStorage.getItem("rentmax_tour_done") === "1" ? -1 : 0;
+  });
+  const [showNpsPrompt, setShowNpsPrompt] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("rentmax_nps_done") !== "1";
+  });
+  const [npsScore, setNpsScore] = useState(null);
+  const [npsComment, setNpsComment] = useState("");
+  const [npsStatus, setNpsStatus] = useState("idle");
+  const [lastExportSnapshot, setLastExportSnapshot] = useState("");
+  const [lastExportAt, setLastExportAt] = useState(null);
+  const shouldShowNps = () => {
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem("rentmax_nps_done") !== "1";
+  };
+  const [exportTemplate, setExportTemplate] = useState(() => getPref("rentmax_export_template", "lender"));
+  const [shareTokens, setShareTokens] = useState(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_share_tokens") || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const [shareContext, setShareContext] = useState(null);
+  const [readOnlyNotice, setReadOnlyNotice] = useState("");
+  const [recentlyViewed, setRecentlyViewed] = useState(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_recently_viewed") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [navCollapsed, setNavCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("rentmax_nav_collapsed") === "1";
+  });
+  const [globalSearch, setGlobalSearch] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return window.localStorage.getItem("rentmax_global_search") || "";
+  });
+  const [savedSearches, setSavedSearches] = useState(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_saved_searches") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const globalSearchRef = useRef(null);
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
   const [autofillStatus, setAutofillStatus] = useState("idle");
@@ -2110,24 +2592,36 @@ export default function App() {
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
   const [form, setForm] = useState({ ...DEFAULTS });
+  const [formErrors, setFormErrors] = useState({});
+  const [lastSavedSnapshot, setLastSavedSnapshot] = useState("");
+  const [lastSavedAt, setLastSavedAt] = useState(null);
 
   // Sticky focus (required by Inputs.jsx)
   const [activeField, setActiveField] = useState(null);
   const [selection, setSelection] = useState({ start: null, end: null });
+  const guardReadOnly = (message = "This shared report is read-only.") => {
+    if (!isReadOnly) return false;
+    setReadOnlyNotice(message);
+    return true;
+  };
   const setField = (key, value, selStart, selEnd) => {
+    if (guardReadOnly()) return;
     setForm((f) => ({ ...f, [key]: value }));
     setActiveField(key);
     const start = typeof selStart === "number" ? selStart : null;
     const end = typeof selEnd === "number" ? selEnd : start;
     setSelection({ start, end });
   };
-  const setFieldExternal = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const setFieldExternal = (key, value) => {
+    if (guardReadOnly()) return;
+    setForm((f) => ({ ...f, [key]: value }));
+  };
   const clearStickyFocus = () => {
     setActiveField(null);
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "insights", "rentmax", "reports", "premium", "wealthmax", "contact", "account"];
+  const validViews = ["home", "rentmax", "reports", "premium", "wealthmax", "contact", "account"];
   const normalizePath = (path) => {
     const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
     if (!trimmed) return "home";
@@ -2143,15 +2637,117 @@ export default function App() {
       }
     }
   };
-  const closeNavMenus = () => {
-    setRentmaxMenuOpen(false);
-    setWealthmaxMenuOpen(false);
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("rentmax_theme", next);
+    }
+  };
+  const addOrg = () => {
+    const name = window.prompt("Organization name");
+    if (!name) return;
+    const id = `org_${Date.now()}`;
+    const next = [...orgs, { id, name: name.trim() }];
+    setOrgs(next);
+    setActiveOrgId(id);
+    logEvent("org.create", { id, name: name.trim() });
+  };
+  const updateOrgName = (id, name) => {
+    if (!id) return;
+    const nextName = String(name || "").trim();
+    if (!nextName) return;
+    setOrgs((prev) => prev.map((org) => (org.id === id ? { ...org, name: nextName } : org)));
+    logEvent("org.rename", { id, name: nextName });
+  };
+  const updateBranding = (patch) => {
+    setBrandingByOrg((prev) => {
+      const current = prev[activeOrgId] || {};
+      return { ...prev, [activeOrgId]: { ...current, ...patch } };
+    });
+  };
+  const updateFeatureFlag = (key, value) => {
+    setFeatureFlags((prev) => ({ ...prev, [key]: value }));
+  };
+  const logEvent = (type, detail = {}) => {
+    const entry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      type,
+      detail,
+      at: new Date().toISOString(),
+      orgId: activeOrgId,
+      actor: user?.email || "guest",
+    };
+    setAuditLog((prev) => [entry, ...prev].slice(0, 200));
+  };
+  const addOrgUser = () => {
+    const name = window.prompt("User name");
+    if (!name) return;
+    const email = window.prompt("Email address") || "";
+    const role = window.prompt("Role (Admin, Analyst, Viewer)", "Analyst") || "Analyst";
+    const entry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name: name.trim(),
+      email: email.trim(),
+      role: role.trim() || "Analyst",
+    };
+    setOrgUsersByOrg((prev) => {
+      const list = prev[activeOrgId] || [];
+      return { ...prev, [activeOrgId]: [entry, ...list] };
+    });
+    logEvent("org.user.add", { name: entry.name, email: entry.email, role: entry.role });
+  };
+  const updateOrgUserRole = (id, role) => {
+    setOrgUsersByOrg((prev) => {
+      const list = prev[activeOrgId] || [];
+      const next = list.map((u) => (u.id === id ? { ...u, role } : u));
+      return { ...prev, [activeOrgId]: next };
+    });
+    logEvent("org.user.role", { id, role });
+  };
+  const removeOrgUser = (id) => {
+    setOrgUsersByOrg((prev) => {
+      const list = prev[activeOrgId] || [];
+      return { ...prev, [activeOrgId]: list.filter((u) => u.id !== id) };
+    });
+    logEvent("org.user.remove", { id });
+  };
+  const clearAuditLog = () => {
+    setAuditLog((prev) => prev.filter((event) => event.orgId !== activeOrgId));
+  };
+  const openShare = (id) => {
+    setShareModal({ id, role: "viewer", link: "" });
+  };
+  const generateShareLink = () => {
+    if (!shareModal?.id) return;
+    const token = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const entry = { id: shareModal.id, role: shareModal.role, orgId: activeOrgId };
+    setShareTokens((prev) => ({ ...prev, [token]: entry }));
+    const url = `${window.location.origin}/rentmax?share=${token}`;
+    setShareModal((prev) => ({ ...prev, link: url }));
+    logEvent("report.share", { id: shareModal.id, role: shareModal.role });
+  };
+  const addSavedSearch = () => {
+    const q = globalSearch.trim();
+    if (!q) return;
+    if (savedSearches.includes(q)) return;
+    setSavedSearches((prev) => [q, ...prev].slice(0, 8));
+  };
+  const removeSavedSearch = (q) => {
+    setSavedSearches((prev) => prev.filter((x) => x !== q));
   };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const updateTheme = () => setTheme(media.matches ? "dark" : "light");
+    const updateTheme = () => {
+      const stored = window.localStorage.getItem("rentmax_theme");
+      if (stored === "light" || stored === "dark") {
+        setTheme(stored);
+        return;
+      }
+      setTheme(media.matches ? "dark" : "light");
+    };
     updateTheme();
     if (media.addEventListener) {
       media.addEventListener("change", updateTheme);
@@ -2160,6 +2756,131 @@ export default function App() {
     media.addListener(updateTheme);
     return () => media.removeListener(updateTheme);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_nav_collapsed", navCollapsed ? "1" : "0");
+  }, [navCollapsed]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_saved_searches", JSON.stringify(savedSearches));
+  }, [savedSearches]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_global_search", globalSearch);
+  }, [globalSearch]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_report_columns", JSON.stringify(columnVisibility));
+  }, [columnVisibility]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_saved_views", JSON.stringify(savedViews));
+  }, [savedViews]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_locale", locale);
+    window.__rentmax_locale = locale;
+  }, [locale]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_currency", currency);
+    window.__rentmax_currency = currency;
+  }, [currency]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_units", unitSystem);
+  }, [unitSystem]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_orgs", JSON.stringify(orgs));
+  }, [orgs]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_active_org", activeOrgId);
+  }, [activeOrgId]);
+
+  useEffect(() => {
+    if (!orgs.find((org) => org.id === activeOrgId)) {
+      setActiveOrgId(orgs[0]?.id || "org_main");
+    }
+  }, [orgs, activeOrgId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_branding", JSON.stringify(brandingByOrg));
+  }, [brandingByOrg]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_org_users", JSON.stringify(orgUsersByOrg));
+  }, [orgUsersByOrg]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_feature_flags", JSON.stringify(featureFlags));
+  }, [featureFlags]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_audit_log", JSON.stringify(auditLog));
+  }, [auditLog]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_export_template", exportTemplate);
+  }, [exportTemplate]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_share_tokens", JSON.stringify(shareTokens));
+  }, [shareTokens]);
+
+  useEffect(() => {
+    if (!featureFlags.history) setHistoryModal(null);
+    if (!featureFlags.shareLinks) setShareModal(null);
+    if (!featureFlags.pdfPreview) setPdfPreviewOpen(false);
+  }, [featureFlags.history, featureFlags.shareLinks, featureFlags.pdfPreview]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_recently_viewed", JSON.stringify(recentlyViewed));
+  }, [recentlyViewed]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!showChecklist) {
+      window.localStorage.setItem("rentmax_onboarding_dismissed", "1");
+    }
+  }, [showChecklist]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (compareEver) {
+      window.localStorage.setItem("rentmax_compare_used", "1");
+    }
+  }, [compareEver]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2219,38 +2940,57 @@ export default function App() {
   const [scenarios, setScenarios] = useState([]);
   const [scenarioName, setScenarioName] = useState("Property 1");
   const [selectedId, setSelectedId] = useState("");
+  const [scenariosLoaded, setScenariosLoaded] = useState(false);
+  const scenariosForOrg = useMemo(() => {
+    return scenarios.filter((s) => (s.orgId || "org_main") === activeOrgId);
+  }, [scenarios, activeOrgId]);
+  const orgUsers = useMemo(() => {
+    return orgUsersByOrg[activeOrgId] || [];
+  }, [orgUsersByOrg, activeOrgId]);
+  const activeUserRole = useMemo(() => {
+    if (shareContext?.role === "viewer") return "Viewer";
+    const email = String(user?.email || "").toLowerCase();
+    const member = orgUsers.find((entry) => String(entry?.email || "").toLowerCase() === email);
+    if (member?.role) return member.role;
+    return user ? "Admin" : "Analyst";
+  }, [shareContext?.role, user, orgUsers]);
+  const canExport = activeUserRole !== "Viewer";
+  const isReadOnly = shareContext?.role === "viewer" || (user && activeUserRole === "Viewer");
   useEffect(() => {
     const arr = loadLS();
-    setScenarios(arr);
-    if (arr.length && !selectedId) setSelectedId(arr[0].id);
+    const normalized = Array.isArray(arr)
+      ? arr.map((s) => ({
+          ...s,
+          updatedAt: s.updatedAt || s.createdAt || new Date().toISOString(),
+          tags: Array.isArray(s.tags) ? s.tags : [],
+          history: Array.isArray(s.history) ? s.history : [],
+          orgId: s.orgId || activeOrgId,
+        }))
+      : [];
+    setScenarios(normalized);
+    setScenariosLoaded(true);
   }, []);
 
-  const seedSampleReports = () => {
-    setScenarios((prev) => {
-      if (prev.some((s) => String(s.id).startsWith("sample_"))) return prev;
-      const now = new Date().toISOString();
-      const samples = SAMPLE_SCENARIOS.map((s) => ({
-        ...s,
-        values: { ...DEFAULTS, ...s.values },
-        createdAt: now,
-        updatedAt: now,
-      }));
-      const next = [...prev, ...samples];
-      saveLS(next);
-      setSelectedId((id) => id || next[0]?.id || "");
-      return next;
-    });
-  };
+  useEffect(() => {
+    if (selectedId && scenariosForOrg.some((s) => s.id === selectedId)) return;
+    setSelectedId(scenariosForOrg[0]?.id || "");
+  }, [scenariosForOrg, selectedId]);
+
+  useEffect(() => {
+    if (lastSavedSnapshot) return;
+    setLastSavedSnapshot(JSON.stringify(form));
+  }, []);
 
   const [authMode, setAuthMode] = useState("signup");
   const [authFirstName, setAuthFirstName] = useState("");
   const [authLastName, setAuthLastName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [authConfirmPassword, setAuthConfirmPassword] = useState("");
   const [authStatus, setAuthStatus] = useState("idle");
-  const [authResendStatus, setAuthResendStatus] = useState("idle");
   const [authError, setAuthError] = useState("");
-  const [authNotice, setAuthNotice] = useState("");
+  const [authInfo, setAuthInfo] = useState("");
+  const [authSsoDomain, setAuthSsoDomain] = useState("");
   const [user, setUser] = useState(null);
   const [cloudStatus, setCloudStatus] = useState("idle");
   const [cloudError, setCloudError] = useState("");
@@ -2258,6 +2998,14 @@ export default function App() {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [importMenuOpen, setImportMenuOpen] = useState(false);
   const [showPremiumBanner, setShowPremiumBanner] = useState(false);
+  const [showChecklist, setShowChecklist] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem("rentmax_onboarding_dismissed") !== "1";
+  });
+  const [compareEver, setCompareEver] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("rentmax_compare_used") === "1";
+  });
   const [usageTick, setUsageTick] = useState(0);
   const [proStatusNote, setProStatusNote] = useState("");
   const [billingInfo, setBillingInfo] = useState(null);
@@ -2273,8 +3021,23 @@ export default function App() {
   const [profileLastName, setProfileLastName] = useState("");
   const [profileStatus, setProfileStatus] = useState("idle");
   const [profileError, setProfileError] = useState("");
-  const [deleteStatus, setDeleteStatus] = useState("idle");
-  const [deleteError, setDeleteError] = useState("");
+  const [mfaStatus, setMfaStatus] = useState("idle");
+  const [mfaError, setMfaError] = useState("");
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaQrCode, setMfaQrCode] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("rentmax_2fa_enabled") === "1";
+  });
+  const [activeSessions, setActiveSessions] = useState(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_active_sessions") || "[]");
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     if (!supabase) return;
@@ -2290,10 +3053,60 @@ export default function App() {
   useEffect(() => {
     if (user) {
       setShowAuthModal(false);
-      setAuthError("");
-      setAuthNotice("");
     }
   }, [user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_active_sessions", JSON.stringify(activeSessions));
+  }, [activeSessions]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!user) return;
+    const currentId =
+      window.localStorage.getItem("rentmax_session_id") ||
+      `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    window.localStorage.setItem("rentmax_session_id", currentId);
+    const label = `${window.navigator.platform || "Device"} • ${window.navigator.userAgent.includes("Mobile") ? "Mobile" : "Desktop"}`;
+    setActiveSessions((prev) => {
+      const filtered = Array.isArray(prev) ? prev.filter((item) => item.id !== currentId) : [];
+      const next = [
+        {
+          id: currentId,
+          label,
+          lastSeenAt: new Date().toISOString(),
+          current: true,
+        },
+        ...filtered.map((item) => ({ ...item, current: false })),
+      ];
+      return next.slice(0, 12);
+    });
+  }, [user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (twoFactorEnabled) window.localStorage.setItem("rentmax_2fa_enabled", "1");
+    else window.localStorage.removeItem("rentmax_2fa_enabled");
+  }, [twoFactorEnabled]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (tourStep === -1) window.localStorage.setItem("rentmax_tour_done", "1");
+  }, [tourStep]);
+
+  useEffect(() => {
+    if (!user || !activeOrgId) return;
+    setOrgUsersByOrg((prev) => {
+      const current = prev[activeOrgId];
+      if (Array.isArray(current) && current.length) return prev;
+      const meta = user?.user_metadata || {};
+      const fallbackName = user?.email ? user.email.split("@")[0] : "Owner";
+      const name = meta.full_name || `${meta.first_name || ""} ${meta.last_name || ""}`.trim() || fallbackName;
+      const entry = { id: user.id || `user_${Date.now()}`, name, email: user.email || "", role: "Admin" };
+      return { ...prev, [activeOrgId]: [entry] };
+    });
+  }, [user, activeOrgId]);
 
   useEffect(() => {
     if (!user) {
@@ -2318,20 +3131,24 @@ export default function App() {
   }, [user]);
 
   useEffect(() => {
+    if (!user) {
+      setTwoFactorEnabled(false);
+      setMfaFactorId("");
+      setMfaQrCode("");
+      setMfaCode("");
+      setMfaStatus("idle");
+      setMfaError("");
+      return;
+    }
+    refreshMfaState();
+  }, [user]);
+
+  useEffect(() => {
     if (!showAuthModal) return;
     setAuthMode("signup");
     setAuthError("");
-    setAuthNotice("");
+    setAuthInfo("");
   }, [showAuthModal]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const pendingError = window.sessionStorage.getItem("rentmax_auth_error");
-    if (!pendingError) return;
-    window.sessionStorage.removeItem("rentmax_auth_error");
-    setAuthError(pendingError);
-    setShowAuthModal(true);
-  }, []);
 
   const isPro = useMemo(() => {
     if (typeof window !== "undefined") {
@@ -2363,23 +3180,22 @@ export default function App() {
     }
   };
 
-  const usageKey = () => "rentmax_usage";
+  const usageKey = () => {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    return `rentmax_usage_${now.getFullYear()}-${month}`;
+  };
   const readUsage = () => {
-    if (typeof window === "undefined") return { reports: 0 };
+    if (typeof window === "undefined") return { exports: 0, autofill: 0 };
     try {
       const raw = window.localStorage.getItem(usageKey());
-      let parsed = raw ? JSON.parse(raw) : null;
-      if (!parsed) {
-        const now = new Date();
-        const month = String(now.getMonth() + 1).padStart(2, "0");
-        const legacyRaw = window.localStorage.getItem(`rentmax_usage_${now.getFullYear()}-${month}`);
-        parsed = legacyRaw ? JSON.parse(legacyRaw) : {};
-      }
+      const parsed = raw ? JSON.parse(raw) : {};
       return {
-        reports: Number(parsed.reports ?? parsed.exports) || 0,
+        exports: Number(parsed.exports) || 0,
+        autofill: Number(parsed.autofill) || 0,
       };
     } catch {
-      return { reports: 0 };
+      return { exports: 0, autofill: 0 };
     }
   };
   const writeUsage = (next) => {
@@ -2412,7 +3228,8 @@ export default function App() {
     return true;
   };
 
-  const FREE_REPORT_LIMIT = 10;
+  const FREE_EXPORT_LIMIT = 10;
+  const FREE_AUTOFILL_LIMIT = 5;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2464,41 +3281,32 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (!scenariosLoaded) return;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("share");
+    if (!token) return;
+    const entry = shareTokens[token];
+    if (!entry) return;
+    setShareContext(entry);
+    if (entry.orgId) setActiveOrgId(entry.orgId);
+    setPage("rentmax");
+    loadScenario(entry.id);
+    params.delete("share");
+    const next = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${next ? `?${next}` : ""}`);
+  }, [shareTokens, scenariosLoaded]);
+
+  useEffect(() => {
+    if (!isReadOnly) setReadOnlyNotice("");
+  }, [isReadOnly]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     if (window.location.pathname !== "/auth/callback") return;
     if (!supabase) return;
-    const finalizeAuth = async () => {
-      try {
-        const url = new URL(window.location.href);
-        const code = url.searchParams.get("code");
-        const tokenHash = url.searchParams.get("token_hash");
-        const type = url.searchParams.get("type");
-        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-        const accessToken = hashParams.get("access_token");
-        const refreshToken = hashParams.get("refresh_token");
-        if (tokenHash && type) {
-          const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-          if (error) throw error;
-        } else if (code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(code);
-          if (error) throw error;
-        } else if (accessToken && refreshToken) {
-          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.auth.getSession();
-          if (error) throw error;
-        }
-      } catch (error) {
-        console.error("Auth callback error:", error);
-        if (typeof window !== "undefined") {
-          const message = error?.message || "Email verification failed. Please resend the confirmation email.";
-          window.sessionStorage.setItem("rentmax_auth_error", message);
-        }
-      } finally {
-        window.location.replace("/");
-      }
-    };
-    finalizeAuth();
+    supabase.auth.getSession().then(() => {
+      window.location.replace("/");
+    });
   }, []);
 
   useEffect(() => {
@@ -2528,14 +3336,81 @@ export default function App() {
     }
     setAuthStatus("loading");
     setAuthError("");
-    setAuthNotice("");
     const { error } = await supabase.auth.signInWithPassword({
       email: authEmail,
       password: authPassword,
     });
     setAuthStatus("idle");
     if (error) setAuthError(error.message);
-    else setShowAuthModal(false);
+    else {
+      setAuthInfo("");
+      setShowAuthModal(false);
+    }
+  };
+
+  const signInWithMagicLink = async () => {
+    if (!supabase) {
+      setAuthError("Supabase is not configured.");
+      return;
+    }
+    if (!authEmail.trim()) {
+      setAuthError("Enter your email first.");
+      return;
+    }
+    setAuthStatus("loading");
+    setAuthError("");
+    setAuthInfo("");
+    const { error } = await supabase.auth.signInWithOtp({
+      email: authEmail.trim(),
+      options: {
+        emailRedirectTo:
+          typeof window === "undefined" ? undefined : `${window.location.origin}/auth/callback`,
+      },
+    });
+    setAuthStatus("idle");
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+    setAuthInfo("Magic link sent. Check your inbox to continue.");
+  };
+
+  const signInWithSSO = async () => {
+    if (!supabase) {
+      setAuthError("Supabase is not configured.");
+      return;
+    }
+    if (!featureFlags?.enterpriseSSO) {
+      setAuthError("Enterprise SSO is not enabled for this workspace.");
+      return;
+    }
+    const domain = authSsoDomain.trim();
+    if (!domain) {
+      setAuthError("Enter your company domain (example.com).");
+      return;
+    }
+    setAuthStatus("loading");
+    setAuthError("");
+    setAuthInfo("");
+    const ssoFn = supabase.auth?.signInWithSSO;
+    if (typeof ssoFn !== "function") {
+      setAuthStatus("idle");
+      setAuthError("SSO is unavailable in this auth client.");
+      return;
+    }
+    const { error } = await ssoFn({
+      domain,
+      options: {
+        redirectTo:
+          typeof window === "undefined" ? undefined : `${window.location.origin}/auth/callback`,
+      },
+    });
+    setAuthStatus("idle");
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+    setAuthInfo("Redirecting to your SSO provider.");
   };
 
   const signUpWithEmail = async () => {
@@ -2555,12 +3430,15 @@ export default function App() {
       setAuthError("Password must be at least 8 characters.");
       return;
     }
+    if (authPassword !== authConfirmPassword) {
+      setAuthError("Passwords do not match.");
+      return;
+    }
     setAuthStatus("loading");
     setAuthError("");
-    setAuthNotice("");
+    setAuthInfo("");
     const first = authFirstName.trim();
     const last = authLastName.trim();
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
     const { data, error } = await supabase.auth.signUp({
       email: authEmail,
       password: authPassword,
@@ -2570,41 +3448,206 @@ export default function App() {
           last_name: last,
           full_name: `${first} ${last}`.trim(),
         },
-        ...(origin ? { emailRedirectTo: `${origin}/auth/callback` } : {}),
       },
     });
     setAuthStatus("idle");
-    if (error) setAuthError(error.message);
-    else if (data?.session) setShowAuthModal(false);
-    else setAuthNotice("Check your email to confirm your account, then sign in.");
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+    if (!data?.session) {
+      setAuthMode("signin");
+      setAuthInfo("Verification email sent. Confirm your email before signing in.");
+      return;
+    }
+    setShowAuthModal(false);
   };
 
-  const resendConfirmation = async () => {
+  const resendVerificationEmail = async (emailArg) => {
+    const email = String(emailArg || authEmail || user?.email || "").trim();
     if (!supabase) {
       setAuthError("Supabase is not configured.");
       return;
     }
-    if (!authEmail.trim()) {
+    if (!email) {
       setAuthError("Enter your email first.");
       return;
     }
-    setAuthResendStatus("loading");
+    setAuthStatus("loading");
     setAuthError("");
-    setAuthNotice("");
-    const { error } = await supabase.auth.resend({
+    setAuthInfo("");
+    const resendFn = supabase.auth?.resend;
+    if (typeof resendFn !== "function") {
+      setAuthStatus("idle");
+      setAuthError("Verification resend is unavailable.");
+      return;
+    }
+    const { error } = await resendFn({
       type: "signup",
-      email: authEmail,
+      email,
+      options: {
+        emailRedirectTo:
+          typeof window === "undefined" ? undefined : `${window.location.origin}/auth/callback`,
+      },
     });
-    setAuthResendStatus("idle");
-    if (error) setAuthError(error.message);
-    else setAuthNotice("Confirmation email resent. Check your inbox.");
+    setAuthStatus("idle");
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+    setAuthInfo("Verification email resent.");
   };
 
 
   const signOut = async () => {
     if (!supabase) return;
+    const currentId =
+      typeof window !== "undefined" ? window.localStorage.getItem("rentmax_session_id") : null;
     await supabase.auth.signOut();
+    if (currentId) {
+      setActiveSessions((prev) => prev.filter((session) => session.id !== currentId));
+    }
     clearLocalPro();
+  };
+
+  const revokeSession = (sessionId) => {
+    if (!sessionId) return;
+    setActiveSessions((prev) => prev.filter((session) => session.id !== sessionId));
+  };
+
+  const signOutOtherSessions = async () => {
+    const currentId =
+      typeof window !== "undefined" ? window.localStorage.getItem("rentmax_session_id") : null;
+    setActiveSessions((prev) => prev.filter((session) => session.id === currentId));
+    const signOutFn = supabase?.auth?.signOut;
+    if (typeof signOutFn === "function") {
+      try {
+        await signOutFn({ scope: "others" });
+      } catch {}
+    }
+  };
+
+  const refreshMfaState = async () => {
+    const mfaApi = supabase?.auth?.mfa;
+    if (!mfaApi || typeof mfaApi.listFactors !== "function") return;
+    const { data, error } = await mfaApi.listFactors();
+    if (error) return;
+    const all = Array.isArray(data?.all) ? data.all : [];
+    const totp = Array.isArray(data?.totp) ? data.totp : [];
+    const factors = [...all, ...totp];
+    const verified = factors.find((item) => item.status === "verified");
+    setTwoFactorEnabled(Boolean(verified));
+    setMfaFactorId(verified?.id || factors[0]?.id || "");
+  };
+
+  const enableMfa = async () => {
+    const mfaApi = supabase?.auth?.mfa;
+    if (!mfaApi || typeof mfaApi.enroll !== "function") {
+      setMfaError("MFA is unavailable in this environment.");
+      return;
+    }
+    setMfaStatus("loading");
+    setMfaError("");
+    setMfaQrCode("");
+    try {
+      const { data, error } = await mfaApi.enroll({
+        factorType: "totp",
+        friendlyName: "RentMax Authenticator",
+      });
+      if (error) {
+        setMfaStatus("error");
+        setMfaError(error.message || "Unable to start 2FA setup.");
+        return;
+      }
+      setMfaFactorId(data?.id || "");
+      setMfaQrCode(data?.totp?.qr_code || data?.totp?.uri || "");
+      setMfaStatus("idle");
+    } catch (error) {
+      setMfaStatus("error");
+      setMfaError(error?.message || "Unable to start 2FA setup.");
+    }
+  };
+
+  const verifyMfa = async () => {
+    const mfaApi = supabase?.auth?.mfa;
+    if (!mfaApi) {
+      setMfaError("MFA is unavailable in this environment.");
+      return;
+    }
+    if (!mfaFactorId || !mfaCode.trim()) {
+      setMfaError("Enter the 6-digit code to verify.");
+      return;
+    }
+    setMfaStatus("loading");
+    setMfaError("");
+    try {
+      let error = null;
+      if (typeof mfaApi.challengeAndVerify === "function") {
+        const res = await mfaApi.challengeAndVerify({
+          factorId: mfaFactorId,
+          code: mfaCode.trim(),
+        });
+        error = res?.error || null;
+      } else if (typeof mfaApi.challenge === "function" && typeof mfaApi.verify === "function") {
+        const challenge = await mfaApi.challenge({ factorId: mfaFactorId });
+        if (challenge?.error) {
+          error = challenge.error;
+        } else {
+          const verifyRes = await mfaApi.verify({
+            factorId: mfaFactorId,
+            challengeId: challenge?.data?.id,
+            code: mfaCode.trim(),
+          });
+          error = verifyRes?.error || null;
+        }
+      } else {
+        error = { message: "MFA verification methods are unavailable." };
+      }
+      if (error) {
+        setMfaStatus("error");
+        setMfaError(error.message || "Unable to verify 2FA.");
+        return;
+      }
+      setMfaStatus("success");
+      setMfaCode("");
+      setTwoFactorEnabled(true);
+      await refreshMfaState();
+    } catch (error) {
+      setMfaStatus("error");
+      setMfaError(error?.message || "Unable to verify 2FA.");
+    }
+  };
+
+  const disableMfa = async () => {
+    const mfaApi = supabase?.auth?.mfa;
+    if (!mfaApi || typeof mfaApi.unenroll !== "function") {
+      setTwoFactorEnabled(false);
+      setMfaQrCode("");
+      setMfaCode("");
+      return;
+    }
+    if (!mfaFactorId) {
+      setMfaError("No factor to disable.");
+      return;
+    }
+    setMfaStatus("loading");
+    setMfaError("");
+    try {
+      const { error } = await mfaApi.unenroll({ factorId: mfaFactorId });
+      if (error) {
+        setMfaStatus("error");
+        setMfaError(error.message || "Unable to disable 2FA.");
+        return;
+      }
+      setTwoFactorEnabled(false);
+      setMfaFactorId("");
+      setMfaQrCode("");
+      setMfaCode("");
+      setMfaStatus("success");
+    } catch (error) {
+      setMfaStatus("error");
+      setMfaError(error?.message || "Unable to disable 2FA.");
+    }
   };
 
   const loadBillingInfo = async () => {
@@ -2612,16 +3655,17 @@ export default function App() {
     setBillingStatus("loading");
     setBillingError("");
     try {
-      const res = await fetch(`${API_BASE}/api/billing-info`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: user.email, userId: user.id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error || "Unable to load billing info.");
-      }
+      const { data } = await requestJson(
+        `${API_BASE}/api/billing-info`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: user.email, userId: user.id }),
+        },
+        { retries: 2 }
+      );
       setBillingInfo(data);
+      logEvent("billing.info", { status: data?.subscription?.status || "unknown" });
       const status = data?.subscription?.status || null;
       if (status && !["active", "trialing", "past_due"].includes(status)) {
         clearLocalPro();
@@ -2632,7 +3676,9 @@ export default function App() {
       setBillingStatus("idle");
     } catch (err) {
       setBillingStatus("error");
-      setBillingError(err?.message || "Unable to load billing info.");
+      const message = supportMessage(err, "Unable to load billing info.");
+      setBillingError(message);
+      logEvent("billing.error", { error: message });
     }
   };
 
@@ -2645,16 +3691,17 @@ export default function App() {
     setPortalStatus("loading");
     setPortalError("");
     try {
-      const res = await fetch(`${API_BASE}/api/create-portal-session`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: user.email, userId: user.id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.error || "Unable to open billing portal.");
-      }
+      const { data } = await requestJson(
+        `${API_BASE}/api/create-portal-session`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: user.email, userId: user.id }),
+        },
+        { retries: 2 }
+      );
       if (data?.url) {
+        logEvent("billing.portal.open", {});
         window.location.href = data.url;
       } else {
         throw new Error("Unable to open billing portal.");
@@ -2662,7 +3709,9 @@ export default function App() {
       setPortalStatus("idle");
     } catch (err) {
       setPortalStatus("error");
-      setPortalError(err?.message || "Unable to open billing portal.");
+      const message = supportMessage(err, "Unable to open billing portal.");
+      setPortalError(message);
+      logEvent("billing.portal.error", { error: message });
     }
   };
 
@@ -2720,46 +3769,6 @@ export default function App() {
     setProfileStatus("success");
   };
 
-  const deleteAccount = async () => {
-    if (!supabase || !user) {
-      setDeleteError("Sign in to delete your account.");
-      return;
-    }
-    if (typeof window !== "undefined") {
-      const ok = window.confirm("Delete your account permanently? This cannot be undone.");
-      if (!ok) return;
-    }
-    setDeleteStatus("loading");
-    setDeleteError("");
-    try {
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-      const accessToken = sessionData?.session?.access_token;
-      if (!accessToken) throw new Error("No active session.");
-      const res = await fetch(`${API_BASE}/api/delete-account`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ userId: user.id }),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload?.error || "Unable to delete account.");
-      }
-      await supabase.auth.signOut();
-      clearLocalPro();
-      setUser(null);
-      setDeleteStatus("success");
-      setShowAuthModal(false);
-      setPage("home");
-    } catch (err) {
-      setDeleteStatus("error");
-      setDeleteError(err?.message || "Unable to delete account.");
-    }
-  };
-
   const syncToCloud = async () => {
     if (!supabase || !user) {
       setCloudError("Sign in to sync.");
@@ -2774,6 +3783,9 @@ export default function App() {
       values: s.values,
       created_at: s.createdAt,
       updated_at: new Date().toISOString(),
+      tags: Array.isArray(s.tags) ? s.tags : [],
+      history: Array.isArray(s.history) ? s.history : [],
+      org_id: s.orgId || activeOrgId,
     }));
     const { error } = await supabase
       .from("rentmax_scenarios")
@@ -2791,7 +3803,7 @@ export default function App() {
     setCloudError("");
     const { data, error } = await supabase
       .from("rentmax_scenarios")
-      .select("scenario_id,name,values,created_at")
+      .select("scenario_id,name,values,created_at,updated_at,tags,history,org_id")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
     setCloudStatus("idle");
@@ -2804,6 +3816,10 @@ export default function App() {
       name: row.name,
       values: row.values || {},
       createdAt: row.created_at,
+      updatedAt: row.updated_at || row.created_at,
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      history: Array.isArray(row.history) ? row.history : [],
+      orgId: row.org_id || activeOrgId,
     }));
     setScenarios(next);
     saveLS(next);
@@ -2811,9 +3827,17 @@ export default function App() {
   };
 
   const runAutofill = async (addr) => {
+    if (guardReadOnly()) return;
     const address = (addr || form.address || "").trim();
     if (!address) {
       setAutofillError("Enter an address first.");
+      return;
+    }
+    const ok = canUseUsage("autofill", FREE_AUTOFILL_LIMIT, () =>
+      setAutofillError("Autofill limit reached. Upgrade to Pro for more.")
+    );
+    if (!ok) {
+      logEvent("autofill.blocked", { address, reason: "limit" });
       return;
     }
     setAutofillStatus("loading");
@@ -2821,10 +3845,11 @@ export default function App() {
     setAiSummaryError("");
     try {
       const qs = new URLSearchParams({ address }).toString();
-      const res = await fetch(`${API_BASE}/api/estimates?${qs}`);
-      const json = await res.json().catch(() => ({}));
-
-      if (!res.ok) throw new Error(json.error || "Fetch failed");
+      const { data: json } = await requestJson(
+        `${API_BASE}/api/estimates?${qs}`,
+        undefined,
+        { retries: 3, baseDelayMs: 400, maxDelayMs: 4500 }
+      );
 
       if (json?.beds) setFieldExternal("beds", String(json.beds));
       if (json?.baths) setFieldExternal("baths", String(json.baths));
@@ -2858,81 +3883,237 @@ export default function App() {
         setAiSummaryError("AI summary unavailable. Check OPENAI_API_KEY.");
       }
       setAutofillStatus("success");
+      incrementUsage("autofill");
+      logEvent("autofill.success", { address });
     } catch (err) {
       console.error("Autofill error:", err);
       setAutofillStatus("error");
-      setAutofillError(err.message || "Autofill failed.");
+      const message = supportMessage(err, "Autofill failed.");
+      setAutofillError(message);
       setAiSummary("");
+      logEvent("autofill.error", { address, error: message });
     }
   };
 
   const saveScenario = () => {
-    const ok = consumeUsage("reports", FREE_REPORT_LIMIT, () =>
-      alert("Free plan includes 10 AI reports total. Upgrade to Pro for unlimited reports.")
-    );
-    if (!ok) return;
+    if (guardReadOnly()) return;
+    const nextErrors = {};
+    if (!String(form.address || "").trim()) {
+      nextErrors.address = "Add an address before saving a report.";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
+      return;
+    }
+    setFormErrors({});
     const nextIndex = scenarios.length + 1;
     const fallbackName = `Property ${nextIndex}`;
     const name = (scenarioName || fallbackName).trim() || fallbackName;
     const id = `${Date.now()}`;
-    const item = { id, name, values: form, createdAt: new Date().toISOString() };
+    const nowIso = new Date().toISOString();
+    const item = { id, name, values: form, createdAt: nowIso, updatedAt: nowIso, tags: [], history: [], orgId: activeOrgId };
     const next = [item, ...scenarios];
     setScenarios(next); saveLS(next); setSelectedId(id);
-    if (!scenarioName || scenarioName.startsWith("Property ")) {
-      setScenarioName(`Property ${nextIndex + 1}`);
+    setLastSavedSnapshot(JSON.stringify(form));
+    setLastSavedAt(new Date().toISOString());
+    if (shouldShowNps()) {
+      setShowNpsPrompt(true);
+      setNpsStatus("idle");
     }
+    logEvent("report.create", { id, name });
   };
   const loadScenario = (id) => {
-    const item = scenarios.find((s) => s.id === id);
+    const item = scenariosForOrg.find((s) => s.id === id) || scenarios.find((s) => s.id === id);
     if (!item) return;
-    setForm(item.values); setSelectedId(id);
+    setForm(item.values); setSelectedId(id); setScenarioName(item.name || "");
+    setLastSavedSnapshot(JSON.stringify(item.values));
+    setLastSavedAt(item.createdAt || null);
+    setFormErrors({});
     if (activeField) setActiveField(activeField);
+    setRecentlyViewed((prev) => {
+      const orgId = item.orgId || activeOrgId;
+      const next = [{ id: item.id, name: item.name, at: new Date().toISOString(), orgId }, ...prev.filter((r) => r.id !== item.id)];
+      return next.slice(0, 8);
+    });
+    logEvent("report.view", { id: item.id, name: item.name });
   };
   const deleteScenario = () => {
     if (!selectedId) return;
+    if (guardReadOnly()) return;
     const next = scenarios.filter((s) => s.id !== selectedId);
     setScenarios(next); saveLS(next); setSelectedId(next[0]?.id || "");
+    logEvent("report.delete", { id: selectedId });
   };
   const deleteReportById = (id) => {
+    if (guardReadOnly()) return;
     const next = scenarios.filter((s) => s.id !== id);
     setScenarios(next); saveLS(next); setSelectedId(next[0]?.id || "");
+    logEvent("report.delete", { id });
   };
   const renameScenario = () => {
     if (!selectedId) return;
+    if (guardReadOnly()) return;
     const name = (scenarioName || "Report").trim();
     const next = scenarios.map((s) => s.id === selectedId ? { ...s, name } : s);
+    setScenarios(next); saveLS(next);
+    logEvent("report.rename", { id: selectedId, name });
+  };
+  const updateScenarioById = (id, updater) => {
+    if (guardReadOnly()) return;
+    const next = scenarios.map((s) => {
+      if (s.id !== id) return s;
+      const patch = typeof updater === "function" ? updater(s) : updater;
+      return { ...s, ...patch, values: patch?.values ? patch.values : s.values };
+    });
     setScenarios(next); saveLS(next);
   };
   const duplicateScenario = (id) => {
     const s = scenarios.find((x) => x.id === id);
     if (!s) return;
-    const copy = { ...s, id: `${Date.now()}`, name: `${s.name} (copy)`, createdAt: new Date().toISOString() };
+    if (guardReadOnly()) return;
+    const copy = {
+      ...s,
+      id: `${Date.now()}`,
+      name: `${s.name} (copy)`,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      history: Array.isArray(s.history) ? [...s.history] : [],
+      orgId: s.orgId || activeOrgId,
+    };
     const next = [copy, ...scenarios];
     setScenarios(next); saveLS(next);
+    logEvent("report.duplicate", { id, newId: copy.id });
+  };
+  const pushHistory = (scenario) => {
+    const history = Array.isArray(scenario.history) ? scenario.history : [];
+    const entry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: scenario.name,
+      values: scenario.values,
+      savedAt: new Date().toISOString(),
+    };
+    return [entry, ...history].slice(0, 20);
+  };
+  const updateCurrentScenario = () => {
+    if (guardReadOnly()) return;
+    if (!selectedId) {
+      saveScenario();
+      return;
+    }
+    updateScenarioById(selectedId, (s) => ({
+      ...s,
+      name: (scenarioName || s.name || "Report").trim(),
+      values: form,
+      history: pushHistory(s),
+      updatedAt: new Date().toISOString(),
+    }));
+    setLastSavedSnapshot(JSON.stringify(form));
+    setLastSavedAt(new Date().toISOString());
+    if (shouldShowNps()) {
+      setShowNpsPrompt(true);
+      setNpsStatus("idle");
+    }
+    logEvent("report.update", { id: selectedId });
+  };
+  const restoreScenarioVersion = (scenarioId, versionId) => {
+    const scenario = scenarios.find((s) => s.id === scenarioId);
+    if (!scenario) return;
+    if (guardReadOnly()) return;
+    const history = Array.isArray(scenario.history) ? scenario.history : [];
+    const version = history.find((h) => h.id === versionId);
+    if (!version) return;
+    updateScenarioById(scenarioId, (s) => ({
+      ...s,
+      values: version.values,
+      history: pushHistory(s),
+      updatedAt: new Date().toISOString(),
+    }));
+    if (selectedId === scenarioId) {
+      setForm(version.values);
+      setScenarioName(scenario.name || "");
+      setLastSavedSnapshot(JSON.stringify(version.values));
+      setLastSavedAt(new Date().toISOString());
+    }
+    logEvent("report.restore", { id: scenarioId, versionId });
   };
 
-  // Quick add removed
+  const openQuickAddPanel = () => {
+    if (guardReadOnly()) return;
+    setQuickAddPanelOpen(true);
+    setQuickAddForm({ address: "", beds: "", baths: "", sqft: "", targetRent: "" });
+  };
+  const saveQuickAddProperty = () => {
+    if (guardReadOnly()) return;
+    const address = String(quickAddForm.address || "").trim();
+    if (!address) {
+      setReadOnlyNotice("Address is required to quick add a property.");
+      return;
+    }
+    const values = {
+      ...DEFAULTS,
+      ...quickAddForm,
+      address,
+      targetRent: String(quickAddForm.targetRent || "0"),
+    };
+    const id = `${Date.now()}`;
+    const name = address.split(",")[0] || `Property ${scenarios.length + 1}`;
+    const item = {
+      id,
+      name,
+      values,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      tags: [],
+      history: [],
+      orgId: activeOrgId,
+    };
+    const next = [item, ...scenarios];
+    setScenarios(next);
+    saveLS(next);
+    setSelectedId(id);
+    setScenarioName(name);
+    setForm(values);
+    setLastSavedSnapshot(JSON.stringify(values));
+    setLastSavedAt(new Date().toISOString());
+    setQuickAddPanelOpen(false);
+    logEvent("report.quick_add", { id, name });
+  };
 
   // JSON import/export for reports
   const exportJSON = () => {
+    if (!canExport) {
+      setReadOnlyNotice("Your role does not allow exports.");
+      return;
+    }
     if (!isPro) {
       setShowPremiumBanner(true);
       alert("JSON exports are Pro only.");
       return;
     }
-    const blob = new Blob([JSON.stringify(scenarios, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(scenariosForOrg, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "rentmax_reports.json";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+    rememberExportSnapshot("reports_json");
+    logEvent("report.export_json", { count: scenariosForOrg.length });
   };
   const importJSON = (file) => {
     if (!file) return;
+    if (guardReadOnly()) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const arr = JSON.parse(reader.result);
         if (!Array.isArray(arr)) return;
-        setScenarios(arr); saveLS(arr); setSelectedId(arr[0]?.id || "");
+        const normalized = arr.map((s) => ({
+          ...s,
+          updatedAt: s.updatedAt || s.createdAt || new Date().toISOString(),
+          tags: Array.isArray(s.tags) ? s.tags : [],
+          history: Array.isArray(s.history) ? s.history : [],
+          orgId: s.orgId || activeOrgId,
+        }));
+        setScenarios(normalized); saveLS(normalized); setSelectedId(normalized[0]?.id || "");
+        logEvent("report.import_json", { count: normalized.length });
       } catch {}
     };
     reader.readAsText(file);
@@ -3004,6 +4185,7 @@ export default function App() {
 
   const onImportCSV = (file) => {
     if (!file) return;
+    if (guardReadOnly()) return;
     const reader = new FileReader();
     reader.onload = () => {
       const { header, rows } = parseCSV(String(reader.result || ""));
@@ -3012,8 +4194,27 @@ export default function App() {
     reader.readAsText(file);
   };
 
+  const csvValidation = useMemo(() => {
+    if (!csvMap) return null;
+    const required = ["address", "targetRent"];
+    const missingMap = required.filter((key) => !csvMap.map?.[key]);
+    const missingRows = csvMap.rows.filter((row) => {
+      return required.some((key) => {
+        const header = csvMap.map?.[key];
+        if (!header) return true;
+        return !String(row?.[header] || "").trim();
+      });
+    });
+    return { missingMap, missingRowsCount: missingRows.length, total: csvMap.rows.length };
+  }, [csvMap]);
+
   const commitCsvImport = () => {
     if (!csvMap) return;
+    if (guardReadOnly()) return;
+    if (csvValidation?.missingMap?.length) {
+      alert(`Map required columns: ${csvValidation.missingMap.join(", ")}`);
+      return;
+    }
     const { rows, map } = csvMap;
     const next = [...scenarios];
     rows.forEach((r) => {
@@ -3024,14 +4225,29 @@ export default function App() {
       });
       const name = (vals.address || `Imported ${Date.now() % 10000}`).trim();
       const id = `${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
-      next.unshift({ id, name, values: vals, createdAt: new Date().toISOString() });
+      const nowIso = new Date().toISOString();
+      next.unshift({ id, name, values: vals, createdAt: nowIso, updatedAt: nowIso, tags: [], history: [], orgId: activeOrgId });
     });
     setScenarios(next); saveLS(next); setCsvMap(null);
+    logEvent("report.import_csv", { count: rows.length });
   };
 
   /* ----- CSV/Print ----- */
   const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rememberExportSnapshot = (kind) => {
+    setLastExportSnapshot(JSON.stringify(form));
+    setLastExportAt(new Date().toISOString());
+    logEvent("report.export.snapshot", { kind });
+  };
   const downloadCSV = () => {
+    if (!canExport) {
+      setReadOnlyNotice("Your role does not allow exports.");
+      return;
+    }
+    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
+      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
+    );
+    if (!ok) return;
     const h = [
       "Address","Beds","Baths","SqFt","TargetRent","VacancyRatePct","MgmtFeePct",
       "Insurance","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
@@ -3040,7 +4256,7 @@ export default function App() {
       "VacancyMonthly","MgmtFeeMonthly","EffectiveRentMid",
       "PropertyTaxMonthly","OtherFixedCosts","MonthlyPI","MonthlyPMI",
       "MonthlyCashFlow","AnnualProfit","NOI","CapRatePct","DSCR","CashOnCashPct",
-      "BreakEvenRent","BreakEvenOccPct"
+      "ExportTemplate"
     ];
     const c = runCalc(form);
     const vals = [
@@ -3053,21 +4269,31 @@ export default function App() {
       Math.round(c.monthlyCashFlow), Math.round(c.annualProfit), Math.round(c.noi),
       c.capRate==null?"":(Math.round(c.capRate*100)/100), c.dscr==null?"":(Math.round(c.dscr*100)/100)/100*100,
       c.cashOnCash==null?"":(Math.round(c.cashOnCash*100)/100),
-      c.breakEvenRent==null?"":Math.round(c.breakEvenRent),
-      c.breakEvenOcc==null?"":(Math.round(c.breakEvenOcc*10000)/100)
+      exportTemplate
     ];
     const content = h.join(",") + "\n" + vals.map(csvEscape).join(",") + "\n";
     const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "rentmax_export.csv";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+    rememberExportSnapshot("report_csv");
+    logEvent("report.export_csv", { template: exportTemplate });
   };
   const printPDF = () => {
+    if (!canExport) {
+      setReadOnlyNotice("Your role does not allow exports.");
+      return;
+    }
+    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
+      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
+    );
+    if (!ok) return;
+    rememberExportSnapshot("print_pdf");
+    logEvent("report.export_pdf", { template: exportTemplate });
     window.print();
   };
 
   /* ----- Stripe Checkout (Go Pro) ----- */
-  const STRIPE_CHECKOUT_URL = "https://buy.stripe.com/5kQaEX2TndMU6vH2XQffy00";
   async function startCheckout() {
     if (!user) {
       setShowAuthModal(true);
@@ -3078,8 +4304,49 @@ export default function App() {
       alert("You're already Pro.");
       return;
     }
-    window.location.href = STRIPE_CHECKOUT_URL;
+    try {
+      logEvent("billing.checkout.start", {});
+      const { data } = await requestJson(
+        `${API_BASE}/api/create-checkout-session`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: user?.email || "",
+            userId: user?.id || "",
+          }),
+        },
+        { retries: 2 }
+      );
+      if (data?.url) {
+        window.location.href = data.url; // Redirect to Stripe Checkout
+      } else {
+        alert("Unable to start checkout");
+        logEvent("billing.checkout.error", { error: "Missing checkout URL" });
+      }
+    } catch (err) {
+      const message = supportMessage(err, "Checkout error");
+      alert(message);
+      logEvent("billing.checkout.error", { error: message });
+    }
   }
+
+  const copyToClipboard = async (value) => {
+    const text = String(value ?? "");
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const el = document.createElement("textarea");
+      el.value = text;
+      el.setAttribute("readonly", "");
+      el.style.position = "absolute";
+      el.style.left = "-9999px";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+    }
+  };
 
   /* ----- Keyboard power (save, quick switch, esc clear, nudges) ----- */
   const selectRef = useRef(null);
@@ -3092,10 +4359,15 @@ export default function App() {
     };
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault(); saveScenario(); return;
+        e.preventDefault(); updateCurrentScenario(); return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault(); try { selectRef.current?.focus(); } catch {} return;
+        e.preventDefault();
+        try {
+          if (globalSearchRef.current) globalSearchRef.current.focus();
+          else selectRef.current?.focus();
+        } catch {}
+        return;
       }
       if (e.key === "Escape" && activeField) {
         e.preventDefault(); setFieldExternal(activeField, ""); return;
@@ -3121,15 +4393,105 @@ export default function App() {
   const [sortKey, setSortKey] = useState("createdAt");
   const [sortDir, setSortDir] = useState("desc");
   const [compareIds, setCompareIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+  const [viewsMenuOpen, setViewsMenuOpen] = useState(false);
+  const [columnVisibility, setColumnVisibility] = useState(() => {
+    const defaults = { name: true, address: true, rent: true, cf: true, noi: true, cap: true, dscr: true, coc: true, tags: true, actions: true, select: true, compare: true };
+    if (typeof window === "undefined") {
+      return defaults;
+    }
+    try {
+      const stored = JSON.parse(window.localStorage.getItem("rentmax_report_columns") || "null");
+      return { ...defaults, ...(stored || {}) };
+    } catch {
+      return defaults;
+    }
+  });
+  const [savedViews, setSavedViews] = useState(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_saved_views") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [inlineEdit, setInlineEdit] = useState(null);
+  const columnDefs = [
+    { key: "name", label: "Report", sortable: "name", always: true },
+    { key: "address", label: "Address", sortable: "address" },
+    { key: "rent", label: "Rent", sortable: "rent" },
+    { key: "cf", label: "Cash Flow", sortable: "cf" },
+    { key: "noi", label: "NOI", sortable: "noi" },
+    { key: "cap", label: "Cap %", sortable: "cap" },
+    { key: "dscr", label: "DSCR", sortable: "dscr" },
+    { key: "coc", label: "CoC %", sortable: "coc" },
+    { key: "tags", label: "Tags" },
+    { key: "actions", label: "Actions", always: true },
+    { key: "select", label: "Select" },
+    { key: "compare", label: "Compare" },
+  ];
+  const visibleColumnCount = columnDefs.filter((col) => col.always || columnVisibility[col.key]).length;
+  const toggleColumn = (key) => {
+    setColumnVisibility((cols) => {
+      if (key === "name" || key === "actions") return cols;
+      return { ...cols, [key]: !cols[key] };
+    });
+  };
+  const saveCurrentView = () => {
+    const name = window.prompt("Name this view");
+    if (!name) return;
+    const next = [{ name, filter, sortKey, sortDir, columns: columnVisibility }, ...savedViews].slice(0, 8);
+    setSavedViews(next);
+  };
+  const applyView = (view) => {
+    if (!view) return;
+    setFilter(view.filter || "");
+    setSortKey(view.sortKey || "createdAt");
+    setSortDir(view.sortDir || "desc");
+    if (view.columns) setColumnVisibility(view.columns);
+  };
+  const deleteView = (name) => {
+    setSavedViews((prev) => prev.filter((v) => v.name !== name));
+  };
+  const startInlineEdit = (id, field, value) => {
+    if (guardReadOnly()) return;
+    setInlineEdit({ id, field, value: String(value ?? "") });
+  };
+  const commitInlineEdit = () => {
+    if (!inlineEdit) return;
+    if (guardReadOnly()) {
+      setInlineEdit(null);
+      return;
+    }
+    const clean = inlineEdit.value.trim();
+    if (inlineEdit.field === "name") {
+      updateScenarioById(inlineEdit.id, { name: clean || "Untitled" });
+    }
+    if (inlineEdit.field === "address") {
+      updateScenarioById(inlineEdit.id, (s) => ({
+        ...s,
+        values: { ...s.values, address: clean },
+      }));
+    }
+    setInlineEdit(null);
+  };
+  const sortArrow = (key) => (sortKey === key ? (sortDir === "asc" ? "↑" : "↓") : "");
+  const onSort = (key) => {
+    setSortKey(key);
+    setSortDir((d) => (sortKey === key ? (d === "asc" ? "desc" : "asc") : "desc"));
+  };
 
   const portfolio = useMemo(() => {
-    const rows = scenarios.map((s) => {
+    const rows = scenariosForOrg.map((s) => {
       const k = runCalc(s.values);
       return {
         id: s.id,
         name: s.name,
         createdAt: s.createdAt,
+        updatedAt: s.updatedAt || s.createdAt,
         address: s.values.address,
+        tags: Array.isArray(s.tags) ? s.tags : [],
         rent: toNum(s.values.targetRent),
         cf: k.monthlyCashFlow,
         noi: k.noi,
@@ -3138,9 +4500,15 @@ export default function App() {
         coc: k.cashOnCash,
       };
     }).filter(r => {
-      const q = filter.trim().toLowerCase();
-      if (!q) return true;
-      return [r.name, r.address].some(x => String(x||"").toLowerCase().includes(q));
+      const terms = [filter, globalSearch]
+        .join(" ")
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (!terms.length) return true;
+      const hay = [r.name, r.address, ...(r.tags || [])].map(x => String(x || "")).join(" ").toLowerCase();
+      return terms.every((t) => hay.includes(t));
     });
 
     rows.sort((a,b) => {
@@ -3154,15 +4522,24 @@ export default function App() {
     });
 
     return rows;
-  }, [scenarios, filter, sortKey, sortDir]);
+  }, [scenariosForOrg, filter, globalSearch, sortKey, sortDir]);
+
+  useEffect(() => {
+    setSelectedIds((ids) => ids.filter((id) => scenarios.some((s) => s.id === id)));
+  }, [scenarios]);
+  useEffect(() => {
+    setCompareIds((ids) => ids.filter((id) => scenarios.some((s) => s.id === id)));
+  }, [scenarios]);
 
   const reportList = useMemo(() => {
-    return scenarios.map((s) => {
+    return scenariosForOrg.map((s) => {
       const k = runCalc(s.values);
       return {
         id: s.id,
         name: s.name,
+        updatedAt: s.updatedAt || s.createdAt,
         address: s.values.address,
+        tags: Array.isArray(s.tags) ? s.tags : [],
         rent: toNum(s.values.targetRent),
         cf: k.monthlyCashFlow,
         noi: k.noi,
@@ -3171,7 +4548,27 @@ export default function App() {
         coc: k.cashOnCash,
       };
     });
-  }, [scenarios]);
+  }, [scenariosForOrg]);
+  const reportsLoading = !scenariosLoaded;
+
+  const recentReports = useMemo(() => {
+    return [...scenariosForOrg]
+      .sort((a, b) => {
+        const A = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const B = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return B - A;
+      })
+      .slice(0, 5);
+  }, [scenariosForOrg]);
+  const recentlyViewedForOrg = useMemo(() => {
+    return recentlyViewed.filter((r) => r.orgId === activeOrgId).slice(0, 5);
+  }, [recentlyViewed, activeOrgId]);
+  const auditLogForOrg = useMemo(() => {
+    return auditLog.filter((event) => (event.orgId || "org_main") === activeOrgId).slice(0, 50);
+  }, [auditLog, activeOrgId]);
+  const activeOrg = useMemo(() => {
+    return orgs.find((org) => org.id === activeOrgId) || orgs[0] || { id: activeOrgId, name: "Main" };
+  }, [orgs, activeOrgId]);
 
   const chartData = useMemo(() => {
     return portfolio.slice(0, 10).map((row) => ({
@@ -3189,8 +4586,17 @@ export default function App() {
     });
   };
   const clearCompare = () => setCompareIds([]);
+  useEffect(() => {
+    if (compareIds.length >= 2) {
+      setCompareEver(true);
+    }
+  }, [compareIds]);
 
   const portfolioCSV = () => {
+    if (!canExport) {
+      setReadOnlyNotice("Your role does not allow exports.");
+      return;
+    }
     const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","DSCR","CoC%","CreatedAt"];
     const rows = portfolio.map(r => [
       r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
@@ -3202,6 +4608,65 @@ export default function App() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "rentmax_reports.csv";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+    rememberExportSnapshot("portfolio_csv");
+    logEvent("report.export_portfolio_csv", { count: rows.length });
+  };
+  const toggleSelect = (id) => {
+    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  };
+  const selectAll = () => setSelectedIds(portfolio.map((r) => r.id));
+  const clearSelected = () => setSelectedIds([]);
+  const deleteSelected = () => {
+    if (selectedIds.length === 0) return;
+    if (guardReadOnly()) return;
+    const next = scenarios.filter((s) => !selectedIds.includes(s.id));
+    setScenarios(next); saveLS(next); setSelectedId(next[0]?.id || "");
+    setSelectedIds([]);
+    logEvent("report.bulk_delete", { count: selectedIds.length });
+  };
+  const exportSelected = () => {
+    if (selectedIds.length === 0) return;
+    if (!canExport) {
+      setReadOnlyNotice("Your role does not allow exports.");
+      return;
+    }
+    const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","DSCR","CoC%","CreatedAt"];
+    const rows = portfolio.filter(r => selectedIds.includes(r.id)).map(r => [
+      r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
+      r.cap==null?"":(Math.round(r.cap*100)/100), r.dscr==null?"":(Math.round(r.dscr*100)/100),
+      r.coc==null?"":(Math.round(r.coc*100)/100), r.createdAt
+    ]);
+    const content = [headers.join(",")].concat(rows.map(row => row.map(csvEscape).join(","))).join("\n") + "\n";
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "rentmax_selected_reports.csv";
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+    rememberExportSnapshot("selected_csv");
+    logEvent("report.export_selected_csv", { count: rows.length });
+  };
+  const addTagToScenario = (id, tag) => {
+    if (guardReadOnly()) return;
+    const clean = String(tag || "").trim();
+    if (!clean) return;
+    updateScenarioById(id, (s) => {
+      const tags = Array.isArray(s.tags) ? s.tags : [];
+      if (tags.map(t => t.toLowerCase()).includes(clean.toLowerCase())) return s;
+      return { ...s, tags: [...tags, clean] };
+    });
+  };
+  const removeTagFromScenario = (id, tag) => {
+    if (guardReadOnly()) return;
+    updateScenarioById(id, (s) => {
+      const tags = Array.isArray(s.tags) ? s.tags : [];
+      return { ...s, tags: tags.filter((t) => t !== tag) };
+    });
+  };
+  const addTagToSelected = () => {
+    if (selectedIds.length === 0) return;
+    if (guardReadOnly()) return;
+    const tag = window.prompt("Tag name");
+    if (!tag) return;
+    selectedIds.forEach((id) => addTagToScenario(id, tag));
   };
 
   /* ----- Slider ----- */
@@ -3249,6 +4714,31 @@ export default function App() {
     );
   };
 
+  const inlineErrors = useMemo(() => {
+    const errs = {};
+    const rent = toNum(form.targetRent);
+    const vac = toNum(form.vacancyRatePct);
+    const mgmt = toNum(form.mgmtFeePct);
+    if (rent < 0) errs.targetRent = "Target rent must be 0 or more.";
+    if (vac < 0 || vac > 100) errs.vacancyRatePct = "Vacancy must be between 0 and 100.";
+    if (mgmt < 0 || mgmt > 100) errs.mgmtFeePct = "Management fee must be between 0 and 100.";
+    return errs;
+  }, [form]);
+
+  const currentSnapshot = useMemo(() => {
+    return JSON.stringify(form);
+  }, [form]);
+  const isDirty = lastSavedSnapshot && currentSnapshot !== lastSavedSnapshot;
+  const revertToLastSaved = () => {
+    if (!lastSavedSnapshot) return;
+    if (guardReadOnly()) return;
+    try {
+      const snap = JSON.parse(lastSavedSnapshot);
+      if (snap) setForm(snap);
+      setFormErrors({});
+    } catch {}
+  };
+
   /* ----- Hints (validation) ----- */
   const hints = [];
   if (toNum(form.vacancyRatePct) > 100 || toNum(form.vacancyRatePct) < 0) hints.push("Vacancy % should be 0-100 (clamped in calc).");
@@ -3263,7 +4753,92 @@ export default function App() {
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
   const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
   const chartBarB = isDark ? "#9ad8ff" : "#1f3e44";
-  const reportsLeft = Math.max(0, FREE_REPORT_LIMIT - usage.reports);
+  const exportsLeft = Math.max(0, FREE_EXPORT_LIMIT - usage.exports);
+  const autofillLeft = Math.max(0, FREE_AUTOFILL_LIMIT - usage.autofill);
+  const areaLabel = unitSystem === "sqm" ? "Square meters" : "Square feet";
+  const areaLabelShort = unitSystem === "sqm" ? "Sq M" : "Sq Ft";
+  const exportTemplateLabel = exportTemplate === "investor" ? "Investor" : exportTemplate === "internal" ? "Internal" : "Lender";
+  const subscriptionStatus = billingInfo?.subscription?.status || (isPro ? "active" : "free");
+  const subscriptionLabel = subscriptionStatus === "trialing"
+    ? "Trial"
+    : subscriptionStatus === "past_due"
+      ? "Past due"
+      : subscriptionStatus === "active"
+        ? "Active"
+        : subscriptionStatus === "free"
+          ? "Free"
+          : "Inactive";
+  const subscriptionClass = subscriptionStatus === "active"
+    ? "statusActive"
+    : subscriptionStatus === "trialing"
+      ? "statusTrial"
+      : subscriptionStatus === "past_due"
+        ? "statusWarn"
+        : "statusInactive";
+  const lastSavedLabel = lastSavedAt ? formatDate(new Date(lastSavedAt), { timeStyle: "short" }) : "Not saved yet";
+  const saveStatusLabel = isDirty ? "Unsaved changes" : (lastSavedAt ? "All changes saved" : "Not saved yet");
+  const checklistItems = [
+    { id: "autofill", label: "Run autofill on an address", done: usage.autofill > 0 },
+    { id: "save", label: "Save your first report", done: scenarios.length > 0 },
+    { id: "compare", label: "Compare two reports", done: compareEver },
+    { id: "export", label: "Export a report", done: usage.exports > 0 },
+  ];
+  const checklistDone = checklistItems.every((item) => item.done);
+  const passwordStrength = useMemo(() => computePasswordStrength(passwordNew), [passwordNew]);
+  const emailVerified = Boolean(user?.email_confirmed_at);
+  const isActionBusy = [
+    authStatus,
+    cloudStatus,
+    autofillStatus,
+    billingStatus,
+    portalStatus,
+    passwordStatus,
+    profileStatus,
+    mfaStatus,
+    npsStatus,
+  ].includes("loading");
+  const exportDiff = useMemo(() => {
+    if (!lastExportSnapshot) return [];
+    try {
+      const previous = JSON.parse(lastExportSnapshot);
+      return diffSnapshots(previous, form);
+    } catch {
+      return [];
+    }
+  }, [lastExportSnapshot, form]);
+  const tourSteps = [
+    { title: "Start a report", body: "Use Quick Add to capture an address and rent assumptions in one step." },
+    { title: "Save and export", body: "Save your report, then export CSV/PDF from the top action bar." },
+    { title: "Manage access", body: "Use Account > Settings to control sharing, roles, and enterprise SSO." },
+  ];
+  const currentTour = tourStep >= 0 ? tourSteps[tourStep] : null;
+  const skipTour = () => setTourStep(-1);
+  const nextTourStep = () => {
+    if (tourStep === 0) setPage("rentmax");
+    if (tourStep === 1) setRentmaxTab("output");
+    if (tourStep >= tourSteps.length - 1) {
+      setTourStep(-1);
+      return;
+    }
+    setTourStep((step) => step + 1);
+  };
+  const submitNpsFeedback = () => {
+    if (npsScore == null) return;
+    setNpsStatus("loading");
+    logEvent("feedback.nps.submit", { score: npsScore, comment: npsComment.trim() });
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("rentmax_nps_done", "1");
+    }
+    setTimeout(() => {
+      setNpsStatus("success");
+      setShowNpsPrompt(false);
+      setNpsComment("");
+    }, 250);
+  };
+
+  useEffect(() => {
+    if (checklistDone) setShowChecklist(false);
+  }, [checklistDone]);
 
   if (typeof window !== "undefined" && window.location.pathname === "/auth/callback") {
     return (
@@ -3282,192 +4857,232 @@ export default function App() {
     );
   }
 
-  const rentmaxViews = ["rentmax", "reports", "insights"];
-  const isRentmaxView = rentmaxViews.includes(view);
-  const isWealthmaxView = view === "wealthmax";
+  const breadcrumbs = (() => {
+    if (view === "home") return ["Home"];
+    if (view === "rentmax") return ["RentMax", rentmaxTab === "input" ? "Input" : "Output"];
+    if (view === "reports") return ["RentMax", "Reports"];
+    if (view === "wealthmax") return ["WealthMax", wealthTab.charAt(0).toUpperCase() + wealthTab.slice(1)];
+    if (view === "premium") return ["RentMax", "Pro"];
+    if (view === "account") return ["Account"];
+    if (view === "contact") return ["Contact"];
+    return ["Home"];
+  })();
+  const activeBrand = brandingByOrg[activeOrgId] || {
+    name: "RentMax",
+    tag: "Precision rent intelligence",
+    accent: "",
+    accent2: "",
+  };
+  const brandStyles = (activeBrand?.accent || activeBrand?.accent2)
+    ? {
+        "--accent": activeBrand.accent || "#2c6c61",
+        "--accent-2": activeBrand.accent2 || activeBrand.accent || "#1f3e44",
+      }
+    : undefined;
 
   return (
     <>
       <Styles />
       <Analytics />
-      <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
+      <ErrorBoundary>
+      <div className={`appShell ${theme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
+      {isActionBusy && <div className="busyGuard" />}
       <div className="wrap">
-        <header className="topBar">
-          <button className="brand" type="button" onClick={() => setPage("home")} aria-label="Go to home">
-            <div className="brandMark">RM</div>
-            <div className="brandText">
-              <div className="brandName">RentMax</div>
-              <div className="brandTag">Precision rent intelligence</div>
-            </div>
-          </button>
-          <div className="topLinks">
-            <nav className="navTabs">
-              <button
-                className={`navBtn ${view === "home" ? "active" : ""}`}
-                type="button"
-                onClick={() => {
-                  closeNavMenus();
-                  setPage("home");
-                }}
-              >
-                Home
+        <div className={`appLayout ${navCollapsed ? "navCollapsed" : ""}`}>
+          <aside className={`sideNav ${navCollapsed ? "collapsed" : ""}`}>
+            <div className="sideNavHeader">
+              <span className="sideNavTitle">Navigation</span>
+              <button className="sideNavToggle" type="button" onClick={() => setNavCollapsed((v) => !v)}>
+                {navCollapsed ? ">>" : "<<"}
               </button>
-              <div className="menuWrap">
-                <button
-                  className={`navBtn ${isRentmaxView ? "active" : ""}`}
-                  type="button"
-                  onClick={() => {
-                    setRentmaxMenuOpen((open) => {
-                      const next = !open;
-                      if (next) setWealthmaxMenuOpen(false);
-                      return next;
-                    });
-                  }}
-                >
-                  RentMax
-                </button>
-                {rentmaxMenuOpen && (
-                  <div className="menuList navMenu">
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setPage("rentmax");
-                        setRentmaxMenuOpen(false);
-                      }}
-                    >
-                      RentMax AI
-                    </button>
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setPage("reports");
-                        setRentmaxMenuOpen(false);
-                      }}
-                    >
-                      Reports
-                    </button>
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setPage("insights");
-                        setRentmaxMenuOpen(false);
-                      }}
-                    >
-                      Insights
-                    </button>
-                  </div>
-                )}
+            </div>
+            {!navCollapsed && (
+              <div className="sideNavSection">
+                <div className="sideNavTitle">Organization</div>
+                <div className="row" style={{ paddingTop: 0 }}>
+                  <select
+                    className="selectSm"
+                    value={activeOrgId}
+                    onChange={(e) => setActiveOrgId(e.target.value)}
+                    style={{ width: "100%" }}
+                  >
+                    {orgs.map((org) => (
+                      <option key={org.id} value={org.id}>{org.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <button className="btn btnSecondary" type="button" onClick={addOrg}>Add org</button>
               </div>
-              <div className="menuWrap">
-                <button
-                  className={`navBtn ${isWealthmaxView ? "active" : ""}`}
-                  type="button"
-                  onClick={() => {
-                    setWealthmaxMenuOpen((open) => {
-                      const next = !open;
-                      if (next) setRentmaxMenuOpen(false);
-                      return next;
-                    });
-                  }}
-                >
-                  WealthMax
+            )}
+            <div className="sideNavList">
+              <button className={`sideNavItem ${view === "home" ? "active" : ""}`} type="button" onClick={() => setPage("home")}>
+                <span className="sideNavText">Home</span>
+              </button>
+              <div className="sideNavSection">
+                <div className="sideNavTitle">RentMax</div>
+                <button className={`sideNavItem ${view === "rentmax" ? "active" : ""}`} type="button" onClick={() => setPage("rentmax")}>
+                  <span className="sideNavText">RentMax AI</span>
                 </button>
-                {wealthmaxMenuOpen && (
-                  <div className="menuList navMenu">
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setWealthTab("crypto");
-                        setPage("wealthmax");
-                        setWealthmaxMenuOpen(false);
-                      }}
-                    >
-                      Crypto
-                    </button>
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setWealthTab("stocks");
-                        setPage("wealthmax");
-                        setWealthmaxMenuOpen(false);
-                      }}
-                    >
-                      Stocks
-                    </button>
-                    <button
-                      className="navMenuItem"
-                      type="button"
-                      onClick={() => {
-                        setWealthTab("metals");
-                        setPage("wealthmax");
-                        setWealthmaxMenuOpen(false);
-                      }}
-                    >
-                      Metals
-                    </button>
-                  </div>
-                )}
+                <button className={`sideNavItem ${view === "reports" ? "active" : ""}`} type="button" onClick={() => setPage("reports")}>
+                  <span className="sideNavText">Reports</span>
+                </button>
+              </div>
+              <div className="sideNavSection">
+                <div className="sideNavTitle">WealthMax</div>
+                <button className={`sideNavItem ${view === "wealthmax" ? "active" : ""}`} type="button" onClick={() => setPage("wealthmax")}>
+                  <span className="sideNavText">WealthMax</span>
+                </button>
               </div>
               {!isPro && (
-                <button
-                  className={`navBtn ${view === "premium" ? "active" : ""}`}
-                  type="button"
-                  onClick={() => {
-                    closeNavMenus();
-                    setPage("premium");
-                  }}
-                >
-                  RentMax Pro
+                <button className={`sideNavItem ${view === "premium" ? "active" : ""}`} type="button" onClick={() => setPage("premium")}>
+                  <span className="sideNavText">RentMax Pro</span>
                 </button>
               )}
-              <button
-                className={`navBtn ${view === "contact" ? "active" : ""}`}
-                type="button"
-                onClick={() => {
-                  closeNavMenus();
-                  setPage("contact");
-                }}
-              >
-                Contact
+              <button className={`sideNavItem ${view === "contact" ? "active" : ""}`} type="button" onClick={() => setPage("contact")}>
+                <span className="sideNavText">Contact</span>
               </button>
-            </nav>
-            <div className="topActions">
-              {!user && (
-                <button
-                  className="btn btnGhost"
-                  type="button"
-                  onClick={() => {
-                    closeNavMenus();
-                    setShowAuthModal(true);
-                  }}
-                >
-                  Sign in / Sign up
-                </button>
-              )}
-              <button
-                className="avatarBtn"
-                type="button"
-                onClick={() => {
-                  closeNavMenus();
-                  if (user) setPage("account");
-                  else setShowAuthModal(true);
-                }}
-                aria-label={user ? "Account" : "Sign in"}
-              >
-                <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
-                </svg>
+              <button className={`sideNavItem ${view === "account" ? "active" : ""}`} type="button" onClick={() => {
+                if (user) setPage("account");
+                else setShowAuthModal(true);
+              }}>
+                <span className="sideNavText">Account</span>
               </button>
-              {isPro && <span className="proPill">Pro</span>}
+            </div>
+            <div className="sideNavSection">
+              <div className="sideNavTitle">Recent Reports</div>
+              <div className="recentList">
+                {recentReports.length === 0 ? (
+                  <div className="label">No saved reports yet.</div>
+                ) : (
+                  recentReports.map((r) => (
+                    <button key={r.id} className="recentItem" type="button" onClick={() => { loadScenario(r.id); setPage("rentmax"); }}>
+                      <div className="recentTitle">{r.name || "Untitled"}</div>
+                      <div className="recentMeta">{r.values?.address || "No address"}</div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="sideNavSection">
+              <div className="sideNavTitle">Recently Viewed</div>
+              <div className="recentList">
+                {recentlyViewedForOrg.length === 0 ? (
+                  <div className="label">No recent views.</div>
+                ) : (
+                  recentlyViewedForOrg.map((r) => (
+                    <button key={r.id} className="recentItem" type="button" onClick={() => { loadScenario(r.id); setPage("rentmax"); }}>
+                      <div className="recentTitle">{r.name || "Untitled"}</div>
+                      <div className="recentMeta">{formatDate(r.at, { dateStyle: "medium", timeStyle: "short" })}</div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          </aside>
+          <div>
+            <header className="topBar">
+              <button className="brand" type="button" onClick={() => setPage("home")} aria-label="Go to home">
+                <div className="brandMark">RM</div>
+                <div className="brandText">
+                  <div className="brandName">{activeBrand.name || "RentMax"}</div>
+                  <div className="brandTag">{activeBrand.tag || "Precision rent intelligence"}</div>
+                </div>
+              </button>
+              <div className="topLinks">
+                <div className="globalSearch">
+                  <div className="globalSearchRow">
+                    <input
+                      ref={globalSearchRef}
+                      className="globalSearchInput"
+                      type="text"
+                      aria-label="Global search"
+                      placeholder="Search reports, addresses, tags"
+                      value={globalSearch}
+                      onChange={(e) => setGlobalSearch(e.target.value)}
+                    />
+                    <button className="btn btnSecondary" type="button" onClick={addSavedSearch}>Save</button>
+                  </div>
+                  {savedSearches.length > 0 && (
+                    <div className="searchChips">
+                      {savedSearches.map((q) => (
+                        <button key={q} className="searchChip" type="button" onClick={() => setGlobalSearch(q)}>
+                          {q}
+                          <span className="searchChipRemove" onClick={(e) => { e.stopPropagation(); removeSavedSearch(q); }}>×</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="topActions">
+                  <button className="ghostBtn" type="button" onClick={toggleTheme}>
+                    {theme === "dark" ? "Light mode" : "Dark mode"}
+                  </button>
+                  <button
+                    className="avatarBtn"
+                    type="button"
+                    onClick={() => {
+                      if (user) setPage("account");
+                      else setShowAuthModal(true);
+                    }}
+                    aria-label={user ? "Account" : "Sign in"}
+                  >
+                    <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                  {user && <span className={`statusPill ${subscriptionClass}`}>{subscriptionLabel}</span>}
+                  {isPro && <span className="proPill">Pro</span>}
+                </div>
+              </div>
+            </header>
+            <div className="breadcrumbs">
+              {breadcrumbs.map((crumb, idx) => (
+                <React.Fragment key={`${crumb}-${idx}`}>
+                  <span>{crumb}</span>
+                  {idx < breadcrumbs.length - 1 && <span className="breadcrumbSep">/</span>}
+                </React.Fragment>
+              ))}
+            </div>
+
+        {!isOnline && (
+          <div className="offlineBanner">
+            <div>
+              <div className="bannerTitle">You're offline.</div>
+              <div className="bannerMeta">Edits are saved locally and will sync once you're back online.</div>
+            </div>
+            <div className="bannerActions">
+              <span className="statusPill statusWarn">Offline</span>
             </div>
           </div>
-        </header>
+        )}
+
+        {(shareContext || isReadOnly) && (
+          <div className="shareBanner">
+            <div>
+              <div className="bannerTitle">
+                {shareContext
+                  ? `Shared report access: ${shareContext.role === "viewer" ? "Viewer (read-only)" : "Editor"}`
+                  : "Access level: Viewer (read-only)"}
+              </div>
+              <div className="bannerMeta">
+                {shareContext
+                  ? `This link grants ${shareContext.role === "viewer" ? "view-only" : "editing"} access.`
+                  : "Your role limits editing and exports."}
+              </div>
+              {readOnlyNotice && <div className="limitNote">{readOnlyNotice}</div>}
+            </div>
+            <div className="bannerActions">
+              {isReadOnly && <span className="statusPill statusInactive">Read-only</span>}
+              {shareContext && (
+                <button className="btn btnSecondary" type="button" onClick={() => { setShareContext(null); setReadOnlyNotice(""); }}>
+                  Exit shared view
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        <div className="printWatermark">RentMax • {exportTemplateLabel} Template</div>
 
         {!user && showAuthModal && (
           <div
@@ -3475,9 +5090,6 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             onClick={() => setShowAuthModal(false)}
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) setShowAuthModal(false);
-            }}
           >
             <div className="authModal" onClick={(e) => e.stopPropagation()}>
               <div className="authModalHeader">
@@ -3508,27 +5120,57 @@ export default function App() {
                 <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
                 <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
               </div>
+              <div className="passwordMeter">
+                <div className="passwordTrack">
+                  <div className="passwordFill" style={{ width: `${computePasswordStrength(authPassword).progress}%` }} />
+                </div>
+                <div className="passwordHint">Password strength: {computePasswordStrength(authPassword).label}</div>
+              </div>
+              {authMode === "signup" && (
+                <div className="cloudRow" style={{ marginTop: 10 }}>
+                  <input className="inputSm cloudInput" type="password" placeholder="Confirm password" value={authConfirmPassword} onChange={(e)=>setAuthConfirmPassword(e.target.value)} />
+                </div>
+              )}
               <div className="cloudRow" style={{ marginTop: 10 }}>
                 {authMode === "signup" ? (
                   <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>
                     {authStatus === "loading" ? "Creating..." : "Create account"}
                   </button>
                 ) : (
-                  <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>
-                    {authStatus === "loading" ? "Signing in..." : "Sign in"}
-                  </button>
-                )}
-                {authMode === "signup" && (
-                  <button
-                    className="btn"
-                    type="button"
-                    disabled={authResendStatus === "loading"}
-                    onClick={resendConfirmation}
-                  >
-                    {authResendStatus === "loading" ? "Resending..." : "Resend confirmation"}
-                  </button>
+                  <>
+                    <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>
+                      {authStatus === "loading" ? "Signing in..." : "Sign in"}
+                    </button>
+                    <button className="btn btnSecondary" type="button" disabled={authStatus==="loading"} onClick={signInWithMagicLink}>
+                      {authStatus === "loading" ? "Sending..." : "Magic link"}
+                    </button>
+                  </>
                 )}
               </div>
+              {authMode === "signin" && (
+                <div className="cloudRow" style={{ marginTop: 10 }}>
+                  <button className="ghostBtn" type="button" onClick={() => resendVerificationEmail(authEmail)}>
+                    Resend verification email
+                  </button>
+                </div>
+              )}
+              {featureFlags.enterpriseSSO && (
+                <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+                  <div className="label">Enterprise SSO</div>
+                  <div className="cloudRow">
+                    <input
+                      className="inputSm cloudInput"
+                      type="text"
+                      placeholder="company.com"
+                      value={authSsoDomain}
+                      onChange={(e) => setAuthSsoDomain(e.target.value)}
+                    />
+                    <button className="btn btnSecondary" type="button" onClick={signInWithSSO} disabled={authStatus === "loading"}>
+                      Continue with SSO
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="limitNote" style={{ marginTop: 8 }}>
                 {authMode === "signup" ? (
                   <>
@@ -3540,7 +5182,6 @@ export default function App() {
                       onClick={() => {
                         setAuthMode("signin");
                         setAuthError("");
-                        setAuthNotice("");
                       }}
                     >
                       Sign in
@@ -3556,7 +5197,6 @@ export default function App() {
                       onClick={() => {
                         setAuthMode("signup");
                         setAuthError("");
-                        setAuthNotice("");
                       }}
                     >
                       Sign up
@@ -3564,10 +5204,235 @@ export default function App() {
                   </>
                 )}
               </div>
-              {authNotice && <div className="authNotice">{authNotice}</div>}
               {authError && <div className="cloudError">{authError}</div>}
+              {authInfo && <div className="supportCode">{authInfo}</div>}
+              <div className="limitNote" style={{ marginTop: 8 }}>
+                Need help?{" "}
+                <button
+                  className="ghostBtn"
+                  type="button"
+                  style={{ padding: "4px 10px", marginLeft: 6 }}
+                  onClick={() => {
+                    setShowAuthModal(false);
+                    setPage("contact");
+                  }}
+                >
+                  Contact support
+                </button>
+              </div>
             </div>
           </div>
+        )}
+
+        {historyModal && (
+          <>
+            <div className="sidePanelOverlay" onClick={() => setHistoryModal(null)} />
+            <aside className="sidePanel" role="dialog" aria-modal="true">
+              <div className="sidePanelHeader">
+                <div>
+                  <h3 className="sidePanelTitle">Version history</h3>
+                  <p className="sidePanelSub">Restore a previous snapshot of this report.</p>
+                </div>
+                <button className="ghostBtn" type="button" onClick={() => setHistoryModal(null)}>Close</button>
+              </div>
+              <div className="sidePanelBody">
+                {(() => {
+                  const scenario = scenarios.find((s) => s.id === historyModal);
+                  const history = Array.isArray(scenario?.history) ? scenario.history : [];
+                  if (!scenario) {
+                    return <div className="limitNote">Report not found.</div>;
+                  }
+                  return (
+                    <div style={{ display: "grid", gap: 10 }}>
+                      <div className="limitNote">Current: {scenario.name}</div>
+                      {history.length === 0 ? (
+                        <div className="limitNote">No history yet. Save changes to create versions.</div>
+                      ) : (
+                        history.map((h) => (
+                          <div key={h.id} className="row" style={{ paddingTop: 0 }}>
+                            <span className="label">{formatDate(h.savedAt, { dateStyle: "medium", timeStyle: "short" })}</span>
+                            <span className="mono">{h.name || scenario.name}</span>
+                            <button className="btn btnSecondary" type="button" onClick={() => restoreScenarioVersion(scenario.id, h.id)}>
+                              Restore
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            </aside>
+          </>
+        )}
+
+        {shareModal && (
+          <>
+            <div className="sidePanelOverlay" onClick={() => setShareModal(null)} />
+            <aside className="sidePanel" role="dialog" aria-modal="true">
+              <div className="sidePanelHeader">
+                <div>
+                  <h3 className="sidePanelTitle">Share report</h3>
+                  <p className="sidePanelSub">Generate a link with viewer or editor access.</p>
+                </div>
+                <button className="ghostBtn" type="button" onClick={() => setShareModal(null)}>Close</button>
+              </div>
+              <div className="sidePanelBody">
+                <div className="cloudRow">
+                  <label className="label">Access</label>
+                  <select
+                    className="selectSm"
+                    value={shareModal.role}
+                    onChange={(e) => setShareModal((prev) => ({ ...prev, role: e.target.value }))}
+                  >
+                    <option value="viewer">Viewer (read-only)</option>
+                    <option value="editor">Editor (can edit)</option>
+                  </select>
+                </div>
+                <div className="cloudRow" style={{ marginTop: 10 }}>
+                  <button className="btn btnPrimary" type="button" onClick={generateShareLink}>Generate link</button>
+                  {shareModal.link && (
+                    <button className="btn btnSecondary" type="button" onClick={() => copyToClipboard(shareModal.link)}>Copy link</button>
+                  )}
+                </div>
+                {shareModal.link && (
+                  <div className="limitNote" style={{ marginTop: 8 }}>
+                    {shareModal.link}
+                  </div>
+                )}
+              </div>
+            </aside>
+          </>
+        )}
+
+        {pdfPreviewOpen && (
+          <div className="authOverlay" role="dialog" aria-modal="true" onClick={() => setPdfPreviewOpen(false)}>
+            <div className="authModal pdfModal" onClick={(e) => e.stopPropagation()}>
+              <div className="authModalHeader">
+                <div>
+                  <p className="authModalTitle">PDF Preview</p>
+                  <p className="authModalSubtitle">Preview the export before printing.</p>
+                </div>
+                <button className="ghostBtn" type="button" onClick={() => setPdfPreviewOpen(false)}>Close</button>
+              </div>
+              <div className="cloudRow" style={{ alignItems: "center" }}>
+                <label className="label">Template</label>
+                <select
+                  className="selectSm"
+                  value={exportTemplate}
+                  onChange={(e) => setExportTemplate(e.target.value)}
+                >
+                  <option value="lender">Lender</option>
+                  <option value="investor">Investor</option>
+                  <option value="internal">Internal</option>
+                </select>
+                <button className="btn btnPrimary" type="button" onClick={printPDF} disabled={!canExport}>
+                  Print / PDF
+                </button>
+              </div>
+              {!canExport && (
+                <div className="limitNote" style={{ marginTop: 8 }}>
+                  Viewer role cannot export reports.
+                </div>
+              )}
+              <div className="pdfPreview" style={{ marginTop: 14 }}>
+                <div className="row" style={{ paddingTop: 0 }}>
+                  <span className="label">Report</span>
+                  <span className="mono">{scenarioName || "Untitled"}</span>
+                </div>
+                <div className="row" style={{ paddingTop: 0 }}>
+                  <span className="label">Address</span>
+                  <span>{form.address || "—"}</span>
+                </div>
+                <div className="previewGrid" style={{ marginTop: 10 }}>
+                  <div>
+                    <div className="label">Suggested Rent</div>
+                    <div className="mono">{fmtUSD(calc.rentMid)}</div>
+                  </div>
+                  <div>
+                    <div className="label">Monthly Cash Flow</div>
+                    <div className="mono">{fmtUSD(calc.monthlyCashFlow)}</div>
+                  </div>
+                  <div>
+                    <div className="label">NOI (annual)</div>
+                    <div className="mono">{fmtUSD(calc.noi)}</div>
+                  </div>
+                  <div>
+                    <div className="label">Cap Rate</div>
+                    <div className="mono">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</div>
+                  </div>
+                </div>
+                <div className="limitNote" style={{ marginTop: 10 }}>
+                  Template: {exportTemplateLabel} • Generated {formatDate(new Date(), { dateStyle: "medium", timeStyle: "short" })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {quickAddPanelOpen && (
+          <>
+            <div className="sidePanelOverlay" onClick={() => setQuickAddPanelOpen(false)} />
+            <aside className="sidePanel" role="dialog" aria-modal="true">
+              <div className="sidePanelHeader">
+                <div>
+                  <h3 className="sidePanelTitle">Quick add property</h3>
+                  <p className="sidePanelSub">Capture a property and generate a report in seconds.</p>
+                </div>
+                <button className="ghostBtn" type="button" onClick={() => setQuickAddPanelOpen(false)}>Close</button>
+              </div>
+              <div className="sidePanelBody">
+                <label className="label">Address</label>
+                <input
+                  className="inputSm"
+                  type="text"
+                  value={quickAddForm.address}
+                  onChange={(e) => setQuickAddForm((prev) => ({ ...prev, address: e.target.value }))}
+                  placeholder="123 Main St, City, ST"
+                />
+                <div className="cloudRow">
+                  <input
+                    className="inputSm cloudInput"
+                    type="text"
+                    inputMode="numeric"
+                    value={quickAddForm.beds}
+                    onChange={(e) => setQuickAddForm((prev) => ({ ...prev, beds: e.target.value }))}
+                    placeholder="Beds"
+                  />
+                  <input
+                    className="inputSm cloudInput"
+                    type="text"
+                    inputMode="numeric"
+                    value={quickAddForm.baths}
+                    onChange={(e) => setQuickAddForm((prev) => ({ ...prev, baths: e.target.value }))}
+                    placeholder="Baths"
+                  />
+                </div>
+                <div className="cloudRow">
+                  <input
+                    className="inputSm cloudInput"
+                    type="text"
+                    inputMode="numeric"
+                    value={quickAddForm.sqft}
+                    onChange={(e) => setQuickAddForm((prev) => ({ ...prev, sqft: e.target.value }))}
+                    placeholder={areaLabel}
+                  />
+                  <input
+                    className="inputSm cloudInput"
+                    type="text"
+                    inputMode="numeric"
+                    value={quickAddForm.targetRent}
+                    onChange={(e) => setQuickAddForm((prev) => ({ ...prev, targetRent: e.target.value }))}
+                    placeholder="Target rent"
+                  />
+                </div>
+              </div>
+              <div className="sidePanelFooter">
+                <button className="btn btnSecondary" type="button" onClick={() => setQuickAddPanelOpen(false)}>Cancel</button>
+                <button className="btn btnPrimary" type="button" onClick={saveQuickAddProperty}>Save property</button>
+              </div>
+            </aside>
+          </>
         )}
 
         {showPremiumBanner && !isPro && (
@@ -3575,7 +5440,7 @@ export default function App() {
             <div>
               <div className="lockTag">RentMax Pro</div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>
-                Unlock unlimited AI reports, WealthMax e-reports, and pro tooling.
+                Feel free to reach out whenever.
               </div>
             </div>
             <div className="premiumBannerActions">
@@ -3610,44 +5475,56 @@ export default function App() {
           </div>
         )}
 
+        {currentTour && (
+          <div className="tourCard" role="dialog" aria-live="polite">
+            <div className="tourMeta">Feature tour {tourStep + 1} / {tourSteps.length}</div>
+            <div style={{ fontWeight: 700 }}>{currentTour.title}</div>
+            <div className="limitNote">{currentTour.body}</div>
+            <div className="reportActions">
+              <button className="btn btnSecondary" type="button" onClick={skipTour}>Skip</button>
+              <button className="btn btnPrimary" type="button" onClick={nextTourStep}>
+                {tourStep + 1 >= tourSteps.length ? "Finish" : "Next"}
+              </button>
+            </div>
+          </div>
+        )}
+
         {view === "home" ? (
           <Home
             onLaunchRentmax={() => setPage("rentmax")}
             onLaunchWealthmax={() => setPage("wealthmax")}
             onShowAuth={() => setShowAuthModal(true)}
             isSignedIn={Boolean(user)}
+            showChecklist={showChecklist && !checklistDone}
+            checklistItems={checklistItems}
+            onDismissChecklist={() => setShowChecklist(false)}
           />
-        ) : view === "insights" ? (
-          <InsightsPage />
         ) : view === "wealthmax" ? (
           <Wealthmax
             isPro={isPro}
             activeTab={wealthTab}
             onTabChange={setWealthTab}
             onUpgrade={() => setPage("premium")}
-            reportsLeft={reportsLeft}
-            onUseReport={(onBlocked) => consumeUsage("reports", FREE_REPORT_LIMIT, onBlocked)}
           />
         ) : view === "reports" ? (
           <ReportsPage
             reports={reportList}
             onLoadReport={(id) => { loadScenario(id); setPage("rentmax"); }}
             onDeleteReport={deleteReportById}
-            onSeedSamples={seedSampleReports}
             isPro={isPro}
+            globalSearch={globalSearch}
+            onStartReport={() => setPage("rentmax")}
+            loading={reportsLoading}
           />
         ) : view === "premium" ? (
           <PremiumPage
             onStartPro={startCheckout}
             isSignedIn={Boolean(user)}
             isPro={isPro}
+            onViewReports={() => setPage("reports")}
             onRequireAuth={() => {
               setShowAuthModal(true);
               setAuthError("Sign in to upgrade to Pro.");
-            }}
-            onViewSamples={() => {
-              seedSampleReports();
-              setPage("reports");
             }}
           />
         ) : view === "account" ? (
@@ -3657,15 +5534,44 @@ export default function App() {
             billingInfo={billingInfo}
             billingStatus={billingStatus}
             billingError={billingError}
+            usage={usage}
+            exportsLeft={exportsLeft}
+            autofillLeft={autofillLeft}
+            freeExportLimit={FREE_EXPORT_LIMIT}
+            freeAutofillLimit={FREE_AUTOFILL_LIMIT}
             onRefreshBilling={loadBillingInfo}
             onOpenPortal={openBillingPortal}
             portalStatus={portalStatus}
             portalError={portalError}
+            onContactSupport={() => setPage("contact")}
+            emailVerified={emailVerified}
+            onResendVerification={() => resendVerificationEmail(user?.email)}
+            locale={locale}
+            currency={currency}
+            unitSystem={unitSystem}
+            onLocaleChange={setLocale}
+            onCurrencyChange={setCurrency}
+            onUnitSystemChange={setUnitSystem}
+            exportTemplate={exportTemplate}
+            onExportTemplateChange={setExportTemplate}
+            activeOrg={activeOrg}
+            onUpdateOrgName={updateOrgName}
+            branding={activeBrand}
+            onUpdateBranding={updateBranding}
+            featureFlags={featureFlags}
+            onUpdateFeatureFlag={updateFeatureFlag}
+            orgUsers={orgUsers}
+            onAddOrgUser={addOrgUser}
+            onUpdateOrgUserRole={updateOrgUserRole}
+            onRemoveOrgUser={removeOrgUser}
+            auditLog={auditLogForOrg}
+            onClearAuditLog={clearAuditLog}
             passwordNew={passwordNew}
             passwordConfirm={passwordConfirm}
             onPasswordChange={setPasswordNew}
             onPasswordConfirmChange={setPasswordConfirm}
             onUpdatePassword={updatePassword}
+            passwordStrength={passwordStrength}
             passwordStatus={passwordStatus}
             passwordError={passwordError}
             profileFirstName={profileFirstName}
@@ -3675,10 +5581,19 @@ export default function App() {
             onSaveProfile={updateProfile}
             profileStatus={profileStatus}
             profileError={profileError}
+            twoFactorEnabled={twoFactorEnabled}
+            mfaStatus={mfaStatus}
+            mfaError={mfaError}
+            mfaQrCode={mfaQrCode}
+            mfaCode={mfaCode}
+            onMfaCodeChange={setMfaCode}
+            onEnableMfa={enableMfa}
+            onVerifyMfa={verifyMfa}
+            onDisableMfa={disableMfa}
+            activeSessions={activeSessions}
+            onRevokeSession={revokeSession}
+            onSignOutOthers={signOutOtherSessions}
             onSignOut={signOut}
-            onDeleteAccount={deleteAccount}
-            deleteStatus={deleteStatus}
-            deleteError={deleteError}
           />
         ) : view === "contact" ? (
           <ContactPage />
@@ -3713,150 +5628,136 @@ export default function App() {
             <button
               className={`rentmaxTab ${rentmaxTab === "input" ? "rentmaxTabActive" : ""}`}
               type="button"
+              data-testid="rentmax-tab-input"
               onClick={() => setRentmaxTab("input")}
             >
-              Property Brief
+              Input
             </button>
             <button
               className={`rentmaxTab ${rentmaxTab === "output" ? "rentmaxTabActive" : ""}`}
               type="button"
+              data-testid="rentmax-tab-output"
               onClick={() => setRentmaxTab("output")}
             >
-              Performance Studio
+              Output
             </button>
           </div>
-          <div className="grid rentmaxGrid">
+          {rentmaxTab === "output" && (
+            <div className="summaryCenterWrap">
+              <div className="summaryBox summaryBoxWide">
+                <div className="summaryHeader">
+                  <span className="pillTag">AI Summary</span>
+                  <div className="summaryTitle">Property Summary</div>
+                </div>
+                {aiSummary ? (
+                  <div className="summaryBody summaryDetailed">
+                    {summaryLines.map(renderSummaryLine)}
+                  </div>
+                ) : (
+                  <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
+                )}
+                {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
+              </div>
+            </div>
+          )}
+          <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {rentmaxTab === "input" && (
-          <section className="card rentmaxCompact">
-            <div className="panelHeader">
-              <div>
-                <div className="panelEyebrow">Property Brief</div>
-                <h3 className="panelTitle">Underwriting Setup</h3>
-                <div className="panelSub">Dial in the property profile, assumptions, and AI guidance.</div>
-              </div>
-              <div className="panelMeta">AI Autofill + Comps</div>
-            </div>
+          <section className="card">
+  <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
+    <div>
+      <div className="label">Property Address</div>
+      <div style={{ fontSize: 18, fontWeight: 600 }}>AI Autofill</div>
+    </div>
+    <span className="label">Click a suggestion to fill</span>
+  </div>
+  <div className="autoRow">
+    <div className="autoWrap">
+      <input
+        className="inputSm"
+        data-testid="property-address-input"
+        style={{ width: "100%", height: 42 }}
+        type="text"
+        placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
+        value={form.address}
+        onChange={(e) => {
+          clearStickyFocus();
+          setFieldExternal("address", e.target.value);
+          setFormErrors((errs) => ({ ...errs, address: "" }));
+          setShowSuggestions(true);
+        }}
+        onFocus={() => {
+          clearStickyFocus();
+          setShowSuggestions(true);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            runAutofill();
+          }
+        }}
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
+        disabled={isReadOnly}
+      />
+      {showSuggestions && addressSuggestions.length > 0 && (
+        <div className="autoList">
+          {addressSuggestions.map((item) => (
+            <button
+              key={item.id || item.label}
+              type="button"
+              className="autoItem"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setFieldExternal("address", item.label);
+                setShowSuggestions(false);
+                runAutofill(item.label);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+    <button
+      className="btn btnPrimary"
+      type="button"
+      onClick={() => runAutofill()}
+      disabled={autofillStatus === "loading" || isReadOnly}
+    >
+      {autofillStatus === "loading" ? "Loading..." : "Enter"}
+    </button>
+  </div>
+  <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
+  {!isPro && (
+    <div className="limitNote">Free plan: {autofillLeft} autofills left this month.</div>
+  )}
+  {formErrors.address && <div className="errorInline">{formErrors.address}</div>}
+  {autofillError && (
+    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
+      <div className="errorInline" style={{ margin: 0 }}>{autofillError}</div>
+      <button className="ghostBtn" type="button" onClick={() => runAutofill()} disabled={autofillStatus === "loading" || isReadOnly}>
+        Retry autofill
+      </button>
+      <button className="ghostBtn" type="button" onClick={() => setPage("contact")}>
+        Contact support
+      </button>
+    </div>
+  )}
+  <Inputs
+    values={form}
+    setField={setField}
+    activeField={activeField}
+    selection={selection}
+    onFocusField={setActiveField}
+    errors={inlineErrors}
+    readOnly={isReadOnly}
+    areaLabel={areaLabel}
+  />
 
-            <div className="panelSection">
-              <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
-                <div>
-                  <div className="label">Property Address</div>
-                  <div style={{ fontSize: 18, fontWeight: 600 }}>Autofill & Comps</div>
-                </div>
-                <span className="label">Click a suggestion to fill</span>
-              </div>
-              <div className="autoRow">
-                <div className="autoWrap">
-                  <input
-                    className="inputSm"
-                    style={{ width: "100%", height: 42 }}
-                    type="text"
-                    placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
-                    value={form.address}
-                    onChange={(e) => {
-                      clearStickyFocus();
-                      setFieldExternal("address", e.target.value);
-                      setShowSuggestions(true);
-                    }}
-                    onFocus={() => {
-                      clearStickyFocus();
-                      setShowSuggestions(true);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        runAutofill();
-                      }
-                    }}
-                    onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
-                  />
-                  {showSuggestions && addressSuggestions.length > 0 && (
-                    <div className="autoList">
-                      {addressSuggestions.map((item) => (
-                        <button
-                          key={item.id || item.label}
-                          type="button"
-                          className="autoItem"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            setFieldExternal("address", item.label);
-                            setShowSuggestions(false);
-                            runAutofill(item.label);
-                          }}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <button
-                  className="btn btnPrimary"
-                  type="button"
-                  onClick={() => runAutofill()}
-                  disabled={autofillStatus === "loading"}
-                >
-                  {autofillStatus === "loading" ? "Loading..." : "Autofill"}
-                </button>
-              </div>
-              <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
-              {autofillError && <div className="errorInline">{autofillError}</div>}
-            </div>
-
-            <div className="sectionTitle">Property Specs</div>
-            <Inputs
-              values={form}
-              setField={setField}
-              activeField={activeField}
-              selection={selection}
-              onFocusField={setActiveField}
-            />
-
-            <div className="sectionTitle">Financing & Leverage</div>
-            <div className="row" style={{ paddingTop: 4 }}>
-              <span className="label">Purchase Price</span>
-              <input className="inputSm mono" style={{ width: 200 }} type="text" inputMode="numeric" dir="ltr"
-                value={form.purchasePrice} onFocus={unmaskOnFocus("purchasePrice")} onBlur={maskOnBlur("purchasePrice")}
-                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="Auto from comps" />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Down %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.downPct} onChange={(e)=>setFieldExternal("downPct", e.target.value)} />
-              <span className="label">Rate %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.ratePct} onChange={(e)=>setFieldExternal("ratePct", e.target.value)} />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Term (years)</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.termYears} onChange={(e)=>setFieldExternal("termYears", e.target.value)} />
-              <span className="label">PMI % (annual)</span>
-              <input className="inputSm mono" style={{ width: 120, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.pmiAnnualPct} onChange={(e)=>setFieldExternal("pmiAnnualPct", e.target.value)} />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Closing %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.closingCostPct} onChange={(e)=>setFieldExternal("closingCostPct", e.target.value)} />
-              <span className="label">Use Loan</span>
-              <select className="selectSm" style={{ width: 120 }} value={form.useLoan} onChange={(e)=>setFieldExternal("useLoan", e.target.value)}>
-                <option value="1">Yes</option>
-                <option value="0">No (use P&I field)</option>
-              </select>
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">CapEx (annual)</span>
-              <input className="inputSm mono" style={{ width: 180, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.capexAnnual} onFocus={unmaskOnFocus("capexAnnual")} onBlur={maskOnBlur("capexAnnual")}
-                onChange={(e)=>setFieldExternal("capexAnnual", e.target.value)} placeholder="0" />
-            </div>
-
-            <div className="sectionTitle">Assumptions</div>
             <div className="chips">
-              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","3"); setFieldExternal("mgmtFeePct","0"); setFieldExternal("maintenance","200"); }} type="button">Optimistic</button>
-              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","5"); setFieldExternal("mgmtFeePct","5"); setFieldExternal("maintenance","300"); }} type="button">Base</button>
-              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","8"); setFieldExternal("mgmtFeePct","8"); setFieldExternal("maintenance","400"); }} type="button">Conservative</button>
+              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","3"); setFieldExternal("mgmtFeePct","0"); setFieldExternal("maintenance","200"); }} type="button" disabled={isReadOnly}>Optimistic</button>
+              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","5"); setFieldExternal("mgmtFeePct","5"); setFieldExternal("maintenance","300"); }} type="button" disabled={isReadOnly}>Base</button>
+              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","8"); setFieldExternal("mgmtFeePct","8"); setFieldExternal("maintenance","400"); }} type="button" disabled={isReadOnly}>Conservative</button>
             </div>
             <div className="row" style={{ paddingTop: 0 }}>
               <span className="label">Assumptions</span>
@@ -3872,64 +5773,86 @@ export default function App() {
 
           {/* RIGHT: Actions + Finance + Results + Slider + Portfolio */}
           {rentmaxTab === "output" && (
-          <section className="card rentmaxCompact">
+          <section className="card">
             {/* Sticky actions */}
             <div className="barSticky">
-              <div className="panelHeader panelHeaderTight">
-                <div>
-                  <div className="panelEyebrow">Deal Studio</div>
-                  <h3 className="panelTitle">Performance Snapshot</h3>
-                </div>
-                <div className="panelMeta">Reports + exports</div>
-              </div>
               <div className="bar">
-                <input className="inputSm" type="text" value={scenarioName} onChange={(e)=>setScenarioName(e.target.value)} placeholder="Report name"/>
-                <button className="btn" type="button" onClick={saveScenario} title="Save (Ctrl/Cmd+S)">Save Report</button>
+                <input className="inputSm" data-testid="report-name-input" type="text" value={scenarioName} onChange={(e)=>setScenarioName(e.target.value)} placeholder="Report name" disabled={isReadOnly}/>
+                <button className="btn btnPrimary" data-testid="save-report-button" type="button" onClick={updateCurrentScenario} title="Save (Ctrl/Cmd+S)" disabled={isReadOnly}>
+                  {selectedId ? "Save changes" : "Save report"}
+                </button>
                 <select className="selectSm" ref={selectRef} value={selectedId} onChange={(e)=>setSelectedId(e.target.value)}>
                   <option value="">Load report...</option>
-                  {scenarios.map((s)=>(
+                  {scenariosForOrg.map((s)=>(
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </select>
-                <button className="btn" type="button" onClick={() => selectedId && loadScenario(selectedId)} disabled={!selectedId}>Load</button>
-                <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId}>Rename Report</button>
-                <button className="btn" type="button" onClick={deleteScenario} disabled={!selectedId}>Delete Report</button>
+                <button className="btn btnSecondary" type="button" onClick={() => selectedId && loadScenario(selectedId)} disabled={!selectedId}>Load</button>
+                <button className="btn btnSecondary" type="button" onClick={renameScenario} disabled={!selectedId || isReadOnly}>Rename Report</button>
+                <button className="btn btnDanger" type="button" onClick={deleteScenario} disabled={!selectedId || isReadOnly}>Delete Report</button>
+                <button className="btn btnSecondary" type="button" onClick={openQuickAddPanel} disabled={isReadOnly}>Quick add property</button>
 
                 {/* NEW: Go Pro (Stripe Checkout) */}
                 <div className="menuWrap">
                   <button
-                    className="btn"
+                    className="btn btnSecondary"
                     type="button"
                     onClick={() => {
                       setExportMenuOpen((o) => !o);
                       setImportMenuOpen(false);
                     }}
+                    disabled={!canExport}
                   >
                     Export
                   </button>
                   {exportMenuOpen && (
                     <div className="menuList">
-                      <button className="btn" type="button" onClick={downloadCSV}>
+                      {!canExport && (
+                        <div className="limitNote">Viewer role cannot export reports.</div>
+                      )}
+                      <button className="btn" type="button" onClick={downloadCSV} disabled={!canExport}>
                         Export Report CSV
                       </button>
-                      <button className="btn" type="button" onClick={printPDF}>
+                      {featureFlags.pdfPreview && (
+                        <button className="btn" type="button" onClick={() => setPdfPreviewOpen(true)} disabled={!canExport}>
+                          Preview PDF
+                        </button>
+                      )}
+                      <button className="btn" type="button" onClick={printPDF} disabled={!canExport}>
                         Print/PDF
                       </button>
-                      <button className="btn" type="button" onClick={exportJSON} disabled={!isPro}>
+                      <div className="limitNote">Template</div>
+                      <select
+                        className="selectSm"
+                        value={exportTemplate}
+                        onChange={(e) => setExportTemplate(e.target.value)}
+                        style={{ width: "100%" }}
+                        disabled={!canExport}
+                      >
+                        <option value="lender">Lender</option>
+                        <option value="investor">Investor</option>
+                        <option value="internal">Internal</option>
+                      </select>
+                      <button className="btn" type="button" onClick={exportJSON} disabled={!isPro || !canExport}>
                         Export Reports JSON {isPro ? "" : "(Pro)"}
                       </button>
+                      {!isPro && (
+                        <div className="limitNote">Free exports left this month: {exportsLeft}</div>
+                      )}
                     </div>
                   )}
                 </div>
 
                 <div className="menuWrap">
                   <button
-                    className="btn"
+                    className="btn btnSecondary"
                     type="button"
                     onClick={() => {
+                      if (isReadOnly) return;
                       setImportMenuOpen((o) => !o);
                       setExportMenuOpen(false);
                     }}
+                    disabled={isReadOnly}
                   >
                     Import
                   </button>
@@ -3966,10 +5889,6 @@ export default function App() {
                 </div>
               </div>
 
-              {!isPro && (
-                <div className="limitNote">Free plan: {reportsLeft} AI reports left.</div>
-              )}
-
               {/* Bulk CSV mapping/preview */}
               {csvMap && (
                 <div style={{ marginTop: 10, borderTop: "1px solid #1f2a44", paddingTop: 10 }}>
@@ -3989,118 +5908,281 @@ export default function App() {
                       </div>
                     ))}
                   </div>
+                  {csvValidation && (
+                    <div style={{ marginTop: 10 }}>
+                      <div className="limitNote">Rows detected: {csvValidation.total}</div>
+                      {csvValidation.missingMap.length > 0 && (
+                        <div className="errorInline">Map required columns: {csvValidation.missingMap.join(", ")}</div>
+                      )}
+                      {csvValidation.missingRowsCount > 0 && (
+                        <div className="limitNote">{csvValidation.missingRowsCount} rows are missing required fields.</div>
+                      )}
+                    </div>
+                  )}
                   <div className="bar" style={{ justifyContent:"flex-start", marginTop:10 }}>
-                    <button className="btn" type="button" onClick={commitCsvImport}>Import Rows</button>
+                    <button className="btn" type="button" onClick={commitCsvImport} disabled={csvValidation?.missingMap?.length > 0 || isReadOnly}>Import Rows</button>
                     <button className="btn" type="button" onClick={()=>setCsvMap(null)}>Cancel</button>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Quick add removed */}
-
             {/* Finance add-ons */}
-            <div className="metricGrid">
-              <div className="metricCard">
-                <div className="metricLabel">Monthly Cash Flow</div>
-                <div className={`metricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</div>
-                <div className="metricSub">After fixed costs</div>
-              </div>
-              <div className="metricCard">
-                <div className="metricLabel">Annual Profit</div>
-                <div className={`metricValue ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</div>
-                <div className="metricSub">Cash flow x 12</div>
-              </div>
-              <div className="metricCard">
-                <div className="metricLabel">Cap Rate</div>
-                <div className="metricValue">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</div>
-                <div className="metricSub">NOI / price</div>
-              </div>
-              <div className="metricCard">
-                <div className="metricLabel">DSCR</div>
-                <div className="metricValue">{calc.dscr==null?"-":(Math.round(calc.dscr*100)/100).toFixed(2)}</div>
-                <div className="metricSub">NOI / debt</div>
-              </div>
+            <div className="row" style={{ paddingTop: 4 }}>
+              <span className="label">Purchase Price</span>
+              <input className="inputSm mono" style={{ width: 200 }} type="text" inputMode="numeric" dir="ltr"
+                value={form.purchasePrice} onFocus={unmaskOnFocus("purchasePrice")} onBlur={maskOnBlur("purchasePrice")}
+                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="Auto from comps" disabled={isReadOnly} />
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Down %</span>
+              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.downPct} onChange={(e)=>setFieldExternal("downPct", e.target.value)} disabled={isReadOnly} />
+              <span className="label">Rate %</span>
+              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.ratePct} onChange={(e)=>setFieldExternal("ratePct", e.target.value)} disabled={isReadOnly} />
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Term (years)</span>
+              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.termYears} onChange={(e)=>setFieldExternal("termYears", e.target.value)} disabled={isReadOnly} />
+              <span className="label">PMI % (annual)</span>
+              <input className="inputSm mono" style={{ width: 120, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.pmiAnnualPct} onChange={(e)=>setFieldExternal("pmiAnnualPct", e.target.value)} disabled={isReadOnly} />
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Closing %</span>
+              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.closingCostPct} onChange={(e)=>setFieldExternal("closingCostPct", e.target.value)} disabled={isReadOnly} />
+              <span className="label">Use Loan</span>
+              <select className="selectSm" style={{ width: 120 }} value={form.useLoan} onChange={(e)=>setFieldExternal("useLoan", e.target.value)} disabled={isReadOnly}>
+                <option value="1">Yes</option>
+                <option value="0">No (use P&I field)</option>
+              </select>
+            </div>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">CapEx (annual)</span>
+              <input className="inputSm mono" style={{ width: 180, textAlign: "right" }} type="text" inputMode="numeric"
+                value={form.capexAnnual} onFocus={unmaskOnFocus("capexAnnual")} onBlur={maskOnBlur("capexAnnual")}
+                onChange={(e)=>setFieldExternal("capexAnnual", e.target.value)} placeholder="0" disabled={isReadOnly} />
             </div>
 
+
             {/* Slider */}
-            <div className="sectionTitle">Rent Positioning</div>
             <div className="slider">
               <div className="sliderHeader">
                 <div className="label">Rent Slider ({fmtUSD(minRent)}-{fmtUSD(maxRent)})</div>
                 <div className="mono">{fmtUSD(toNum(form.targetRent))}</div>
               </div>
-              <input className="sliderInput" type="range" min={minRent} max={maxRent} step={25} value={toNum(form.targetRent)} onChange={onSlider}/>
+              <input className="sliderInput" type="range" min={minRent} max={maxRent} step={25} value={toNum(form.targetRent)} onChange={onSlider} disabled={isReadOnly}/>
             </div>
 
             <div className="hr" />
             {/* Results */}
-            <div className="sectionTitle">Performance Breakdown</div>
-            <div className="denseGrid">
-              <div className="row spanFull"><span className="label">Address</span><span>{form.address || "-"}</span></div>
-              <div className="row spanFull"><span className="label">Beds / Baths / SqFt</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
-              <div className="hr spanFull" />
-              <div className="row"><span className="label">Suggested Rent (Low)</span><span>{fmtUSD(calc.rentLow)}</span></div>
-              <div className="row"><span className="label">Suggested Rent (Mid / Target)</span><span>{fmtUSD(calc.rentMid)}</span></div>
-              <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
-              <div className="hr spanFull" />
+            <div className="row">
+              <span className="label">Address</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                {form.address || "-"}
+                {form.address && (
+                  <button className="iconBtn" type="button" onClick={() => copyToClipboard(form.address)}>Copy</button>
+                )}
+              </span>
+            </div>
+            <div className="row"><span className="label">Beds / Baths / {areaLabelShort}</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
+            <div className="hr" />
+            <div className="row"><span className="label">Suggested Rent (Low)</span><span>{fmtUSD(calc.rentLow)}</span></div>
+            <div className="row">
+              <span className="label">Suggested Rent (Mid / Target)</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                {fmtUSD(calc.rentMid)}
+                <button className="iconBtn" type="button" onClick={() => copyToClipboard(fmtUSD(calc.rentMid))}>Copy</button>
+              </span>
+            </div>
+            <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
+            <div className="hr" />
+            <details>
+              <summary className="label">Advanced cash flow breakdown</summary>
               <div className="row"><span className="label">Vacancy (monthly)</span><span>-{fmtUSD(calc.vacancy)}</span></div>
               <div className="row"><span className="label">Mgmt Fee (monthly)</span><span>-{fmtUSD(calc.mgmtFee)}</span></div>
               <div className="row"><span className="label">Effective Rent</span><span>{fmtUSD(calc.effectiveRentMid)}</span></div>
-              <div className="hr spanFull" />
               <div className="row"><span className="label">Property Tax (monthly)</span><span>-{fmtUSD(calc.taxMonthly)}</span></div>
               <div className="row"><span className="label">Other Fixed (ins/HOA/maint/PMI)</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
               <div className="row"><span className="label">P&I (monthly)</span><span>-{fmtUSD(calc.monthlyPI)}</span></div>
               {calc.monthlyPMI > 0 && <div className="row"><span className="label">PMI (monthly)</span><span>-{fmtUSD(calc.monthlyPMI)}</span></div>}
-              <div className="hr spanFull" />
-              <div className="row">
-                <span className="label">Monthly Cash Flow</span>
-                <span className={`mono ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</span>
-              </div>
-              <div className="row">
-                <span className="label">Annual Profit</span>
-                <span className={`mono ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</span>
-              </div>
-              <div className="hr spanFull" />
-              <div className="row"><span className="label">NOI (annual)</span><span className="mono">{fmtUSD(calc.noi)}</span></div>
-              <div className="row"><span className="label">Cap Rate</span><span className="mono">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</span></div>
-              <div className="row"><span className="label">DSCR</span><span className="mono">{calc.dscr==null?"-":(Math.round(calc.dscr*100)/100).toFixed(2)}</span></div>
-              <div className="row"><span className="label">Cash-on-Cash</span><span className="mono">{calc.cashOnCash==null?"-":fmtPct(Math.round(calc.cashOnCash*100)/100)}</span></div>
-              <div className="row"><span className="label">Break-Even Rent</span><span className="mono">{calc.breakEvenRent==null?"-":fmtUSD(calc.breakEvenRent)}</span></div>
-              <div className="row"><span className="label">Break-Even Occupancy</span><span className="mono">{calc.breakEvenOcc==null?"-":fmtPct((calc.breakEvenOcc*100))}</span></div>
+            </details>
+            <div className="hr" />
+            <div className="row">
+              <span className="label">Monthly Cash Flow</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }} className={`mono ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>
+                {fmtUSD(calc.monthlyCashFlow)}
+                <button className="iconBtn" type="button" onClick={() => copyToClipboard(fmtUSD(calc.monthlyCashFlow))}>Copy</button>
+              </span>
+            </div>
+            <div className="row">
+              <span className="label">Annual Profit</span>
+              <span className={`mono ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</span>
+            </div>
+            <div className="hr" />
+            <div className="row">
+              <span className="metricLabelWrap">
+                <span className="label" title="Net Operating Income (annual)">NOI (annual)</span>
+                <a className="metricDocLink" href={METRIC_DOCS.noi} target="_blank" rel="noreferrer">Docs</a>
+              </span>
+              <span className="mono">{fmtUSD(calc.noi)}</span>
+            </div>
+            <div className="row">
+              <span className="metricLabelWrap">
+                <span className="label" title="NOI divided by purchase price">Cap Rate</span>
+                <a className="metricDocLink" href={METRIC_DOCS.capRate} target="_blank" rel="noreferrer">Docs</a>
+              </span>
+              <span className="mono">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</span>
+            </div>
+            <div className="row">
+              <span className="metricLabelWrap">
+                <span className="label" title="Debt Service Coverage Ratio">DSCR</span>
+                <a className="metricDocLink" href={METRIC_DOCS.dscr} target="_blank" rel="noreferrer">Docs</a>
+              </span>
+              <span className="mono">{calc.dscr==null?"-":(Math.round(calc.dscr*100)/100).toFixed(2)}</span>
+            </div>
+            <div className="row">
+              <span className="metricLabelWrap">
+                <span className="label" title="Annual cash flow divided by cash invested">Cash-on-Cash</span>
+                <a className="metricDocLink" href={METRIC_DOCS.cashOnCash} target="_blank" rel="noreferrer">Docs</a>
+              </span>
+              <span className="mono">{calc.cashOnCash==null?"-":fmtPct(Math.round(calc.cashOnCash*100)/100)}</span>
             </div>
 
           </section>
           )}
-
-        {rentmaxTab === "output" && (
-          <section className="card rentmaxCompact" style={{ marginTop: 24 }}>
-            <div className="summaryBox" style={{ marginTop: 0 }}>
-              <div className="summaryHeader">
-                <span className="pillTag">AI Summary</span>
-                <div className="summaryTitle">Property Summary</div>
+        </div>
+        <div className="saveBar">
+          <div>
+            <div className="saveStatus">{saveStatusLabel}</div>
+            <div className="label">Last saved: {lastSavedLabel}</div>
+          </div>
+          <div className="bar">
+            <button className="btn btnPrimary" type="button" onClick={updateCurrentScenario} disabled={isReadOnly}>
+              {selectedId ? "Save changes" : "Save report"}
+            </button>
+            {selectedId && (
+              <button className="btn btnSecondary" type="button" onClick={saveScenario} disabled={isReadOnly}>Save new copy</button>
+            )}
+            <button className="btn btnSecondary" type="button" onClick={revertToLastSaved} disabled={!isDirty || isReadOnly}>Revert</button>
+          </div>
+        </div>
+        <section className="card" style={{ marginTop: 14 }}>
+          <div className="row" style={{ paddingTop: 0 }}>
+            <span className="label">What changed since last export</span>
+            <span className="mono">
+              {lastExportAt ? formatDate(lastExportAt, { dateStyle: "medium", timeStyle: "short" }) : "No export yet"}
+            </span>
+          </div>
+          {lastExportAt ? (
+            exportDiff.length === 0 ? (
+              <div className="limitNote">No changes since the last export.</div>
+            ) : (
+              <div style={{ display: "grid", gap: 8 }}>
+                {exportDiff.slice(0, 10).map((change) => (
+                  <div key={change.key} className="row" style={{ paddingTop: 0 }}>
+                    <span className="label">{change.label}</span>
+                    <span className="mono">{change.before || "—"} {"->"} {change.after || "—"}</span>
+                  </div>
+                ))}
               </div>
-              {aiSummary ? (
-                <div className="summaryBody summaryDetailed">
-                  {summaryLines.map(renderSummaryLine)}
-                </div>
-              ) : (
-                <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
-              )}
-              {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
+            )
+          ) : (
+            <div className="limitNote">Export a report to start tracking changes.</div>
+          )}
+        </section>
+        {showNpsPrompt && lastSavedAt && (
+          <section className="npsBox">
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">How likely are you to recommend RentMax?</span>
+              <span className="mono">{npsScore == null ? "Pick 0-10" : `${npsScore}/10`}</span>
+            </div>
+            <div className="npsScale">
+              {Array.from({ length: 11 }).map((_, idx) => (
+                <button
+                  key={idx}
+                  className={`npsBtn ${npsScore === idx ? "active" : ""}`}
+                  type="button"
+                  onClick={() => setNpsScore(idx)}
+                >
+                  {idx}
+                </button>
+              ))}
+            </div>
+            <textarea
+              className="inputSm"
+              rows={3}
+              style={{ height: "auto" }}
+              placeholder="Optional feedback"
+              value={npsComment}
+              onChange={(e) => setNpsComment(e.target.value)}
+            />
+            <div className="reportActions">
+              <button className="btn btnPrimary" type="button" onClick={submitNpsFeedback} disabled={npsScore == null || npsStatus === "loading"}>
+                {npsStatus === "loading" ? "Submitting..." : "Submit feedback"}
+              </button>
+              <button className="btn btnSecondary" type="button" onClick={() => setShowNpsPrompt(false)}>Later</button>
             </div>
           </section>
         )}
-        </div>
-
         {rentmaxTab === "output" && (
-        <section className="card rentmaxCompact" style={{ marginTop: 24 }}>
+        <section className="card" style={{ marginTop: 24 }}>
           <div className="row" style={{ paddingTop: 0 }}>
             <span className="label">Reports</span>
-            <span>
+            <div className="tableControls">
               <input className="inputSm" placeholder="Filter reports..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
-              <button className="btn" style={{ marginLeft: 8 }} onClick={portfolioCSV} type="button">Export Reports</button>
-            </span>
+              <button className="btn btnSecondary" onClick={portfolioCSV} type="button" disabled={!canExport}>Export Reports</button>
+              <div className="menuWrap">
+                <button className="btn btnSecondary" type="button" onClick={() => { setColumnsMenuOpen((o) => !o); setViewsMenuOpen(false); }}>
+                  Columns
+                </button>
+                {columnsMenuOpen && (
+                  <div className="menuList columnMenu">
+                    {columnDefs.map((col) => (
+                      <label key={col.key} className="columnItem">
+                        <input
+                          type="checkbox"
+                          checked={col.always ? true : Boolean(columnVisibility[col.key])}
+                          disabled={col.always}
+                          onChange={() => toggleColumn(col.key)}
+                        />
+                        <span>{col.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="menuWrap">
+                <button className="btn btnSecondary" type="button" onClick={() => { setViewsMenuOpen((o) => !o); setColumnsMenuOpen(false); }}>
+                  Views
+                </button>
+                {viewsMenuOpen && (
+                  <div className="menuList columnMenu">
+                    <button className="btn" type="button" onClick={saveCurrentView}>Save current view</button>
+                    {savedViews.length === 0 && (
+                      <div className="limitNote">No saved views yet.</div>
+                    )}
+                    {savedViews.map((v) => (
+                      <div key={v.name} className="row" style={{ paddingTop: 0 }}>
+                        <button className="ghostBtn" type="button" onClick={() => applyView(v)}>{v.name}</button>
+                        <button className="ghostBtn" type="button" onClick={() => deleteView(v.name)}>Remove</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="reportActions" style={{ marginTop: 6 }}>
+            <span className="label">{selectedIds.length} selected</span>
+            <button className="btn btnSecondary" type="button" onClick={selectAll} disabled={portfolio.length === 0}>Select all</button>
+            <button className="btn btnSecondary" type="button" onClick={clearSelected} disabled={selectedIds.length === 0}>Clear</button>
+            <button className="btn btnSecondary" type="button" onClick={exportSelected} disabled={selectedIds.length === 0 || !canExport}>Export selected</button>
+            <button className="btn btnSecondary" type="button" onClick={addTagToSelected} disabled={selectedIds.length === 0 || isReadOnly}>Add tag</button>
+            <button className="btn btnDanger" type="button" onClick={deleteSelected} disabled={selectedIds.length === 0 || isReadOnly}>Delete selected</button>
           </div>
                     {chartData.length > 0 ? (
             <div className="chartGrid">
@@ -4131,65 +6213,250 @@ export default function App() {
             </div>
           ) : (
             <div className="chartEmpty">Add reports to see comparison charts.</div>
-          )}<div className="tableWrap">
+          )}<div className="tableWrap tablePrimary">
             <table>
               <thead>
                 <tr>
-                  <th className="sort" onClick={()=>{ setSortKey("name"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Report {sortKey==="name"?(sortDir==="asc"?"^":"v"):""}</th>
-                  <th className="sort" onClick={()=>{ setSortKey("rent"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Rent {sortKey==="rent"?(sortDir==="asc"?"^":"v"):""}</th>
-                  <th className="sort" onClick={()=>{ setSortKey("cf"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cash Flow {sortKey==="cf"?(sortDir==="asc"?"^":"v"):""}</th>
-                  <th className="sort" onClick={()=>{ setSortKey("noi"); setSortDir(d=>d==="asc"?"desc":"asc");}}>NOI {sortKey==="noi"?(sortDir==="asc"?"^":"v"):""}</th>
-                  <th className="sort" onClick={()=>{ setSortKey("cap"); setSortDir(d=>d==="asc"?"desc":"asc");}}>Cap % {sortKey==="cap"?(sortDir==="asc"?"^":"v"):""}</th>
-                  <th className="sort" onClick={()=>{ setSortKey("dscr"); setSortDir(d=>d==="asc"?"desc":"asc");}}>DSCR {sortKey==="dscr"?(sortDir==="asc"?"^":"v"):""}</th>
-                  <th className="sort" onClick={()=>{ setSortKey("coc"); setSortDir(d=>d==="asc"?"desc":"asc");}}>CoC % {sortKey==="coc"?(sortDir==="asc"?"^":"v"):""}</th>
-                  <th>Actions</th>
-                  <th>Compare</th>
+                  {columnVisibility.name && (
+                    <th className="sort" onClick={() => onSort("name")}>Report {sortArrow("name")}</th>
+                  )}
+                  {columnVisibility.address && (
+                    <th className="sort" onClick={() => onSort("address")}>Address {sortArrow("address")}</th>
+                  )}
+                  {columnVisibility.rent && (
+                    <th className="sort" onClick={() => onSort("rent")}>Rent {sortArrow("rent")}</th>
+                  )}
+                  {columnVisibility.cf && (
+                    <th className="sort" onClick={() => onSort("cf")}>Cash Flow {sortArrow("cf")}</th>
+                  )}
+                  {columnVisibility.noi && (
+                    <th className="sort" title="Net Operating Income" onClick={() => onSort("noi")}>NOI {sortArrow("noi")}</th>
+                  )}
+                  {columnVisibility.cap && (
+                    <th className="sort" title="NOI divided by purchase price" onClick={() => onSort("cap")}>Cap % {sortArrow("cap")}</th>
+                  )}
+                  {columnVisibility.dscr && (
+                    <th className="sort" title="Debt Service Coverage Ratio" onClick={() => onSort("dscr")}>DSCR {sortArrow("dscr")}</th>
+                  )}
+                  {columnVisibility.coc && (
+                    <th className="sort" title="Cash-on-cash return" onClick={() => onSort("coc")}>CoC % {sortArrow("coc")}</th>
+                  )}
+                  {columnVisibility.tags && <th>Tags</th>}
+                  {columnVisibility.actions && <th>Actions</th>}
+                  {columnVisibility.select && <th>Select</th>}
+                  {columnVisibility.compare && <th>Compare</th>}
                 </tr>
               </thead>
               <tbody>
                 {portfolio.map((r) => (
                   <tr key={r.id}>
-                    <td style={{ textAlign:"left" }}>{r.name}</td>
-                    <td className="mono">{fmtUSD(r.rent)}</td>
-                    <td className={`mono ${r.cf>=0?"pos":"neg"}`}>{fmtUSD(r.cf)}</td>
-                    <td className="mono">{fmtUSD(r.noi)}</td>
-                    <td className="mono">{r.cap==null?"-":fmtPct(Math.round(r.cap*100)/100)}</td>
-                    <td className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</td>
-                    <td className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</td>
-                    <td>
-                      <button className="btn" onClick={()=>loadScenario(r.id)} type="button">Load Report</button>{" "}
-                      <button className="btn" onClick={()=>deleteReportById(r.id)} type="button">Delete</button>
-                    </td>
-                    <td>
-                      <input type="checkbox" checked={compareIds.includes(r.id)} onChange={()=>toggleCompare(r.id)} />
-                    </td>
+                    {columnVisibility.name && (
+                      <td style={{ textAlign:"left" }}>
+                        {inlineEdit?.id === r.id && inlineEdit.field === "name" ? (
+                          <input
+                            className="inlineEdit"
+                            autoFocus
+                            value={inlineEdit.value}
+                            onChange={(e) => setInlineEdit({ ...inlineEdit, value: e.target.value })}
+                            onBlur={commitInlineEdit}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") { e.preventDefault(); commitInlineEdit(); }
+                              if (e.key === "Escape") { setInlineEdit(null); }
+                            }}
+                          />
+                        ) : (
+                          <button className="inlineLink" type="button" onClick={() => startInlineEdit(r.id, "name", r.name)} disabled={isReadOnly}>{r.name}</button>
+                        )}
+                      </td>
+                    )}
+                    {columnVisibility.address && (
+                      <td style={{ textAlign:"left" }}>
+                        {inlineEdit?.id === r.id && inlineEdit.field === "address" ? (
+                          <input
+                            className="inlineEdit"
+                            autoFocus
+                            value={inlineEdit.value}
+                            onChange={(e) => setInlineEdit({ ...inlineEdit, value: e.target.value })}
+                            onBlur={commitInlineEdit}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") { e.preventDefault(); commitInlineEdit(); }
+                              if (e.key === "Escape") { setInlineEdit(null); }
+                            }}
+                          />
+                        ) : (
+                          <button className="inlineLink" type="button" onClick={() => startInlineEdit(r.id, "address", r.address || "")} disabled={isReadOnly}>{r.address || "—"}</button>
+                        )}
+                      </td>
+                    )}
+                    {columnVisibility.rent && <td className="mono">{fmtUSD(r.rent)}</td>}
+                    {columnVisibility.cf && <td className={`mono ${r.cf>=0?"pos":"neg"}`}>{fmtUSD(r.cf)}</td>}
+                    {columnVisibility.noi && <td className="mono">{fmtUSD(r.noi)}</td>}
+                    {columnVisibility.cap && <td className="mono">{r.cap==null?"-":fmtPct(Math.round(r.cap*100)/100)}</td>}
+                    {columnVisibility.dscr && <td className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</td>}
+                    {columnVisibility.coc && <td className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</td>}
+                    {columnVisibility.tags && (
+                      <td>
+                        <div className="tagWrap">
+                          {(r.tags || []).map((tag) => (
+                            <button key={tag} className="tagChip" type="button" title="Remove tag" onClick={() => removeTagFromScenario(r.id, tag)} disabled={isReadOnly}>
+                              {tag} ×
+                            </button>
+                          ))}
+                          <button className="iconBtn" type="button" onClick={() => {
+                            const tag = window.prompt("Tag name");
+                            if (tag) addTagToScenario(r.id, tag);
+                          }} disabled={isReadOnly}>+ Tag</button>
+                        </div>
+                      </td>
+                    )}
+                    {columnVisibility.actions && (
+                      <td>
+                        <button className="btn btnSecondary" onClick={()=>loadScenario(r.id)} type="button">Load</button>{" "}
+                        <button className="btn btnSecondary" onClick={()=>duplicateScenario(r.id)} type="button" disabled={isReadOnly}>Duplicate</button>{" "}
+                        {featureFlags.history && (
+                          <button className="btn btnSecondary" onClick={() => setHistoryModal(r.id)} type="button">History</button>
+                        )}{" "}
+                        {featureFlags.shareLinks && (
+                          <button className="btn btnSecondary" onClick={() => openShare(r.id)} type="button">Share</button>
+                        )}{" "}
+                        <button className="btn btnDanger" onClick={()=>deleteReportById(r.id)} type="button" disabled={isReadOnly}>Delete</button>
+                      </td>
+                    )}
+                    {columnVisibility.select && (
+                      <td>
+                        <input type="checkbox" checked={selectedIds.includes(r.id)} onChange={() => toggleSelect(r.id)} />
+                      </td>
+                    )}
+                    {columnVisibility.compare && (
+                      <td>
+                        <input type="checkbox" checked={compareIds.includes(r.id)} onChange={() => toggleCompare(r.id)} />
+                      </td>
+                    )}
                   </tr>
                 ))}
                 {portfolio.length === 0 && (
-                  <tr><td colSpan={9} className="muted" style={{ textAlign:"center", padding:"16px" }}>No reports yet - save one or import CSV.</td></tr>
+                  <tr>
+                    <td colSpan={visibleColumnCount} style={{ textAlign:"center", padding:"16px" }}>
+                      <div className="muted">No reports yet - save one or import CSV.</div>
+                      <div className="reportActions" style={{ justifyContent:"center", marginTop: 10 }}>
+                        <button className="btn btnPrimary" type="button" onClick={saveScenario} disabled={isReadOnly}>Save current report</button>
+                        <button className="btn btnSecondary" type="button" onClick={() => fileCsvRef.current?.click()} disabled={isReadOnly}>Import CSV</button>
+                      </div>
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>
+          </div>
+          <div className="tableCards">
+            {portfolio.map((r) => (
+              <div key={r.id} className="tableCard">
+                {columnVisibility.name && (
+                  <div className="tableCardRow">
+                    <span className="tableCardLabel">Report</span>
+                    <span>{r.name}</span>
+                  </div>
+                )}
+                {columnVisibility.address && (
+                  <div className="tableCardRow">
+                    <span className="tableCardLabel">Address</span>
+                    <span>{r.address || "—"}</span>
+                  </div>
+                )}
+                {columnVisibility.rent && (
+                  <div className="tableCardRow">
+                    <span className="tableCardLabel">Rent</span>
+                    <span className="mono">{fmtUSD(r.rent)}</span>
+                  </div>
+                )}
+                {columnVisibility.cf && (
+                  <div className="tableCardRow">
+                    <span className="tableCardLabel">Cash Flow</span>
+                    <span className={`mono ${r.cf>=0?"pos":"neg"}`}>{fmtUSD(r.cf)}</span>
+                  </div>
+                )}
+                {columnVisibility.noi && (
+                  <div className="tableCardRow">
+                    <span className="tableCardLabel">NOI</span>
+                    <span className="mono">{fmtUSD(r.noi)}</span>
+                  </div>
+                )}
+                {columnVisibility.cap && (
+                  <div className="tableCardRow">
+                    <span className="tableCardLabel">Cap %</span>
+                    <span className="mono">{r.cap==null?"-":fmtPct(Math.round(r.cap*100)/100)}</span>
+                  </div>
+                )}
+                {columnVisibility.dscr && (
+                  <div className="tableCardRow">
+                    <span className="tableCardLabel">DSCR</span>
+                    <span className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</span>
+                  </div>
+                )}
+                {columnVisibility.coc && (
+                  <div className="tableCardRow">
+                    <span className="tableCardLabel">CoC %</span>
+                    <span className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</span>
+                  </div>
+                )}
+                {columnVisibility.tags && (
+                  <div className="tagWrap" style={{ marginTop: 8 }}>
+                    {(r.tags || []).map((tag) => (
+                      <span key={tag} className="tagChip">{tag}</span>
+                    ))}
+                  </div>
+                )}
+                <div className="reportActions" style={{ marginTop: 10 }}>
+                  <button className="btn btnSecondary" type="button" onClick={() => loadScenario(r.id)}>Load</button>
+                  {featureFlags.history && (
+                    <button className="btn btnSecondary" type="button" onClick={() => setHistoryModal(r.id)}>History</button>
+                  )}
+                  {featureFlags.shareLinks && (
+                    <button className="btn btnSecondary" type="button" onClick={() => openShare(r.id)}>Share</button>
+                  )}
+                  <button className="btn btnDanger" type="button" onClick={() => deleteReportById(r.id)} disabled={isReadOnly}>Delete</button>
+                  {columnVisibility.select && (
+                    <label className="label">
+                      <input type="checkbox" checked={selectedIds.includes(r.id)} onChange={() => toggleSelect(r.id)} /> Select
+                    </label>
+                  )}
+                  {columnVisibility.compare && (
+                    <label className="label">
+                      <input type="checkbox" checked={compareIds.includes(r.id)} onChange={() => toggleCompare(r.id)} /> Compare
+                    </label>
+                  )}
+                </div>
+              </div>
+            ))}
+            {portfolio.length === 0 && (
+              <div className="tableCard">
+                <div className="muted">No reports yet - save one or import CSV.</div>
+                <div className="reportActions" style={{ marginTop: 10 }}>
+                  <button className="btn btnPrimary" type="button" onClick={saveScenario} disabled={isReadOnly}>Save current report</button>
+                  <button className="btn btnSecondary" type="button" onClick={() => fileCsvRef.current?.click()} disabled={isReadOnly}>Import CSV</button>
+                </div>
+              </div>
+            )}
           </div>
 
                 {compareIds.length > 0 && (
                   <>
 
-              <div className="row"><span className="label">Compare Reports</span><span><button className="btn" onClick={clearCompare} type="button">Clear</button></span></div>
+              <div className="row"><span className="label">Compare Reports</span><span><button className="btn btnSecondary" onClick={clearCompare} type="button">Clear</button></span></div>
               <div className="tableWrap" style={{ marginTop: 8 }}>
                 <table>
                   <thead>
                     <tr>
                       <th>Metric</th>
                       {compareIds.map((id)=> {
-                        const s = scenarios.find(x=>x.id===id);
+                        const s = scenariosForOrg.find(x=>x.id===id);
                         return <th key={id} style={{ textAlign:"left" }}>{s?.name || id}</th>;
                       })}
                     </tr>
                   </thead>
                   <tbody>
                     {(() => {
-                      const cols = compareIds.map(id => runCalc((scenarios.find(x=>x.id===id)||{}).values||{}));
+                      const cols = compareIds.map(id => runCalc((scenariosForOrg.find(x=>x.id===id)||{}).values||{}));
                       const rows = [
                         ["Rent", ...cols.map(c=>fmtUSD(c.rentMid))],
                         ["Cash Flow (mo)", ...cols.map(c=>fmtUSD(c.monthlyCashFlow))],
@@ -4197,7 +6464,6 @@ export default function App() {
                         ["Cap Rate", ...cols.map(c=>c.capRate==null?"-":fmtPct(Math.round(c.capRate*100)/100))],
                         ["DSCR", ...cols.map(c=>c.dscr==null?"-":(Math.round(c.dscr*100)/100).toFixed(2))],
                         ["CoC %", ...cols.map(c=>c.cashOnCash==null?"-":fmtPct(Math.round(c.cashOnCash*100)/100))],
-                        ["Break-Even Rent", ...cols.map(c=>c.breakEvenRent==null?"-":fmtUSD(c.breakEvenRent))],
                       ];
                       return rows.map((r,i)=>(
                         <tr key={i}>
@@ -4213,7 +6479,6 @@ export default function App() {
           )}
         </section>
         )}
-
         <div className="footerNote">Registered to RentMaxAI</div>
           </div>
           {autofillStatus === "loading" && (
@@ -4226,8 +6491,11 @@ export default function App() {
           )}
           </div>
         )}
+          </div>
+        </div>
       </div>
-      </div>
+    </div>
+      </ErrorBoundary>
     </>
   );
 }

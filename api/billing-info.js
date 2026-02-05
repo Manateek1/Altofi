@@ -1,28 +1,34 @@
 import Stripe from "stripe";
+import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2023-10-16",
 });
 
 export default async function handler(req, res) {
+  const ctx = beginRequest(req, res, "billing-info");
+
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
 
   try {
     if (!process.env.STRIPE_SECRET_KEY) {
-      return res.status(500).json({ error: "Missing STRIPE_SECRET_KEY env." });
+      return sendError(res, ctx, 500, "CONFIG_STRIPE_KEY_MISSING", "Missing STRIPE_SECRET_KEY env.");
     }
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    const body = parseRequestBody(req);
+    if (body == null) {
+      return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
+    }
     const email = body?.email || "";
     if (!email) {
-      return res.status(400).json({ error: "Missing email." });
+      return sendError(res, ctx, 400, "MISSING_EMAIL", "Missing email.");
     }
 
     const customers = await stripe.customers.list({ email, limit: 1 });
     const customer = customers.data?.[0];
     if (!customer) {
-      return res.status(404).json({ error: "Customer not found." });
+      return sendError(res, ctx, 404, "CUSTOMER_NOT_FOUND", "Customer not found.");
     }
 
     const subs = await stripe.subscriptions.list({
@@ -51,7 +57,7 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(200).json({
+    return sendSuccess(res, ctx, {
       customer: { id: customer.id, email: customer.email },
       subscription: subscription
         ? {
@@ -75,7 +81,13 @@ export default async function handler(req, res) {
       paymentMethod,
     });
   } catch (err) {
-    console.error("Billing info error:", err);
-    return res.status(500).json({ error: "Unable to load billing info.", detail: err?.message || String(err) });
+    return sendError(
+      res,
+      ctx,
+      500,
+      "BILLING_INFO_FAILED",
+      "Unable to load billing info.",
+      err?.message || String(err)
+    );
   }
 }

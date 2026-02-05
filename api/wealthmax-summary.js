@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
@@ -11,29 +12,34 @@ const getCacheKey = (type, name, symbol) =>
   `${type || "asset"}:${symbol || name || ""}`.toLowerCase().trim();
 
 export default async function handler(req, res) {
+  const ctx = beginRequest(req, res, "wealthmax-summary");
+
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
 
   if (!openai) {
-    return res.status(500).json({ error: "Missing OPENAI_API_KEY" });
+    return sendError(res, ctx, 500, "CONFIG_OPENAI_KEY_MISSING", "Missing OPENAI_API_KEY.");
   }
 
   try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    const body = parseRequestBody(req);
+    if (body == null) {
+      return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
+    }
     const type = String(body?.type || "").trim();
     const name = String(body?.name || "").trim();
     const symbol = String(body?.symbol || "").trim();
     const label = name || symbol;
 
     if (!label) {
-      return res.status(400).json({ error: "Missing asset name." });
+      return sendError(res, ctx, 400, "MISSING_ASSET", "Missing asset name.");
     }
 
     const key = getCacheKey(type, name, symbol);
     const hit = cache.get(key);
     if (hit && Date.now() - hit.ts < CACHE_TTL_MS) {
-      return res.status(200).json({ summary: hit.summary, cached: true });
+      return sendSuccess(res, ctx, { summary: hit.summary, cached: true });
     }
 
     const assetType = type || "asset";
@@ -53,15 +59,19 @@ Keep it under 60 words. No investment advice or hype.
 
     const summary = (response.output_text || "").trim();
     if (!summary) {
-      return res.status(500).json({ error: "Summary unavailable." });
+      return sendError(res, ctx, 500, "SUMMARY_UNAVAILABLE", "Summary unavailable.");
     }
 
     cache.set(key, { ts: Date.now(), summary });
-    return res.status(200).json({ summary });
+    return sendSuccess(res, ctx, { summary });
   } catch (error) {
-    return res.status(500).json({
-      error: "Unable to generate summary.",
-      detail: error?.message || String(error),
-    });
+    return sendError(
+      res,
+      ctx,
+      500,
+      "SUMMARY_GENERATION_FAILED",
+      "Unable to generate summary.",
+      error?.message || String(error)
+    );
   }
 }

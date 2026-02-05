@@ -5,7 +5,7 @@ import React, { useLayoutEffect, useRef } from "react";
  *  - After every render, we re-focus that field and restore the caret
  *  - Prevents the "kicked out of the box on each keystroke" issue
  */
-export default function Inputs({ values, setField, activeField, selection, onFocusField }) {
+export default function Inputs({ values, setField, activeField, selection, onFocusField, errors = {}, readOnly = false, areaLabel = "Square Feet" }) {
   // single ref map for all inputs
   const refs = useRef({});
 
@@ -28,8 +28,8 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
 
   const base = {
     width: "100%",
-    height: 40,
-    padding: "8px 10px",
+    height: 44,
+    padding: "10px 12px",
     border: "1px solid var(--border)",
     borderRadius: 12,
     background: "var(--input-bg)",
@@ -42,9 +42,10 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
     WebkitAppearance: "none",
     MozAppearance: "textfield",
   };
-  const label = { display: "block", marginBottom: 10 };
-  const labelSpan = { display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 4 };
-  const two = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 };
+  const label = { display: "block", marginBottom: 12 };
+  const labelSpan = { display: "block", fontSize: 13, color: "var(--muted)", marginBottom: 6 };
+  const two = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 };
+  const renderError = (key) => (errors?.[key] ? <div className="errorInline">{errors[key]}</div> : null);
 
   // unified onChange that records caret too
   const onChange = (key) => (e) => {
@@ -69,7 +70,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
             onFocus={onFocus("beds")}
             autoComplete="off"
             spellCheck={false}
+            disabled={readOnly}
           />
+          {renderError("beds")}
         </label>
         <label style={label}>
           <span style={labelSpan}>Baths</span>
@@ -84,12 +87,14 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
             onFocus={onFocus("baths")}
             autoComplete="off"
             spellCheck={false}
+            disabled={readOnly}
           />
+          {renderError("baths")}
         </label>
       </div>
 
       <label style={label}>
-        <span style={labelSpan}>Square Feet</span>
+        <span style={labelSpan}>{areaLabel}</span>
         <input
           ref={(el) => (refs.current.sqft = el)}
           data-field="sqft"
@@ -101,7 +106,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
           onFocus={onFocus("sqft")}
           autoComplete="off"
           spellCheck={false}
+          disabled={readOnly}
         />
+        {renderError("sqft")}
       </label>
 
       <div style={two}>
@@ -119,7 +126,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
             autoComplete="off"
             spellCheck={false}
             placeholder="e.g., 13500"
+            disabled={readOnly}
           />
+          {renderError("targetRent")}
         </label>
         <label style={label}>
           <span style={labelSpan}>Vacancy Rate %</span>
@@ -135,7 +144,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
             autoComplete="off"
             spellCheck={false}
             placeholder="5"
+            disabled={readOnly}
           />
+          {renderError("vacancyRatePct")}
         </label>
       </div>
 
@@ -153,7 +164,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
           autoComplete="off"
           spellCheck={false}
           placeholder="0-10"
+          disabled={readOnly}
         />
+        {renderError("mgmtFeePct")}
       </label>
 
       <div style={two}>
@@ -170,7 +183,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
             onFocus={onFocus("insurance")}
             autoComplete="off"
             spellCheck={false}
+            disabled={readOnly}
           />
+          {renderError("insurance")}
         </label>
         <label style={label}>
           <span style={labelSpan}>HOA (monthly)</span>
@@ -185,7 +200,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
             onFocus={onFocus("hoa")}
             autoComplete="off"
             spellCheck={false}
+            disabled={readOnly}
           />
+          {renderError("hoa")}
         </label>
       </div>
 
@@ -203,7 +220,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
             onFocus={onFocus("maintenance")}
             autoComplete="off"
             spellCheck={false}
+            disabled={readOnly}
           />
+          {renderError("maintenance")}
         </label>
         <label style={label}>
           <span style={labelSpan}>Mortgage P&I (monthly)</span>
@@ -218,7 +237,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
             onFocus={onFocus("mortgagePI")}
             autoComplete="off"
             spellCheck={false}
+            disabled={readOnly}
           />
+          {renderError("mortgagePI")}
         </label>
       </div>
 
@@ -235,7 +256,9 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
           onFocus={onFocus("propertyTaxAnnual")}
           autoComplete="off"
           spellCheck={false}
+          disabled={readOnly}
         />
+        {renderError("propertyTaxAnnual")}
       </label>
     </form>
   );
