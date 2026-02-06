@@ -1320,38 +1320,6 @@ function formatBytes(bytes) {
   return `${scaled.toFixed(scaled >= 10 || idx === 0 ? 0 : 1)} ${units[idx]}`;
 }
 
-function hexToRgb(hex) {
-  const clean = String(hex || "").replace("#", "").trim();
-  if (clean.length !== 3 && clean.length !== 6) return null;
-  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
-  const num = Number.parseInt(full, 16);
-  if (!Number.isFinite(num)) return null;
-  return {
-    r: (num >> 16) & 255,
-    g: (num >> 8) & 255,
-    b: num & 255,
-  };
-}
-
-function relativeLuminance({ r, g, b }) {
-  const toLinear = (v) => {
-    const srgb = v / 255;
-    return srgb <= 0.03928 ? srgb / 12.92 : Math.pow((srgb + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-}
-
-function contrastRatio(hexA, hexB) {
-  const rgbA = hexToRgb(hexA);
-  const rgbB = hexToRgb(hexB);
-  if (!rgbA || !rgbB) return null;
-  const L1 = relativeLuminance(rgbA);
-  const L2 = relativeLuminance(rgbB);
-  const lighter = Math.max(L1, L2);
-  const darker = Math.min(L1, L2);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
 /* ---------- Storage ---------- */
 const LS_KEY = "rentmax_scenarios_v1";
 const loadLS = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } };
@@ -1752,7 +1720,6 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewRepor
 function AccountPage({
   user,
   isPro,
-  theme,
   billingInfo,
   billingStatus,
   billingError,
@@ -1793,10 +1760,6 @@ function AccountPage({
   onRevokeApiToken,
   onCopyApiToken,
   integrations,
-  tabAudit,
-  tabAuditAt,
-  onRunTabAudit,
-  onClearTabAudit,
   passwordNew,
   passwordConfirm,
   onPasswordChange,
@@ -1858,19 +1821,6 @@ function AccountPage({
   const nextReset = formatDate(new Date(now.getFullYear(), now.getMonth() + 1, 1));
   const exportPct = !isPro && freeExportLimit ? Math.min(100, Math.round(((usage?.exports || 0) / freeExportLimit) * 100)) : 0;
   const autofillPct = !isPro && freeAutofillLimit ? Math.min(100, Math.round(((usage?.autofill || 0) / freeAutofillLimit) * 100)) : 0;
-  const primaryColor = branding?.accent || "#2c6c61";
-  const secondaryColor = branding?.accent2 || primaryColor;
-  const darkBg = theme === "dark" ? "#0a0f15" : "#121a26";
-  const primaryLightRatio = contrastRatio(primaryColor, "#ffffff");
-  const primaryDarkRatio = contrastRatio(primaryColor, darkBg);
-  const secondaryLightRatio = contrastRatio(secondaryColor, "#ffffff");
-  const ratioLabel = (ratio) => (ratio ? `${ratio.toFixed(2)}:1` : "n/a");
-  const ratioClass = (ratio) => {
-    if (!ratio) return "contrastBad";
-    if (ratio >= 4.5) return "contrastGood";
-    if (ratio >= 3) return "contrastWarn";
-    return "contrastBad";
-  };
   const integrationStatusClass = (status) => {
     if (status === "Active") return "statusActive";
     if (status === "Available") return "statusTrial";
@@ -2404,34 +2354,6 @@ function AccountPage({
           </article>
 
           <article className="homeCard">
-            <h3 className="homeCardTitle">Accessibility</h3>
-            <p className="homeCardText">
-              Run a quick audit of tab order and focusable elements.
-            </p>
-            <div className="reportActions">
-              <button className="btn btnSecondary" type="button" onClick={onRunTabAudit}>Run tab order audit</button>
-              {tabAudit?.length ? (
-                <button className="ghostBtn" type="button" onClick={onClearTabAudit}>Clear</button>
-              ) : null}
-            </div>
-            {tabAuditAt && (
-              <div className="limitNote">Last run {formatDate(tabAuditAt, { dateStyle: "medium", timeStyle: "short" })}</div>
-            )}
-            {tabAudit?.length ? (
-              <div className="auditList" style={{ marginTop: 10 }}>
-                {tabAudit.map((item) => (
-                  <div key={item.id} className="auditItem">
-                    <span className="auditName">#{item.order} {item.tag}</span>
-                    <span className="limitNote">{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="limitNote">No audit results yet.</div>
-            )}
-          </article>
-
-          <article className="homeCard">
             <h3 className="homeCardTitle">Audit log</h3>
             {auditLog?.length ? (
               <div className="auditList">
@@ -2725,8 +2647,6 @@ export default function App() {
       return [];
     }
   });
-  const [tabAudit, setTabAudit] = useState([]);
-  const [tabAuditAt, setTabAuditAt] = useState(null);
   const globalSearchRef = useRef(null);
   const undoTimerRef = useRef(null);
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
@@ -2928,37 +2848,6 @@ export default function App() {
   };
   const removeSavedSearch = (q) => {
     setSavedSearches((prev) => prev.filter((x) => x !== q));
-  };
-  const runTabAudit = () => {
-    if (typeof document === "undefined") return;
-    const focusable = Array.from(
-      document.querySelectorAll(
-        'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      )
-    ).filter((el) => {
-      const disabled = el.hasAttribute("disabled");
-      const hidden = el.getAttribute("aria-hidden") === "true" || el.hidden;
-      return !disabled && !hidden;
-    });
-    const entries = focusable.map((el, idx) => {
-      const ariaLabel = el.getAttribute("aria-label") || "";
-      const text = el.textContent?.trim() || "";
-      const placeholder = el.getAttribute("placeholder") || "";
-      const label = ariaLabel || text || placeholder || el.getAttribute("name") || "";
-      return {
-        id: `${idx + 1}`,
-        order: idx + 1,
-        tag: el.tagName.toLowerCase(),
-        label: label || "Missing label",
-        name: ariaLabel || text || placeholder || "",
-      };
-    });
-    setTabAudit(entries);
-    setTabAuditAt(new Date().toISOString());
-  };
-  const clearTabAudit = () => {
-    setTabAudit([]);
-    setTabAuditAt(null);
   };
 
   useEffect(() => {
@@ -6428,7 +6317,6 @@ export default function App() {
           <AccountPage
             user={user}
             isPro={isPro}
-            theme={theme}
             billingInfo={billingInfo}
             billingStatus={billingStatus}
             billingError={billingError}
@@ -6469,10 +6357,6 @@ export default function App() {
             onRevokeApiToken={revokeApiToken}
             onCopyApiToken={() => copyToClipboard(activeApiToken)}
             integrations={integrationList}
-            tabAudit={tabAudit}
-            tabAuditAt={tabAuditAt}
-            onRunTabAudit={runTabAudit}
-            onClearTabAudit={clearTabAudit}
             passwordNew={passwordNew}
             passwordConfirm={passwordConfirm}
             onPasswordChange={setPasswordNew}
