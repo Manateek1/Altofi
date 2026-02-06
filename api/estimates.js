@@ -424,6 +424,7 @@ function normalizeEstimate(property) {
 export default async function handler(req, res) {
   const ctx = beginRequest(req, res, "estimates");
   const { address } = req.query;
+  const debug = String(req.query?.debug || "") === "1";
 
   if (!address) {
     return sendError(res, ctx, 400, "MISSING_ADDRESS", "Missing address.");
@@ -456,6 +457,7 @@ export default async function handler(req, res) {
 
   let property = null;
   let props = [];
+  let directDetailAddress = null;
   const fetchProps = async (location, statusType = "all", keywords) => {
     const params = { location };
     if (RAPIDAPI_SEARCH_PATH === "/propertyExtendedSearch") {
@@ -540,11 +542,42 @@ export default async function handler(req, res) {
         const candidate = parseAddressParts(directAddress);
         if (isExactAddressMatch(target, candidate) || isStrongStreetMatch(target, candidate)) {
           property = direct;
+        } else {
+          directDetailAddress = directAddress || null;
         }
       }
     }
 
     if (!property) {
+      if (debug) {
+        const target = parseAddressParts(address);
+        const candidates = (props || [])
+          .map((item) => {
+            const candidateAddress = getPropertyAddress(item) || item?.address || "";
+            return {
+              address: candidateAddress,
+              zpid: extractZpid(item),
+              score: scoreMatch(target, candidateAddress),
+            };
+          })
+          .filter((item) => item.address)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 6);
+        return sendError(
+          res,
+          ctx,
+          404,
+          "PROPERTY_NOT_FOUND",
+          "No exact match found. Verify the full address (street, city, state, ZIP) and try again.",
+          {
+            searchLocation: locationHint || address,
+            keywords: keywordHint || null,
+            resultsCount: props.length,
+            topMatches: candidates,
+            directDetailAddress,
+          }
+        );
+      }
       return sendError(
         res,
         ctx,
