@@ -1874,8 +1874,10 @@ function AccountPage({
   const integrationStatusClass = (status) => {
     if (status === "Active") return "statusActive";
     if (status === "Available") return "statusTrial";
+    if (status === "Locked") return "statusInactive";
     return "statusInactive";
   };
+  const apiLocked = !isPro;
 
   return (
     <div>
@@ -2256,36 +2258,6 @@ function AccountPage({
                 placeholder="Tagline"
               />
             </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Primary color</span>
-              <input
-                type="color"
-                value={branding?.accent || "#2c6c61"}
-                onChange={(e) => onUpdateBranding({ accent: e.target.value })}
-              />
-              <span className="label">Secondary color</span>
-              <input
-                type="color"
-                value={branding?.accent2 || branding?.accent || "#1f3e44"}
-                onChange={(e) => onUpdateBranding({ accent2: e.target.value })}
-              />
-            </div>
-            <div className="settingsRow" style={{ marginTop: 10 }}>
-              <div className="label">Contrast check</div>
-              <div className="row" style={{ paddingTop: 0 }}>
-                <span className="label">Primary on light</span>
-                <span className={`contrastBadge ${ratioClass(primaryLightRatio)}`}>{ratioLabel(primaryLightRatio)}</span>
-              </div>
-              <div className="row" style={{ paddingTop: 0 }}>
-                <span className="label">Primary on dark</span>
-                <span className={`contrastBadge ${ratioClass(primaryDarkRatio)}`}>{ratioLabel(primaryDarkRatio)}</span>
-              </div>
-              <div className="row" style={{ paddingTop: 0 }}>
-                <span className="label">Secondary on light</span>
-                <span className={`contrastBadge ${ratioClass(secondaryLightRatio)}`}>{ratioLabel(secondaryLightRatio)}</span>
-              </div>
-              <div className="limitNote">Aim for 4.5:1 contrast for body text.</div>
-            </div>
           </article>
 
           <article className="homeCard">
@@ -2407,25 +2379,27 @@ function AccountPage({
                 style={{ flex: 1 }}
                 type="text"
                 readOnly
-                value={activeApiToken || ""}
-                placeholder="No token generated"
+                value={apiLocked ? "" : (activeApiToken || "")}
+                placeholder={apiLocked ? "Upgrade to Pro to enable API access" : "No token generated"}
               />
-              <button className="btn btnSecondary" type="button" onClick={onCopyApiToken} disabled={!activeApiToken}>
+              <button className="btn btnSecondary" type="button" onClick={onCopyApiToken} disabled={!activeApiToken || apiLocked}>
                 Copy
               </button>
             </div>
             <div className="reportActions" style={{ marginTop: 8 }}>
-              <button className="btn btnPrimary" type="button" onClick={onGenerateApiToken}>
+              <button className="btn btnPrimary" type="button" onClick={onGenerateApiToken} disabled={apiLocked}>
                 {activeApiToken ? "Regenerate token" : "Generate token"}
               </button>
               {activeApiToken && (
-                <button className="btn btnDanger" type="button" onClick={onRevokeApiToken}>
+                <button className="btn btnDanger" type="button" onClick={onRevokeApiToken} disabled={apiLocked}>
                   Revoke token
                 </button>
               )}
             </div>
-            {!isPro && (
-              <div className="limitNote">Upgrade to Pro for higher API limits.</div>
+            {apiLocked ? (
+              <div className="limitNote">Upgrade to Pro to unlock Public API access.</div>
+            ) : (
+              <div className="limitNote">Keep this token private. Rotate if exposed.</div>
             )}
           </article>
 
@@ -2849,11 +2823,20 @@ export default function App() {
     setFeatureFlags((prev) => ({ ...prev, [key]: value }));
   };
   const generateApiToken = () => {
+    if (!isPro) {
+      setShowPremiumBanner(true);
+      alert("Public API access is a Pro feature.");
+      return;
+    }
     const token = `rm_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36)}`;
     setApiTokensByOrg((prev) => ({ ...prev, [activeOrgId]: token }));
     logEvent("api.token.generate", { orgId: activeOrgId });
   };
   const revokeApiToken = () => {
+    if (!isPro) {
+      setShowPremiumBanner(true);
+      return;
+    }
     if (!apiTokensByOrg[activeOrgId]) return;
     const ok = window.confirm("Revoke this API token? Existing integrations will stop working.");
     if (!ok) return;
@@ -5652,7 +5635,12 @@ export default function App() {
     { id: "zapier", name: "Zapier", status: "Planned", detail: "Trigger automations and CRM workflows." },
     { id: "sheets", name: "Google Sheets", status: "Planned", detail: "Sync rent rolls and underwriting sheets." },
     { id: "webhooks", name: "Webhooks", status: "Planned", detail: "Push events to internal systems." },
-    { id: "api", name: "Public API", status: activeApiToken ? "Active" : "Available", detail: "Connect your internal tools securely." },
+    {
+      id: "api",
+      name: "Public API",
+      status: isPro ? (activeApiToken ? "Active" : "Available") : "Locked",
+      detail: "Connect your internal tools securely.",
+    },
   ];
   const brandStyles = (activeBrand?.accent || activeBrand?.accent2)
     ? {
