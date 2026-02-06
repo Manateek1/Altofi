@@ -1774,6 +1774,50 @@ function PricingPage({
   proAutofillLimit,
 }) {
   const isPaid = isPro || isPremier || isEnterprise;
+  const nextTier = (() => {
+    if (isEnterprise) {
+      return {
+        heading: "Enterprise benefits",
+        subheading: "Top-tier rollout support.",
+        benefits: [
+          "Dedicated onboarding + SLAs",
+          "Custom integrations + data flows",
+          "Security reviews + compliance",
+        ],
+      };
+    }
+    if (isPremier) {
+      return {
+        heading: "Next up: Enterprise",
+        subheading: "Custom rollout and security.",
+        benefits: [
+          "Dedicated onboarding + SLAs",
+          "Custom integrations + data flows",
+          "Security reviews + compliance",
+        ],
+      };
+    }
+    if (isPro) {
+      return {
+        heading: "Next up: Premier",
+        subheading: "Scale with advanced tooling.",
+        benefits: [
+          "Unlimited exports + autofill",
+          "Branding + Public API",
+          "Enterprise-grade SSO",
+        ],
+      };
+    }
+    return {
+      heading: "Next up: Pro",
+      subheading: "Upgrade for higher limits.",
+      benefits: [
+        "Higher export + autofill limits",
+        "Executive summary + reports",
+        "Lender-ready export packets",
+      ],
+    };
+  })();
   return (
     <div>
       <section className="premiumHero">
@@ -1796,21 +1840,15 @@ function PricingPage({
         </div>
         <div className="premiumStats">
           <div className="premiumBadge">
-            <div className="premiumStatLabel">Pro</div>
-            <div className="premiumStatValue">$4.99 / month</div>
+            <div className="premiumStatLabel">{nextTier.heading}</div>
+            <div className="premiumStatValue">{nextTier.subheading}</div>
           </div>
-          <div className="premiumBadge">
-            <div className="premiumStatLabel">Premier</div>
-            <div className="premiumStatValue">$9.99 / month</div>
-          </div>
-          <div className="premiumBadge">
-            <div className="premiumStatLabel">Enterprise</div>
-            <div className="premiumStatValue">Contact us</div>
-          </div>
-          <div className="premiumBadge">
-            <div className="premiumStatLabel">Free</div>
-            <div className="premiumStatValue">Free</div>
-          </div>
+          {nextTier.benefits.map((benefit, index) => (
+            <div className="premiumBadge" key={`${benefit}-${index}`}>
+              <div className="premiumStatLabel">Benefit {index + 1}</div>
+              <div className="premiumStatValue">{benefit}</div>
+            </div>
+          ))}
         </div>
       </section>
 
