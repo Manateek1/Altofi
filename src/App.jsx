@@ -1236,6 +1236,32 @@ const formatDate = (value, options = { dateStyle: "medium" }) => {
   return new Intl.DateTimeFormat(locale, options).format(date);
 };
 
+const getSessionLabel = () => {
+  if (typeof window === "undefined") return "Device • Desktop";
+  const ua = window.navigator.userAgent || "";
+  const platformRaw = window.navigator.userAgentData?.platform || window.navigator.platform || "";
+  const uaLower = ua.toLowerCase();
+  const platformLower = String(platformRaw).toLowerCase();
+  let platform = platformRaw || "Device";
+  if (/iphone|ipad|ipod/.test(uaLower)) {
+    platform = uaLower.includes("ipad") ? "iPad" : "iPhone";
+  } else if (/android/.test(uaLower)) {
+    platform = "Android";
+  } else if (platformLower.includes("mac")) {
+    platform = "Mac";
+  } else if (platformLower.includes("win")) {
+    platform = "Windows";
+  } else if (platformLower.includes("linux")) {
+    platform = "Linux";
+  } else if (!platform) {
+    platform = "Device";
+  }
+  const isMobile = typeof window.navigator.userAgentData?.mobile === "boolean"
+    ? window.navigator.userAgentData.mobile
+    : /mobi|android|iphone|ipad|ipod/i.test(ua);
+  return `${platform} • ${isMobile ? "Mobile" : "Desktop"}`;
+};
+
 const FIELD_LABELS = {
   address: "Address",
   beds: "Beds",
@@ -1264,32 +1290,6 @@ const METRIC_DOCS = {
   dscr: "https://www.investopedia.com/terms/d/dscr.asp",
   cashOnCash: "https://www.investopedia.com/terms/c/cashoncashreturn.asp",
 };
-
-function computePasswordStrength(password) {
-  const value = String(password || "");
-  let score = 0;
-  if (value.length >= 8) score += 1;
-  if (value.length >= 12) score += 1;
-  if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
-  if (/\d/.test(value)) score += 1;
-  if (/[^A-Za-z0-9]/.test(value)) score += 1;
-  if (value.length === 0) score = 0;
-  if (score > 4) score = 4;
-
-  const labels = ["Too weak", "Weak", "Fair", "Good", "Strong"];
-  const requirements = [
-    "Use 8+ characters.",
-    "Add upper + lower case letters.",
-    "Add a number and symbol.",
-  ];
-
-  return {
-    score,
-    label: labels[score],
-    requirements,
-    progress: Math.max(6, Math.round((score / 4) * 100)),
-  };
-}
 
 function diffSnapshots(previous, current) {
   if (!previous || !current) return [];
@@ -1743,16 +1743,10 @@ function AccountPage({
   onUnitSystemChange,
   exportTemplate,
   onExportTemplateChange,
-  activeOrg,
-  onUpdateOrgName,
   branding,
   onUpdateBranding,
   featureFlags,
   onUpdateFeatureFlag,
-  orgUsers,
-  onAddOrgUser,
-  onUpdateOrgUserRole,
-  onRemoveOrgUser,
   auditLog,
   onClearAuditLog,
   activeApiToken,
@@ -1765,7 +1759,6 @@ function AccountPage({
   onPasswordChange,
   onPasswordConfirmChange,
   onUpdatePassword,
-  passwordStrength,
   passwordStatus,
   passwordError,
   profileFirstName,
@@ -1790,10 +1783,6 @@ function AccountPage({
   onSignOut,
 }) {
   const [accountTab, setAccountTab] = useState("subscription");
-  const [orgNameDraft, setOrgNameDraft] = useState(activeOrg?.name || "");
-  useEffect(() => {
-    setOrgNameDraft(activeOrg?.name || "");
-  }, [activeOrg?.id]);
   const card = billingInfo?.paymentMethod;
   const subscription = billingInfo?.subscription;
   const billingDate = subscription?.current_period_end
@@ -1807,6 +1796,7 @@ function AccountPage({
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
         .join(" ")
     : "—";
+  const hasOtherSessions = (activeSessions || []).some((session) => !session.current);
   const formattedPrice = priceInfo?.unit_amount
     ? `${(priceInfo.unit_amount / 100).toLocaleString(locale || undefined, {
       style: "currency",
@@ -2070,12 +2060,6 @@ function AccountPage({
                 onChange={(e) => onPasswordChange(e.target.value)}
                 placeholder="Enter new password"
               />
-              <div className="passwordMeter">
-                <div className="passwordTrack">
-                  <div className="passwordFill" style={{ width: `${passwordStrength.progress}%` }} />
-                </div>
-                <div className="passwordHint">Strength: {passwordStrength.label}</div>
-              </div>
             </div>
             <div className="contactField">
               <label className="label">Confirm password</label>
@@ -2138,7 +2122,12 @@ function AccountPage({
           <article className="homeCard">
             <h3 className="homeCardTitle">Active sessions</h3>
             <div className="reportActions">
-              <button className="btn btnSecondary" type="button" onClick={onSignOutOthers}>
+              <button
+                className="btn btnSecondary"
+                type="button"
+                onClick={onSignOutOthers}
+                disabled={!hasOtherSessions}
+              >
                 Sign out other sessions
               </button>
             </div>
@@ -2169,26 +2158,8 @@ function AccountPage({
       ) : (
         <section className="homeGrid" style={{ marginTop: 16 }}>
           <article className="homeCard">
-            <h3 className="homeCardTitle">Organization</h3>
+            <h3 className="homeCardTitle">Branding</h3>
             <div className="contactField">
-              <label className="label">Organization name</label>
-              <input
-                className="inputSm"
-                type="text"
-                value={orgNameDraft}
-                onChange={(e) => setOrgNameDraft(e.target.value)}
-                placeholder="Organization name"
-              />
-            </div>
-            <button
-              className="btn btnPrimary"
-              type="button"
-              onClick={() => onUpdateOrgName(activeOrg?.id, orgNameDraft)}
-              disabled={!orgNameDraft.trim()}
-            >
-              Save organization
-            </button>
-            <div className="contactField" style={{ marginTop: 14 }}>
               <label className="label">Brand name</label>
               <input
                 className="inputSm"
@@ -2248,39 +2219,6 @@ function AccountPage({
                 <option value="internal">Internal</option>
               </select>
             </div>
-          </article>
-
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Team & access</h3>
-            {orgUsers?.length ? (
-              <div style={{ display: "grid", gap: 10 }}>
-                {orgUsers.map((member) => (
-                  <div key={member.id} className="teamRow">
-                    <div style={{ flex: 1 }}>
-                      <div className="label">{member.name || "User"}</div>
-                      <div className="limitNote">
-                        {member.email || "—"}{member.email && user?.email === member.email ? " • You" : ""}
-                      </div>
-                    </div>
-                    <select
-                      className="selectSm"
-                      value={member.role || "Analyst"}
-                      onChange={(e) => onUpdateOrgUserRole(member.id, e.target.value)}
-                    >
-                      <option value="Admin">Admin</option>
-                      <option value="Analyst">Analyst</option>
-                      <option value="Viewer">Viewer</option>
-                    </select>
-                    <button className="ghostBtn" type="button" onClick={() => onRemoveOrgUser(member.id)}>Remove</button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="limitNote">No team members yet.</div>
-            )}
-            <button className="btn btnSecondary" type="button" onClick={onAddOrgUser} style={{ marginTop: 10 }}>
-              Add team member
-            </button>
           </article>
 
           <article className="homeCard">
@@ -2532,14 +2470,6 @@ export default function App() {
   const [locale, setLocale] = useState(() => getPref("rentmax_locale", "en-US"));
   const [currency, setCurrency] = useState(() => getPref("rentmax_currency", "USD"));
   const [unitSystem, setUnitSystem] = useState(() => getPref("rentmax_units", "sqft"));
-  const [orgs, setOrgs] = useState(() => {
-    if (typeof window === "undefined") return [{ id: "org_main", name: "Main" }];
-    try {
-      const stored = JSON.parse(window.localStorage.getItem("rentmax_orgs") || "null");
-      if (Array.isArray(stored) && stored.length) return stored;
-    } catch {}
-    return [{ id: "org_main", name: "Main" }];
-  });
   const [activeOrgId, setActiveOrgId] = useState(() => getPref("rentmax_active_org", "org_main"));
   const [brandingByOrg, setBrandingByOrg] = useState(() => {
     if (typeof window === "undefined") return {};
@@ -2717,22 +2647,6 @@ export default function App() {
       window.localStorage.setItem("rentmax_theme", next);
     }
   };
-  const addOrg = () => {
-    const name = window.prompt("Organization name");
-    if (!name) return;
-    const id = `org_${Date.now()}`;
-    const next = [...orgs, { id, name: name.trim() }];
-    setOrgs(next);
-    setActiveOrgId(id);
-    logEvent("org.create", { id, name: name.trim() });
-  };
-  const updateOrgName = (id, name) => {
-    if (!id) return;
-    const nextName = String(name || "").trim();
-    if (!nextName) return;
-    setOrgs((prev) => prev.map((org) => (org.id === id ? { ...org, name: nextName } : org)));
-    logEvent("org.rename", { id, name: nextName });
-  };
   const updateBranding = (patch) => {
     setBrandingByOrg((prev) => {
       const current = prev[activeOrgId] || {};
@@ -2904,19 +2818,8 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_orgs", JSON.stringify(orgs));
-  }, [orgs]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
     window.localStorage.setItem("rentmax_active_org", activeOrgId);
   }, [activeOrgId]);
-
-  useEffect(() => {
-    if (!orgs.find((org) => org.id === activeOrgId)) {
-      setActiveOrgId(orgs[0]?.id || "org_main");
-    }
-  }, [orgs, activeOrgId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3159,6 +3062,33 @@ export default function App() {
       return [];
     }
   });
+  const getOrCreateSessionId = () => {
+    if (typeof window === "undefined") return "";
+    const existing = window.localStorage.getItem("rentmax_session_id");
+    if (existing) return existing;
+    const next = `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    window.localStorage.setItem("rentmax_session_id", next);
+    return next;
+  };
+  const upsertCurrentSession = () => {
+    if (typeof window === "undefined") return;
+    const currentId = getOrCreateSessionId();
+    const label = getSessionLabel();
+    const lastSeenAt = new Date().toISOString();
+    setActiveSessions((prev) => {
+      const filtered = Array.isArray(prev) ? prev.filter((item) => item.id !== currentId) : [];
+      const next = [
+        {
+          id: currentId,
+          label,
+          lastSeenAt,
+          current: true,
+        },
+        ...filtered.map((item) => ({ ...item, current: false })),
+      ];
+      return next.slice(0, 12);
+    });
+  };
 
   useEffect(() => {
     if (!supabase) return;
@@ -3185,24 +3115,25 @@ export default function App() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!user) return;
-    const currentId =
-      window.localStorage.getItem("rentmax_session_id") ||
-      `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-    window.localStorage.setItem("rentmax_session_id", currentId);
-    const label = `${window.navigator.platform || "Device"} • ${window.navigator.userAgent.includes("Mobile") ? "Mobile" : "Desktop"}`;
-    setActiveSessions((prev) => {
-      const filtered = Array.isArray(prev) ? prev.filter((item) => item.id !== currentId) : [];
-      const next = [
-        {
-          id: currentId,
-          label,
-          lastSeenAt: new Date().toISOString(),
-          current: true,
-        },
-        ...filtered.map((item) => ({ ...item, current: false })),
-      ];
-      return next.slice(0, 12);
-    });
+    upsertCurrentSession();
+  }, [user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!user) return;
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        upsertCurrentSession();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    const interval = window.setInterval(() => {
+      upsertCurrentSession();
+    }, 60000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(interval);
+    };
   }, [user]);
 
   useEffect(() => {
@@ -5094,9 +5025,6 @@ export default function App() {
   const auditLogForOrg = useMemo(() => {
     return auditLog.filter((event) => (event.orgId || "org_main") === activeOrgId).slice(0, 50);
   }, [auditLog, activeOrgId]);
-  const activeOrg = useMemo(() => {
-    return orgs.find((org) => org.id === activeOrgId) || orgs[0] || { id: activeOrgId, name: "Main" };
-  }, [orgs, activeOrgId]);
   const chartRef = useRef(null);
   const [chartsVisible, setChartsVisible] = useState(false);
 
@@ -5429,7 +5357,6 @@ export default function App() {
     { id: "export", label: "Export a report", done: usage.exports > 0 },
   ];
   const checklistDone = checklistItems.every((item) => item.done);
-  const passwordStrength = useMemo(() => computePasswordStrength(passwordNew), [passwordNew]);
   const emailVerified = Boolean(user?.email_confirmed_at);
   const isActionBusy = [
     authStatus,
@@ -5559,24 +5486,6 @@ export default function App() {
                 {navCollapsed ? ">>" : "<<"}
               </button>
             </div>
-            {!navCollapsed && (
-              <div className="sideNavSection">
-                <div className="sideNavTitle">Organization</div>
-                <div className="row" style={{ paddingTop: 0 }}>
-                  <select
-                    className="selectSm"
-                    value={activeOrgId}
-                    onChange={(e) => setActiveOrgId(e.target.value)}
-                    style={{ width: "100%" }}
-                  >
-                    {orgs.map((org) => (
-                      <option key={org.id} value={org.id}>{org.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <button className="btn btnSecondary" type="button" onClick={addOrg}>Add org</button>
-              </div>
-            )}
             <div className="sideNavList">
               <button className={`sideNavItem ${view === "home" ? "active" : ""}`} type="button" onClick={() => setPage("home")}>
                 <span className="sideNavText">Home</span>
@@ -5799,12 +5708,6 @@ export default function App() {
               <div className="cloudRow" style={{ marginTop: authMode === "signup" ? 10 : 0 }}>
                 <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
                 <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
-              </div>
-              <div className="passwordMeter">
-                <div className="passwordTrack">
-                  <div className="passwordFill" style={{ width: `${computePasswordStrength(authPassword).progress}%` }} />
-                </div>
-                <div className="passwordHint">Password strength: {computePasswordStrength(authPassword).label}</div>
               </div>
               {authMode === "signup" && (
                 <div className="cloudRow" style={{ marginTop: 10 }}>
@@ -6340,16 +6243,10 @@ export default function App() {
             onUnitSystemChange={setUnitSystem}
             exportTemplate={exportTemplate}
             onExportTemplateChange={setExportTemplate}
-            activeOrg={activeOrg}
-            onUpdateOrgName={updateOrgName}
             branding={activeBrand}
             onUpdateBranding={updateBranding}
             featureFlags={featureFlags}
             onUpdateFeatureFlag={updateFeatureFlag}
-            orgUsers={orgUsers}
-            onAddOrgUser={addOrgUser}
-            onUpdateOrgUserRole={updateOrgUserRole}
-            onRemoveOrgUser={removeOrgUser}
             auditLog={auditLogForOrg}
             onClearAuditLog={clearAuditLog}
             activeApiToken={activeApiToken}
@@ -6362,7 +6259,6 @@ export default function App() {
             onPasswordChange={setPasswordNew}
             onPasswordConfirmChange={setPasswordConfirm}
             onUpdatePassword={updatePassword}
-            passwordStrength={passwordStrength}
             passwordStatus={passwordStatus}
             passwordError={passwordError}
             profileFirstName={profileFirstName}
