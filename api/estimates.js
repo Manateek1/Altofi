@@ -11,7 +11,14 @@ const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 
-const ZILLOW_HOST = "us-housing-market-data1.p.rapidapi.com";
+const DEFAULT_RAPIDAPI_HOST = "us-housing-market-data1.p.rapidapi.com";
+const RAPIDAPI_HOST = process.env.RAPIDAPI_HOST || DEFAULT_RAPIDAPI_HOST;
+const RAPIDAPI_SEARCH_PATH =
+  process.env.RAPIDAPI_SEARCH_PATH ||
+  (RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com" ? "/search" : "/propertyExtendedSearch");
+const RAPIDAPI_PROPERTY_PATH =
+  process.env.RAPIDAPI_PROPERTY_PATH ||
+  (RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com" ? "/property" : "");
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const COOLDOWN_MS = 3000;
@@ -52,6 +59,74 @@ function normalizeAddress(raw) {
     .replace(/[#.,]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+const STREET_SUFFIXES = {
+  street: "st",
+  st: "st",
+  avenue: "ave",
+  ave: "ave",
+  road: "rd",
+  rd: "rd",
+  drive: "dr",
+  dr: "dr",
+  lane: "ln",
+  ln: "ln",
+  court: "ct",
+  ct: "ct",
+  boulevard: "blvd",
+  blvd: "blvd",
+  circle: "cir",
+  cir: "cir",
+  terrace: "ter",
+  ter: "ter",
+  place: "pl",
+  pl: "pl",
+  parkway: "pkwy",
+  pkwy: "pkwy",
+  highway: "hwy",
+  hwy: "hwy",
+  way: "way",
+  trail: "trl",
+  trl: "trl",
+  square: "sq",
+  sq: "sq",
+  alley: "aly",
+  aly: "aly",
+  expressway: "expy",
+  expy: "expy",
+  loop: "loop",
+};
+
+const DIRECTIONALS = {
+  north: "n",
+  n: "n",
+  south: "s",
+  s: "s",
+  east: "e",
+  e: "e",
+  west: "w",
+  w: "w",
+  northeast: "ne",
+  ne: "ne",
+  northwest: "nw",
+  nw: "nw",
+  southeast: "se",
+  se: "se",
+  southwest: "sw",
+  sw: "sw",
+};
+
+function normalizeStreetName(raw) {
+  const cleaned = normalizeAddress(raw);
+  if (!cleaned) return "";
+  const tokens = cleaned.split(" ");
+  if (!tokens.length) return "";
+  const first = tokens[0];
+  if (DIRECTIONALS[first]) tokens[0] = DIRECTIONALS[first];
+  const last = tokens[tokens.length - 1];
+  if (STREET_SUFFIXES[last]) tokens[tokens.length - 1] = STREET_SUFFIXES[last];
+  return tokens.join(" ");
 }
 
 function extractLocation(address) {
@@ -138,10 +213,66 @@ function scoreMatch(target, candidateRaw) {
   return score;
 }
 
+function isExactAddressMatch(target, candidate) {
+  const targetKey = [
+    target.house,
+    normalizeStreetName(target.street),
+    normalizeAddress(target.city),
+    normalizeAddress(target.state),
+    target.zip,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const candidateKey = [
+    candidate.house,
+    normalizeStreetName(candidate.street),
+    normalizeAddress(candidate.city),
+    normalizeAddress(candidate.state),
+    candidate.zip,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return Boolean(targetKey && candidateKey && targetKey === candidateKey);
+}
+
+function isStrongStreetMatch(target, candidate) {
+  if (!target.house || !candidate.house) return false;
+  if (target.house !== candidate.house) return false;
+  if (!target.street || !candidate.street) return false;
+  const targetStreet = normalizeStreetName(target.street);
+  const candidateStreet = normalizeStreetName(candidate.street);
+  if (!targetStreet || !candidateStreet) return false;
+  if (targetStreet === candidateStreet) return true;
+  return targetStreet.startsWith(candidateStreet) || candidateStreet.startsWith(targetStreet);
+}
+
 function pickBestMatch(list, address) {
   if (!Array.isArray(list) || !list.length) return null;
   if (!address) return list[0];
   const target = parseAddressParts(address);
+  const hasStreetAddress = Boolean(target.house && target.street);
+  if (hasStreetAddress) {
+    const strongMatches = list
+      .map((item) => {
+        const candidateAddress = getPropertyAddress(item) || item?.address || "";
+        const candidate = parseAddressParts(candidateAddress);
+        return { item, candidate, candidateAddress };
+      })
+      .filter(({ candidate }) => isExactAddressMatch(target, candidate) || isStrongStreetMatch(target, candidate));
+    if (strongMatches.length) {
+      let best = null;
+      let bestScore = -1;
+      for (const entry of strongMatches) {
+        const score = scoreMatch(target, entry.candidateAddress);
+        if (score > bestScore) {
+          bestScore = score;
+          best = entry.item;
+        }
+      }
+      return best;
+    }
+    return null;
+  }
   let best = null;
   let bestScore = -1;
   for (const item of list) {
@@ -172,6 +303,44 @@ function extractNumber(value) {
   if (raw == null) return null;
   const num = Number(String(raw).replace(/[^0-9.-]/g, ""));
   return Number.isFinite(num) ? num : null;
+}
+
+function extractArray(data) {
+  if (!data) return [];
+  if (Array.isArray(data)) return data;
+  const candidates = [
+    data.props,
+    data.results,
+    data.list,
+    data.items,
+    data.data,
+    data.homes,
+    data.properties,
+  ];
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) return candidate;
+  }
+  if (Array.isArray(data?.data?.results)) return data.data.results;
+  if (Array.isArray(data?.data?.items)) return data.data.items;
+  if (Array.isArray(data?.data?.props)) return data.data.props;
+  return [];
+}
+
+function extractZpid(item) {
+  if (!item) return null;
+  const candidate =
+    item.zpid ??
+    item.zpidId ??
+    item.propertyId ??
+    item.property_id ??
+    item.id ??
+    item?.property?.zpid ??
+    item?.hdpData?.homeInfo?.zpid ??
+    item?.homeInfo?.zpid ??
+    null;
+  if (candidate == null) return null;
+  const value = String(candidate).trim();
+  return value ? value : null;
 }
 
 function normalizeEstimate(property) {
@@ -243,17 +412,30 @@ export default async function handler(req, res) {
 
   const headers = {
     "x-rapidapi-key": process.env.RAPIDAPI_KEY,
-    "x-rapidapi-host": ZILLOW_HOST,
+    "x-rapidapi-host": RAPIDAPI_HOST,
   };
 
   let property = null;
   let props = [];
   const fetchProps = async (location, statusType = "all") => {
+    const params = { location };
+    if (RAPIDAPI_SEARCH_PATH === "/propertyExtendedSearch") {
+      params.status_type = statusType;
+    }
     const response = await axios.get(
-      `https://${ZILLOW_HOST}/propertyExtendedSearch`,
-      { params: { location, status_type: statusType }, headers }
+      `https://${RAPIDAPI_HOST}${RAPIDAPI_SEARCH_PATH}`,
+      { params, headers }
     );
-    return Array.isArray(response?.data?.props) ? response.data.props : [];
+    return extractArray(response?.data);
+  };
+
+  const fetchPropertyDetails = async (zpid) => {
+    if (!RAPIDAPI_PROPERTY_PATH || !zpid) return null;
+    const response = await axios.get(
+      `https://${RAPIDAPI_HOST}${RAPIDAPI_PROPERTY_PATH}`,
+      { params: { zpid }, headers }
+    );
+    return response?.data?.property || response?.data?.data || response?.data || null;
   };
 
   try {
@@ -262,6 +444,9 @@ export default async function handler(req, res) {
       props = await fetchProps(address, "ForSale");
     }
     property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
+    const zpid = extractZpid(property);
+    const detailed = zpid ? await fetchPropertyDetails(zpid) : null;
+    if (detailed) property = detailed;
 
     if (!property) {
       const fallbackLocation = extractLocation(address);
@@ -271,6 +456,9 @@ export default async function handler(req, res) {
           props = await fetchProps(fallbackLocation, "ForSale");
         }
         property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
+        const zpid = extractZpid(property);
+        const detailed = zpid ? await fetchPropertyDetails(zpid) : null;
+        if (detailed) property = detailed;
       }
     }
 
@@ -280,7 +468,7 @@ export default async function handler(req, res) {
         ctx,
         404,
         "PROPERTY_NOT_FOUND",
-        "No property data returned from the housing API."
+        "No exact match found. Verify the full address (street, city, state, ZIP) and try again."
       );
     }
 
@@ -319,7 +507,7 @@ Return:
     }
 
     const payload = {
-      source: "us-housing-market-data",
+      source: RAPIDAPI_HOST,
       matchedAddress: getPropertyAddress(property),
       property,
       compsCount: props.length,
