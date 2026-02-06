@@ -675,9 +675,6 @@ function Styles() {
       .toggleRow { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; }
       .toggleRow input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
       .teamRow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-      .auditList { display:grid; gap:8px; max-height: 260px; overflow:auto; }
-      .auditItem { border:1px solid var(--border-soft); border-radius:12px; padding:8px 10px; background: var(--input-bg); display:grid; gap:4px; }
-      .auditMeta { font-size: 12px; color: var(--muted); }
       .usageBar { height: 8px; border-radius: 999px; background: var(--border-soft); overflow:hidden; }
       .usageFill { height: 100%; background: var(--accent); }
       .printWatermark { display:none; }
@@ -1189,9 +1186,6 @@ function Styles() {
       .contrastWarn { background: rgba(219,165,91,0.2); border-color: rgba(219,165,91,0.5); }
       .contrastBad { background: rgba(197,78,78,0.18); border-color: rgba(197,78,78,0.45); }
 
-      .auditList { display:grid; gap:8px; max-height: 260px; overflow:auto; border:1px solid var(--border); border-radius:12px; padding:10px; background: var(--card); }
-      .auditItem { display:flex; justify-content:space-between; gap:10px; font-size:12px; }
-      .auditName { font-weight:600; }
 
       /* mini-form */
       .mini { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
@@ -1495,7 +1489,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
       )}
       <section className="heroMega">
         <div className="homeEyebrow">RentMax platform</div>
-        <h2 className="heroMegaTitle">Underwrite faster. Price smarter. Sell the deal.</h2>
+        <h2 className="heroMegaTitle">Underwrite faster. Price smarter. Seal the deal.</h2>
         <p className="heroMegaSub">
           RentMax turns any address into market pricing, rent bands, and a full underwriting
           package in minutes. Built for landlords who need clarity, speed, and premium-ready reports.
@@ -1815,7 +1809,7 @@ function PricingPage({
           </div>
           <div className="premiumBadge">
             <div className="premiumStatLabel">Free</div>
-            <div className="premiumStatValue">$0 / month</div>
+            <div className="premiumStatValue">Free</div>
           </div>
         </div>
       </section>
@@ -1824,9 +1818,9 @@ function PricingPage({
         <article className="homeCard premiumCard pricingCard">
           <div className="planHeader">
             <span className="planBadge">Free</span>
-            <div className="planPrice">$0</div>
+            <div className="planPrice">Free</div>
           </div>
-          <div className="planPriceNote">Per month</div>
+          <div className="planPriceNote">No cost</div>
           <h3 className="homeCardTitle">Free plan</h3>
           <ul className="featureList">
             <li><strong>Underwriting inputs</strong> with core rent assumptions.</li>
@@ -2070,8 +2064,6 @@ function AccountPage({
   activeOrgId,
   onChangeOrg,
   onAddOrg,
-  auditLog,
-  onClearAuditLog,
   activeApiToken,
   onGenerateApiToken,
   onRevokeApiToken,
@@ -2582,30 +2574,6 @@ function AccountPage({
             </article>
           )}
 
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Audit log</h3>
-            {auditLog?.length ? (
-              <div className="auditList">
-                {auditLog.map((event) => {
-                  const detail = event?.detail && Object.keys(event.detail).length
-                    ? Object.entries(event.detail).map(([k, v]) => `${k}: ${v}`).join(" • ")
-                    : "—";
-                  return (
-                    <div key={event.id} className="auditItem">
-                      <div className="label">{event.type}</div>
-                      <div className="auditMeta">{formatDate(event.at, { dateStyle: "medium", timeStyle: "short" })} • {event.actor || "—"}</div>
-                      <div className="limitNote">{detail}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="limitNote">No activity logged yet.</div>
-            )}
-            <button className="btn btnSecondary" type="button" onClick={onClearAuditLog} style={{ marginTop: 10 }}>
-              Clear log
-            </button>
-          </article>
         </section>
       )}
     </div>
@@ -2794,14 +2762,6 @@ export default function App() {
       return {};
     }
   });
-  const [auditLog, setAuditLog] = useState(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      return JSON.parse(safeStorageGet("rentmax_audit_log") || "[]");
-    } catch {
-      return [];
-    }
-  });
   const [isOnline, setIsOnline] = useState(() => (typeof window === "undefined" ? true : window.navigator.onLine));
   const [shareModal, setShareModal] = useState(null);
   const [historyModal, setHistoryModal] = useState(null);
@@ -2958,17 +2918,7 @@ export default function App() {
     });
     logEvent("api.token.revoke", { orgId: activeOrgId });
   };
-  const logEvent = (type, detail = {}) => {
-    const entry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      type,
-      detail,
-      at: new Date().toISOString(),
-      orgId: activeOrgId,
-      actor: user?.email || "guest",
-    };
-    setAuditLog((prev) => [entry, ...prev].slice(0, 200));
-  };
+  const logEvent = () => {};
   const makeTimelineEntry = (type, detail = {}) => ({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     type,
@@ -3013,11 +2963,6 @@ export default function App() {
       return { ...prev, [activeOrgId]: list.filter((u) => u.id !== id) };
     });
     logEvent("org.user.remove", { id });
-  };
-  const clearAuditLog = () => {
-    const ok = window.confirm("Clear the audit log for this organization?");
-    if (!ok) return;
-    setAuditLog((prev) => prev.filter((event) => event.orgId !== activeOrgId));
   };
   const openShare = (id) => {
     setShareModal({ id, role: "viewer", link: "" });
@@ -3100,11 +3045,6 @@ export default function App() {
     if (typeof window === "undefined") return;
     safeStorageSet("rentmax_org_users", JSON.stringify(orgUsersByOrg));
   }, [orgUsersByOrg]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    safeStorageSet("rentmax_audit_log", JSON.stringify(auditLog));
-  }, [auditLog]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -5348,9 +5288,6 @@ export default function App() {
       })
       .slice(0, 3);
   }, [scenariosForOrg]);
-  const auditLogForOrg = useMemo(() => {
-    return auditLog.filter((event) => (event.orgId || "org_main") === activeOrgId).slice(0, 50);
-  }, [auditLog, activeOrgId]);
   const chartRef = useRef(null);
   const [chartsVisible, setChartsVisible] = useState(false);
 
@@ -5667,15 +5604,10 @@ export default function App() {
   const checklistDone = checklistItems.every((item) => item.done);
   const emailVerified = Boolean(user?.email_confirmed_at);
   const isActionBusy = [
-    authStatus,
     cloudStatus,
     autofillStatus,
     billingStatus,
     portalStatus,
-    passwordStatus,
-    profileStatus,
-    mfaStatus,
-    npsStatus,
   ].includes("loading");
   const exportDiff = useMemo(() => {
     if (!lastExportSnapshot) return [];
@@ -6544,8 +6476,6 @@ export default function App() {
             activeOrgId={activeOrgId}
             onChangeOrg={setActiveOrgId}
             onAddOrg={addOrg}
-            auditLog={auditLogForOrg}
-            onClearAuditLog={clearAuditLog}
             activeApiToken={activeApiToken}
             onGenerateApiToken={generateApiToken}
             onRevokeApiToken={revokeApiToken}
