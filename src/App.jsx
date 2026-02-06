@@ -921,6 +921,29 @@ function Styles() {
       .premiumStats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 20px; }
       .premiumStatValue { font-size: 20px; font-weight: 700; color: #f7fbff; }
       .premiumStatLabel { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(247,251,255,0.6); }
+      .pricingGrid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 26px; }
+      .pricingCard { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+      .planHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .planBadge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--card);
+      }
+      .planPrice { font-size: 28px; font-weight: 700; }
+      .planPriceNote { font-size: 12px; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+      @media (max-width: 1100px) {
+        .pricingGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 620px) {
+        .pricingGrid { grid-template-columns: 1fr; }
+      }
 
       .authOverlay {
         position: fixed;
@@ -1725,28 +1748,30 @@ function PricingPage({
         <div className="premiumStats">
           <div className="premiumBadge">
             <div className="premiumStatLabel">Pro</div>
-            <div className="premiumStatValue">$0.99 / month</div>
+            <div className="premiumStatValue">$4.99 / month</div>
           </div>
           <div className="premiumBadge">
             <div className="premiumStatLabel">Premier</div>
-            <div className="premiumStatValue">API + Branding + SSO</div>
+            <div className="premiumStatValue">$9.99 / month</div>
           </div>
           <div className="premiumBadge">
             <div className="premiumStatLabel">Enterprise</div>
-            <div className="premiumStatValue">Custom rollout</div>
+            <div className="premiumStatValue">Contact us</div>
           </div>
           <div className="premiumBadge">
             <div className="premiumStatLabel">Free</div>
-            <div className="premiumStatValue">{freeExportLimit} exports + {freeAutofillLimit} autofills</div>
+            <div className="premiumStatValue">$0 / month</div>
           </div>
         </div>
       </section>
 
-      <section className="homeGrid" style={{ marginTop: 26 }}>
-        <article className="homeCard premiumCard">
-          <div className="pillRow">
-            <span className="pillTag">Free</span>
+      <section className="pricingGrid">
+        <article className="homeCard premiumCard pricingCard">
+          <div className="planHeader">
+            <span className="planBadge">Free</span>
+            <div className="planPrice">$0</div>
           </div>
+          <div className="planPriceNote">Per month</div>
           <h3 className="homeCardTitle">Free plan</h3>
           <ul className="featureList">
             <li><strong>Underwriting inputs</strong> with core rent assumptions.</li>
@@ -1757,10 +1782,12 @@ function PricingPage({
             <li><strong>WealthMax access</strong> for market snapshots.</li>
           </ul>
         </article>
-        <article className="homeCard premiumCard">
-          <div className="pillRow">
-            <span className="pillTag">Pro</span>
+        <article className="homeCard premiumCard pricingCard">
+          <div className="planHeader">
+            <span className="planBadge">Pro</span>
+            <div className="planPrice">$4.99</div>
           </div>
+          <div className="planPriceNote">Per month</div>
           <h3 className="homeCardTitle">Pro</h3>
           <ul className="featureList">
             <li><strong>Executive summary</strong> with clean spacing and highlights.</li>
@@ -1783,13 +1810,12 @@ function PricingPage({
             <button className="btn btnSecondary" type="button" onClick={onViewReports}>View sample reports</button>
           </div>
         </article>
-      </section>
-
-      <section className="homeGrid" style={{ marginTop: 26 }}>
-        <article className="homeCard premiumCard">
-          <div className="pillRow">
-            <span className="pillTag">Premier</span>
+        <article className="homeCard premiumCard pricingCard">
+          <div className="planHeader">
+            <span className="planBadge">Premier</span>
+            <div className="planPrice">$9.99</div>
           </div>
+          <div className="planPriceNote">Per month</div>
           <h3 className="homeCardTitle">Premier for teams</h3>
           <p className="homeCardText">
             Unlock Public API access, branding controls, and SSO for teams running daily underwriting.
@@ -1812,10 +1838,12 @@ function PricingPage({
             </button>
           </div>
         </article>
-        <article className="homeCard premiumCard">
-          <div className="pillRow">
-            <span className="pillTag">Enterprise</span>
+        <article className="homeCard premiumCard pricingCard">
+          <div className="planHeader">
+            <span className="planBadge">Enterprise</span>
+            <div className="planPrice">Contact us</div>
           </div>
+          <div className="planPriceNote">Custom</div>
           <h3 className="homeCardTitle">Enterprise (custom)</h3>
           <p className="homeCardText">
             Built for large organizations that need custom onboarding, security reviews, and tailored workflows.
