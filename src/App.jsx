@@ -76,11 +76,8 @@ function Styles() {
       }
       .appLayout {
         display: grid;
-        grid-template-columns: 240px minmax(0, 1fr);
-        gap: 22px;
-      }
-      .appLayout.navCollapsed {
         grid-template-columns: 1fr;
+        gap: 22px;
       }
       .sideNav {
         position: sticky;
@@ -515,7 +512,8 @@ function Styles() {
       .cloudInput { flex:1; min-width: 180px; }
       .cloudError { color: #b5473c; font-size: 12px; margin-top: 6px; }
       .theme-dark .cloudError { color: #ffd1d1; }
-      .topBar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 8px 0 22px; flex-wrap: wrap; }
+      .topBar { display:flex; align-items:center; gap:16px; padding: 8px 0 22px; flex-wrap: wrap; }
+      .topRight { display:flex; align-items:center; gap:12px; margin-left:auto; flex-wrap: wrap; }
       .brand {
         display:flex;
         align-items:center;
@@ -553,6 +551,7 @@ function Styles() {
         box-shadow: 0 12px 24px -20px var(--shadow);
       }
       .theme-dark .navTabs { background: rgba(10,15,22,0.9); box-shadow: none; }
+      .navMenuWrap { position: relative; }
       .navBtn {
         border: 0;
         background: transparent;
@@ -565,7 +564,21 @@ function Styles() {
       .navBtn.active { background: var(--accent-2); color: #fff; }
       .theme-dark .navBtn { color: var(--ink); }
       .theme-dark .navBtn.active { background: var(--accent-2); color: #f3f7ff; }
-      .navMenu { left: 0; right: auto; top: 42px; min-width: 180px; }
+      .navMenu {
+        position: absolute;
+        left: 0;
+        right: auto;
+        top: 42px;
+        min-width: 180px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 6px;
+        display: grid;
+        gap: 4px;
+        box-shadow: 0 14px 26px -20px var(--shadow);
+        z-index: 20;
+      }
       .navMenuItem {
         width: 100%;
         border: 0;
@@ -1534,7 +1547,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
   );
 }
 
-function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro, globalSearch, onStartReport, loading }) {
+function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSearch, onStartReport, loading }) {
   const filteredReports = reports.filter((report) => {
     const terms = String(globalSearch || "")
       .trim()
@@ -1635,14 +1648,14 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro, globalSearc
                 </div>
                 <div className="reportRow">
                   <span className="label">DSCR</span>
-                  <span className={`mono ${isPro ? "" : "lockedValue"}`}>
-                    {isPro ? (report.dscr == null ? "-" : (Math.round(report.dscr * 100) / 100).toFixed(2)) : "Pro"}
+                  <span className={`mono ${isPaid ? "" : "lockedValue"}`}>
+                    {isPaid ? (report.dscr == null ? "-" : (Math.round(report.dscr * 100) / 100).toFixed(2)) : "Pro"}
                   </span>
                 </div>
                 <div className="reportRow">
                   <span className="label">CoC</span>
-                  <span className={`mono ${isPro ? "" : "lockedValue"}`}>
-                    {isPro ? (report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)) : "Pro"}
+                  <span className={`mono ${isPaid ? "" : "lockedValue"}`}>
+                    {isPaid ? (report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)) : "Pro"}
                   </span>
                 </div>
                 <div className="reportRow">
@@ -1654,7 +1667,7 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro, globalSearc
                 <button className="btn btnSecondary" type="button" onClick={() => onLoadReport(report.id)}>Load Report</button>
                 <button className="btn btnDanger" type="button" onClick={() => onDeleteReport(report.id)}>Delete</button>
               </div>
-              {!isPro && (
+              {!isPaid && (
                 <div className="limitNote">Upgrade to Pro to unlock DSCR + CoC.</div>
               )}
             </article>
@@ -1674,7 +1687,8 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPro, globalSearc
   );
 }
 
-function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewReports }) {
+function PremiumPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAuth, onViewReports }) {
+  const isPaid = isPro || isEnterprise;
   return (
     <div>
       <section className="premiumHero">
@@ -1689,9 +1703,9 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewRepor
             className="btn btnPrimary"
             type="button"
             onClick={isSignedIn ? onStartPro : onRequireAuth}
-            disabled={isPro}
+            disabled={isPaid}
           >
-            {isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")}
+            {isEnterprise ? "You're Enterprise" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade"))}
           </button>
           <button className="ghostBtn" type="button" onClick={onViewReports}>View sample reports</button>
         </div>
@@ -1863,6 +1877,7 @@ function InsightsPage() {
 function AccountPage({
   user,
   isPro,
+  isEnterprise,
   billingInfo,
   billingStatus,
   billingError,
@@ -1928,6 +1943,7 @@ function AccountPage({
   onSignOut,
 }) {
   const [accountTab, setAccountTab] = useState("subscription");
+  const isPaid = isPro || isEnterprise;
   const card = billingInfo?.paymentMethod;
   const subscription = billingInfo?.subscription;
   const billingDate = subscription?.current_period_end
@@ -1943,15 +1959,16 @@ function AccountPage({
   const hasOtherSessions = (activeSessions || []).some((session) => !session.current);
   const now = new Date();
   const nextReset = formatDate(new Date(now.getFullYear(), now.getMonth() + 1, 1));
-  const exportPct = !isPro && freeExportLimit ? Math.min(100, Math.round(((usage?.exports || 0) / freeExportLimit) * 100)) : 0;
-  const autofillPct = !isPro && freeAutofillLimit ? Math.min(100, Math.round(((usage?.autofill || 0) / freeAutofillLimit) * 100)) : 0;
+  const exportPct = !isPaid && freeExportLimit ? Math.min(100, Math.round(((usage?.exports || 0) / freeExportLimit) * 100)) : 0;
+  const autofillPct = !isPaid && freeAutofillLimit ? Math.min(100, Math.round(((usage?.autofill || 0) / freeAutofillLimit) * 100)) : 0;
   const integrationStatusClass = (status) => {
     if (status === "Active") return "statusActive";
     if (status === "Available") return "statusTrial";
     if (status === "Locked") return "statusInactive";
     return "statusInactive";
   };
-  const apiLocked = !isPro;
+  const apiLocked = !isEnterprise;
+  const brandingLocked = !isEnterprise;
 
   return (
     <div>
@@ -1966,7 +1983,7 @@ function AccountPage({
         <div className="homeStats">
           <div className="homeStat">
             <div className="homeStatLabel">Plan</div>
-            <div className="homeStatValue">{isPro ? "Pro" : "Free"}</div>
+            <div className="homeStatValue">{isEnterprise ? "Enterprise" : (isPro ? "Pro" : "Free")}</div>
           </div>
           <div className="homeStat">
             <div className="homeStatLabel">Billing status</div>
@@ -2094,9 +2111,11 @@ function AccountPage({
 
           <article className="homeCard">
             <h3 className="homeCardTitle">Usage limits</h3>
-            {isPro ? (
+            {isPaid ? (
               <>
-                <p className="homeCardText">Unlimited exports and autofills on Pro.</p>
+                <p className="homeCardText">
+                  Unlimited exports and autofills on {isEnterprise ? "Enterprise" : "Pro"}.
+                </p>
                 <div className="limitNote">Usage still refreshes monthly on {nextReset}.</div>
               </>
             ) : (
@@ -2304,6 +2323,7 @@ function AccountPage({
                 value={branding?.name || ""}
                 onChange={(e) => onUpdateBranding({ name: e.target.value })}
                 placeholder="Brand name"
+                disabled={brandingLocked}
               />
             </div>
             <div className="contactField">
@@ -2314,8 +2334,17 @@ function AccountPage({
                 value={branding?.tag || ""}
                 onChange={(e) => onUpdateBranding({ tag: e.target.value })}
                 placeholder="Tagline"
+                disabled={brandingLocked}
               />
             </div>
+            {brandingLocked && (
+              <div className="limitNote">Branding is available on the Enterprise plan.</div>
+            )}
+            {brandingLocked && (
+              <button className="btn btnSecondary" type="button" onClick={onContactSupport}>
+                Contact sales
+              </button>
+            )}
           </article>
 
           <article className="homeCard">
@@ -2363,8 +2392,21 @@ function AccountPage({
             </div>
             <div className="toggleRow">
               <span className="label">Enterprise SSO</span>
-              <input type="checkbox" checked={featureFlags?.enterpriseSSO} onChange={(e) => onUpdateFeatureFlag("enterpriseSSO", e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={featureFlags?.enterpriseSSO}
+                onChange={(e) => onUpdateFeatureFlag("enterpriseSSO", e.target.checked)}
+                disabled={!isEnterprise}
+              />
             </div>
+            {!isEnterprise && (
+              <div className="limitNote">Enterprise SSO is available on the Enterprise plan.</div>
+            )}
+            {!isEnterprise && (
+              <button className="btn btnSecondary" type="button" onClick={onContactSupport}>
+                Contact sales
+              </button>
+            )}
           </article>
 
           <article className="homeCard">
@@ -2394,7 +2436,7 @@ function AccountPage({
                 type="text"
                 readOnly
                 value={apiLocked ? "" : (activeApiToken || "")}
-                placeholder={apiLocked ? "Upgrade to Pro to enable API access" : "No token generated"}
+                placeholder={apiLocked ? "Upgrade to Enterprise to enable API access" : "No token generated"}
               />
               <button className="btn btnSecondary" type="button" onClick={onCopyApiToken} disabled={!activeApiToken || apiLocked}>
                 Copy
@@ -2409,9 +2451,14 @@ function AccountPage({
                   Revoke token
                 </button>
               )}
+              {apiLocked && (
+                <button className="btn btnSecondary" type="button" onClick={onContactSupport}>
+                  Contact sales
+                </button>
+              )}
             </div>
             {apiLocked ? (
-              <div className="limitNote">Upgrade to Pro to unlock Public API access.</div>
+              <div className="limitNote">Upgrade to Enterprise to unlock Public API access.</div>
             ) : (
               <div className="limitNote">Keep this token private. Rotate if exposed.</div>
             )}
@@ -2687,12 +2734,6 @@ export default function App() {
   });
   const [shareContext, setShareContext] = useState(null);
   const [readOnlyNotice, setReadOnlyNotice] = useState("");
-  const [navCollapsed, setNavCollapsed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const stored = window.localStorage.getItem("rentmax_nav_collapsed");
-    if (stored === "0") return false;
-    return true;
-  });
   const [globalSearch, setGlobalSearch] = useState(() => {
     if (typeof window === "undefined") return "";
     return window.localStorage.getItem("rentmax_global_search") || "";
@@ -2705,6 +2746,8 @@ export default function App() {
       return [];
     }
   });
+  const [rentmaxMenuOpen, setRentmaxMenuOpen] = useState(false);
+  const [wealthmaxMenuOpen, setWealthmaxMenuOpen] = useState(false);
   const globalSearchRef = useRef(null);
   const undoTimerRef = useRef(null);
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
@@ -2761,6 +2804,8 @@ export default function App() {
   const setPage = (next) => {
     if (!validViews.includes(next)) return;
     setView(next);
+    setRentmaxMenuOpen(false);
+    setWealthmaxMenuOpen(false);
     if (typeof window !== "undefined") {
       const nextPath = next === "home" ? "/home" : `/${next}`;
       if (window.location.pathname !== nextPath) {
@@ -2787,9 +2832,8 @@ export default function App() {
     setFeatureFlags((prev) => ({ ...prev, [key]: value }));
   };
   const generateApiToken = () => {
-    if (!isPro) {
-      setShowPremiumBanner(true);
-      alert("Public API access is a Pro feature.");
+    if (!isEnterprise) {
+      alert("Public API access is an Enterprise feature.");
       return;
     }
     const token = `rm_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36)}`;
@@ -2797,10 +2841,7 @@ export default function App() {
     logEvent("api.token.generate", { orgId: activeOrgId });
   };
   const revokeApiToken = () => {
-    if (!isPro) {
-      setShowPremiumBanner(true);
-      return;
-    }
+    if (!isEnterprise) return;
     if (!apiTokensByOrg[activeOrgId]) return;
     const ok = window.confirm("Revoke this API token? Existing integrations will stop working.");
     if (!ok) return;
@@ -2895,10 +2936,6 @@ export default function App() {
   };
 
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_nav_collapsed", navCollapsed ? "1" : "0");
-  }, [navCollapsed]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3320,14 +3357,26 @@ export default function App() {
     setAuthInfo("");
   }, [showAuthModal]);
 
+  const isEnterprise = useMemo(() => {
+    if (typeof window !== "undefined") {
+      const localFlag = window.localStorage.getItem("rentmax_enterprise");
+      if (localFlag === "1") return true;
+    }
+    const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
+    return plan === "enterprise";
+  }, [user, usageTick]);
+
   const isPro = useMemo(() => {
+    if (isEnterprise) return false;
     if (typeof window !== "undefined") {
       const localFlag = window.localStorage.getItem("rentmax_pro");
       if (localFlag === "1") return true;
     }
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
     return plan === "pro";
-  }, [user, usageTick]);
+  }, [user, usageTick, isEnterprise]);
+
+  const isPaid = isPro || isEnterprise;
 
   const clearLocalPro = () => {
     if (typeof window === "undefined") return;
@@ -3376,7 +3425,7 @@ export default function App() {
   const usage = useMemo(() => readUsage(), [usageTick]);
 
   const canUseUsage = (field, limit, onBlocked) => {
-    if (isPro) return true;
+    if (isPaid) return true;
     const current = readUsage();
     if (current[field] >= limit) {
       if (onBlocked) onBlocked();
@@ -3386,7 +3435,7 @@ export default function App() {
     return true;
   };
   const incrementUsage = (field) => {
-    if (isPro) return;
+    if (isPaid) return;
     const current = readUsage();
     const next = { ...current, [field]: current[field] + 1 };
     writeUsage(next);
@@ -3453,16 +3502,16 @@ export default function App() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const dismissed = window.sessionStorage.getItem("rentmax_dismissed_premium_banner");
-    if (dismissed || isPro) return;
+    if (dismissed || isPaid) return;
     const timer = window.setTimeout(() => {
-      if (!isPro && Math.random() < 0.55) setShowPremiumBanner(true);
+      if (!isPaid && Math.random() < 0.55) setShowPremiumBanner(true);
     }, 12000);
     return () => window.clearTimeout(timer);
-  }, [isPro]);
+  }, [isPaid]);
 
   useEffect(() => {
-    if (isPro) setShowPremiumBanner(false);
-  }, [isPro]);
+    if (isPaid) setShowPremiumBanner(false);
+  }, [isPaid]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3528,10 +3577,10 @@ export default function App() {
   }, [view, user]);
 
   useEffect(() => {
-    if (isPro && view === "premium") {
+    if (isPaid && view === "premium") {
       setPage("account");
     }
-  }, [isPro, view]);
+  }, [isPaid, view]);
 
   const signInWithEmail = async () => {
     if (!supabase) {
@@ -4501,7 +4550,7 @@ export default function App() {
       setReadOnlyNotice("Your role does not allow exports.");
       return;
     }
-    if (!isPro) {
+    if (!isPaid) {
       setShowPremiumBanner(true);
       alert("JSON exports are Pro only.");
       return;
@@ -4783,8 +4832,8 @@ export default function App() {
       setAuthError("Sign in to upgrade to Pro.");
       return;
     }
-    if (isPro) {
-      alert("You're already Pro.");
+    if (isPaid) {
+      alert(isEnterprise ? "You're already Enterprise." : "You're already Pro.");
       return;
     }
     try {
@@ -5524,7 +5573,7 @@ export default function App() {
 
   const breadcrumbs = (() => {
     if (view === "home") return ["Home"];
-    if (view === "rentmax") return ["RentMax", rentmaxTab === "input" ? "Input" : "Output"];
+    if (view === "rentmax") return ["RentMax", rentmaxTab === "input" ? "Underwriting" : "Performance"];
     if (view === "reports") return ["RentMax", "Reports"];
     if (view === "insights") return ["RentMax", "Insights"];
     if (view === "wealthmax") return ["WealthMax", wealthTab.charAt(0).toUpperCase() + wealthTab.slice(1)];
@@ -5548,7 +5597,7 @@ export default function App() {
     {
       id: "api",
       name: "Public API",
-      status: isPro ? (activeApiToken ? "Active" : "Available") : "Locked",
+      status: isEnterprise ? (activeApiToken ? "Active" : "Available") : "Locked",
       detail: "Connect your internal tools securely.",
     },
   ];
@@ -5567,72 +5616,7 @@ export default function App() {
       <div className={`appShell ${theme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
       {isActionBusy && <div className="busyGuard" />}
       <div className="wrap">
-        <div className={`appLayout ${navCollapsed ? "navCollapsed" : ""}`}>
-          <aside className={`sideNav ${navCollapsed ? "collapsed" : ""}`}>
-            <div className="sideNavHeader">
-              <span className="sideNavTitle">Navigation</span>
-              <button
-                className="sideNavToggle"
-                type="button"
-                aria-label={navCollapsed ? "Expand navigation" : "Collapse navigation"}
-                onClick={() => setNavCollapsed((v) => !v)}
-              >
-                {navCollapsed ? ">>" : "<<"}
-              </button>
-            </div>
-            <div className="sideNavList">
-              <button className={`sideNavItem ${view === "home" ? "active" : ""}`} type="button" onClick={() => setPage("home")}>
-                <span className="sideNavText">Home</span>
-              </button>
-              <div className="sideNavSection">
-                <div className="sideNavTitle">RentMax</div>
-                <button className={`sideNavItem ${view === "rentmax" ? "active" : ""}`} type="button" onClick={() => setPage("rentmax")}>
-                  <span className="sideNavText">RentMax AI</span>
-                </button>
-                <button className={`sideNavItem ${view === "reports" ? "active" : ""}`} type="button" onClick={() => setPage("reports")}>
-                  <span className="sideNavText">Reports</span>
-                </button>
-                <button className={`sideNavItem ${view === "insights" ? "active" : ""}`} type="button" onClick={() => setPage("insights")}>
-                  <span className="sideNavText">Insights</span>
-                </button>
-              </div>
-              <div className="sideNavSection">
-                <div className="sideNavTitle">WealthMax</div>
-                <button className={`sideNavItem ${view === "wealthmax" ? "active" : ""}`} type="button" onClick={() => setPage("wealthmax")}>
-                  <span className="sideNavText">WealthMax</span>
-                </button>
-              </div>
-              {!isPro && (
-                <button className={`sideNavItem ${view === "premium" ? "active" : ""}`} type="button" onClick={() => setPage("premium")}>
-                  <span className="sideNavText">RentMax Pro</span>
-                </button>
-              )}
-              <button className={`sideNavItem ${view === "contact" ? "active" : ""}`} type="button" onClick={() => setPage("contact")}>
-                <span className="sideNavText">Contact</span>
-              </button>
-              <button className={`sideNavItem ${view === "account" ? "active" : ""}`} type="button" onClick={() => {
-                if (user) setPage("account");
-                else setShowAuthModal(true);
-              }}>
-                <span className="sideNavText">Account</span>
-              </button>
-            </div>
-            <div className="sideNavSection">
-              <div className="sideNavTitle">Recent Reports</div>
-              <div className="recentList">
-                {recentReports.length === 0 ? (
-                  <div className="label">No saved reports yet.</div>
-                ) : (
-                  recentReports.map((r) => (
-                    <button key={r.id} className="recentItem" type="button" onClick={() => { loadScenario(r.id); setPage("rentmax"); }}>
-                      <div className="recentTitle">{r.name || "Untitled"}</div>
-                      <div className="recentMeta">{r.values?.address || "No address"}</div>
-                    </button>
-                  ))
-                )}
-              </div>
-            </div>
-          </aside>
+        <div className="appLayout">
           <div>
             <header className="topBar">
               <button className="brand" type="button" onClick={() => setPage("home")} aria-label="Go to home">
@@ -5642,24 +5626,86 @@ export default function App() {
                   <div className="brandTag">{activeBrand.tag || "Precision rent intelligence"}</div>
                 </div>
               </button>
-              <div className="navTabs" role="tablist" aria-label="Primary">
+              <div className="topRight">
+                <div className="navTabs" role="tablist" aria-label="Primary">
                 <button className={`navBtn ${view === "home" ? "active" : ""}`} type="button" onClick={() => setPage("home")}>
                   Home
                 </button>
-                <button
-                  className={`navBtn ${["rentmax","reports","insights","premium"].includes(view) ? "active" : ""}`}
-                  type="button"
-                  onClick={() => setPage("rentmax")}
-                >
-                  RentMax
-                </button>
-                <button className={`navBtn ${view === "wealthmax" ? "active" : ""}`} type="button" onClick={() => setPage("wealthmax")}>
-                  WealthMax
-                </button>
+                <div className="navMenuWrap">
+                  <button
+                    className={`navBtn ${["rentmax","reports","insights","premium"].includes(view) ? "active" : ""}`}
+                    type="button"
+                    onClick={() => {
+                      setRentmaxMenuOpen((v) => !v);
+                      setWealthmaxMenuOpen(false);
+                    }}
+                  >
+                    RentMax
+                  </button>
+                  {rentmaxMenuOpen && (
+                    <div className="navMenu">
+                      <button className="navMenuItem" type="button" onClick={() => setPage("rentmax")}>
+                        RentMax AI
+                      </button>
+                      <button className="navMenuItem" type="button" onClick={() => setPage("reports")}>
+                        Reports
+                      </button>
+                      <button className="navMenuItem" type="button" onClick={() => setPage("insights")}>
+                        Insights
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="navMenuWrap">
+                  <button
+                    className={`navBtn ${view === "wealthmax" ? "active" : ""}`}
+                    type="button"
+                    onClick={() => {
+                      setWealthmaxMenuOpen((v) => !v);
+                      setRentmaxMenuOpen(false);
+                    }}
+                  >
+                    WealthMax
+                  </button>
+                  {wealthmaxMenuOpen && (
+                    <div className="navMenu">
+                      <button
+                        className="navMenuItem"
+                        type="button"
+                        onClick={() => {
+                          setWealthTab("stocks");
+                          setPage("wealthmax");
+                        }}
+                      >
+                        Stocks
+                      </button>
+                      <button
+                        className="navMenuItem"
+                        type="button"
+                        onClick={() => {
+                          setWealthTab("crypto");
+                          setPage("wealthmax");
+                        }}
+                      >
+                        Crypto
+                      </button>
+                      <button
+                        className="navMenuItem"
+                        type="button"
+                        onClick={() => {
+                          setWealthTab("metals");
+                          setPage("wealthmax");
+                        }}
+                      >
+                        Metals
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <button className={`navBtn ${view === "contact" ? "active" : ""}`} type="button" onClick={() => setPage("contact")}>
                   Contact
                 </button>
-              </div>
+                </div>
               <div className="topActions">
                 <button
                   className="avatarBtn"
@@ -5675,7 +5721,8 @@ export default function App() {
                     <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
                   </svg>
                 </button>
-                {isPro && <span className="proPill">Pro</span>}
+                {(isPaid) && <span className="proPill">{isEnterprise ? "Enterprise" : "Pro"}</span>}
+              </div>
               </div>
             </header>
             <div className="breadcrumbs">
@@ -6194,7 +6241,7 @@ export default function App() {
           </>
         )}
 
-        {showPremiumBanner && !isPro && (
+        {showPremiumBanner && !isPaid && (
           <div className="premiumBanner" style={{ marginBottom: 20 }}>
             <div>
               <div className="lockTag">RentMax Pro</div>
@@ -6236,13 +6283,12 @@ export default function App() {
 
         {currentTour && (
           <div className="tourCard" role="dialog" aria-live="polite">
-            <div className="tourMeta">Feature tour {tourStep + 1} / {tourSteps.length}</div>
             <div style={{ fontWeight: 700 }}>{currentTour.title}</div>
             <div className="limitNote">{currentTour.body}</div>
             <div className="reportActions">
-              <button className="btn btnSecondary" type="button" onClick={skipTour}>Skip</button>
+              <button className="btn btnSecondary" type="button" onClick={skipTour}>Dismiss</button>
               <button className="btn btnPrimary" type="button" onClick={nextTourStep}>
-                {tourStep + 1 >= tourSteps.length ? "Finish" : "Next"}
+                {tourStep + 1 >= tourSteps.length ? "Done" : "Continue"}
               </button>
             </div>
           </div>
@@ -6260,7 +6306,7 @@ export default function App() {
           />
         ) : view === "wealthmax" ? (
           <Wealthmax
-            isPro={isPro}
+            isPro={isPaid}
             activeTab={wealthTab}
             onTabChange={setWealthTab}
             onUpgrade={() => setPage("premium")}
@@ -6270,7 +6316,7 @@ export default function App() {
             reports={reportList}
             onLoadReport={(id) => { loadScenario(id); setPage("rentmax"); }}
             onDeleteReport={deleteReportById}
-            isPro={isPro}
+            isPaid={isPaid}
             globalSearch={globalSearch}
             onStartReport={() => setPage("rentmax")}
             loading={reportsLoading}
@@ -6282,6 +6328,7 @@ export default function App() {
             onStartPro={startCheckout}
             isSignedIn={Boolean(user)}
             isPro={isPro}
+            isEnterprise={isEnterprise}
             onViewReports={() => setPage("reports")}
             onRequireAuth={() => {
               setShowAuthModal(true);
@@ -6292,6 +6339,7 @@ export default function App() {
           <AccountPage
             user={user}
             isPro={isPro}
+            isEnterprise={isEnterprise}
             billingInfo={billingInfo}
             billingStatus={billingStatus}
             billingError={billingError}
@@ -6391,7 +6439,7 @@ export default function App() {
               data-testid="rentmax-tab-input"
               onClick={() => setRentmaxTab("input")}
             >
-              Input
+              Underwriting
             </button>
             <button
               className={`rentmaxTab ${rentmaxTab === "output" ? "rentmaxTabActive" : ""}`}
@@ -6399,7 +6447,7 @@ export default function App() {
               data-testid="rentmax-tab-output"
               onClick={() => setRentmaxTab("output")}
             >
-              Output
+              Performance
             </button>
           </div>
           {rentmaxTab === "output" && (
@@ -6492,7 +6540,7 @@ export default function App() {
     </button>
   </div>
   <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
-  {!isPro && (
+  {!isPaid && (
     <div className="limitNote">Free plan: {autofillLeft} autofills left this month.</div>
   )}
   {formErrors.address && <div className="errorInline">{formErrors.address}</div>}
@@ -6724,10 +6772,10 @@ export default function App() {
                         <option value="investor">Investor</option>
                         <option value="internal">Internal</option>
                       </select>
-                      <button className="btn" type="button" onClick={exportJSON} disabled={!isPro || !canExport}>
-                        Export Reports JSON {isPro ? "" : "(Pro)"}
+                      <button className="btn" type="button" onClick={exportJSON} disabled={!isPaid || !canExport}>
+                        Export Reports JSON {isPaid ? "" : "(Pro)"}
                       </button>
-                      {!isPro && (
+                      {!isPaid && (
                         <div className="limitNote">Free exports left this month: {exportsLeft}</div>
                       )}
                     </div>

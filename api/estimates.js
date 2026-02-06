@@ -91,23 +91,29 @@ function getPropertyAddress(property) {
   const address =
     property?.address ||
     property?.streetAddress ||
+    property?.address?.streetAddress ||
+    property?.address?.street ||
     property?.property?.address ||
     property?.hdpData?.homeInfo?.streetAddress ||
     property?.hdpData?.homeInfo?.address ||
     "";
   const city =
     property?.city ||
+    property?.address?.city ||
     property?.property?.city ||
     property?.hdpData?.homeInfo?.city ||
     "";
   const state =
     property?.state ||
+    property?.address?.state ||
     property?.property?.state ||
     property?.hdpData?.homeInfo?.state ||
     "";
   const zip =
     property?.zipcode ||
     property?.zip ||
+    property?.address?.zipcode ||
+    property?.address?.zip ||
     property?.property?.zipcode ||
     property?.hdpData?.homeInfo?.zipcode ||
     "";
@@ -146,7 +152,26 @@ function pickBestMatch(list, address) {
       best = item;
     }
   }
-  return bestScore >= 4 ? best : list[0];
+  return bestScore >= 7 ? best : null;
+}
+
+function extractScalar(value) {
+  if (value == null) return null;
+  if (typeof value === "number" || typeof value === "string") return value;
+  if (typeof value === "object") {
+    const keys = ["value", "amount", "estimate", "price", "priceValue", "rent", "zestimate", "rentZestimate"];
+    for (const key of keys) {
+      if (value[key] != null) return extractScalar(value[key]);
+    }
+  }
+  return null;
+}
+
+function extractNumber(value) {
+  const raw = extractScalar(value);
+  if (raw == null) return null;
+  const num = Number(String(raw).replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(num) ? num : null;
 }
 
 function normalizeEstimate(property) {
@@ -155,23 +180,13 @@ function normalizeEstimate(property) {
     property?.hdpData?.homeInfo ||
     property;
 
-  const beds =
-    base?.bedrooms ??
-    base?.beds ??
-    base?.bed ??
-    property?.bedrooms ??
-    property?.beds ??
-    property?.bed ??
-    null;
-  const baths =
-    base?.bathrooms ??
-    base?.baths ??
-    base?.bath ??
-    property?.bathrooms ??
-    property?.baths ??
-    property?.bath ??
-    null;
-  const sqft =
+  const beds = extractNumber(
+    base?.bedrooms ?? base?.beds ?? base?.bed ?? property?.bedrooms ?? property?.beds ?? property?.bed
+  );
+  const baths = extractNumber(
+    base?.bathrooms ?? base?.baths ?? base?.bath ?? property?.bathrooms ?? property?.baths ?? property?.bath
+  );
+  const sqft = extractNumber(
     base?.livingArea ??
     base?.livingAreaValue ??
     base?.livingAreaSqFt ??
@@ -181,22 +196,19 @@ function normalizeEstimate(property) {
     property?.livingArea ??
     property?.livingAreaValue ??
     property?.livingAreaSqFt ??
-    property?.area ??
-    null;
-  const estRent =
+    property?.area
+  );
+  const estRent = extractNumber(
     base?.rentZestimate ??
     base?.rentEstimate ??
     base?.rentalZestimate ??
     property?.rentZestimate ??
     property?.rentEstimate ??
-    property?.rentalZestimate ??
-    null;
-  const price =
-    base?.price ??
-    base?.zestimate ??
-    property?.price ??
-    property?.zestimate ??
-    null;
+    property?.rentalZestimate
+  );
+  const price = extractNumber(
+    base?.price ?? base?.zestimate ?? property?.price ?? property?.zestimate
+  );
 
   return { beds, baths, sqft, estRent, price };
 }
@@ -249,7 +261,7 @@ export default async function handler(req, res) {
     if (!props.length) {
       props = await fetchProps(address, "ForSale");
     }
-    property = pickBestMatch(props, address) || pickFirst(props);
+    property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
 
     if (!property) {
       const fallbackLocation = extractLocation(address);
@@ -258,7 +270,7 @@ export default async function handler(req, res) {
         if (!props.length) {
           props = await fetchProps(fallbackLocation, "ForSale");
         }
-        property = pickBestMatch(props, address) || pickFirst(props);
+        property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
       }
     }
 
@@ -308,6 +320,7 @@ Return:
 
     const payload = {
       source: "us-housing-market-data",
+      matchedAddress: getPropertyAddress(property),
       property,
       compsCount: props.length,
       ...normalized,
