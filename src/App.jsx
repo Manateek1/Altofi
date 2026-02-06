@@ -2097,7 +2097,7 @@ function AccountPage({
   onSignOutOthers,
   onSignOut,
 }) {
-  const [accountTab, setAccountTab] = useState("subscription");
+  const [accountTab, setAccountTab] = useState("user");
   const isPaid = isPro || isPremier || isEnterprise;
   const hasPremier = isPremier || isEnterprise;
   const planLabel = isEnterprise ? "Enterprise" : isPremier ? "Premier" : isPro ? "Pro" : "Free";
@@ -2155,18 +2155,18 @@ function AccountPage({
 
       <div className="homeTabs">
         <button
-          className={`homeTab ${accountTab === "subscription" ? "homeTabActive" : ""}`}
-          type="button"
-          onClick={() => setAccountTab("subscription")}
-        >
-          Subscription
-        </button>
-        <button
           className={`homeTab ${accountTab === "user" ? "homeTabActive" : ""}`}
           type="button"
           onClick={() => setAccountTab("user")}
         >
           User info
+        </button>
+        <button
+          className={`homeTab ${accountTab === "settings" ? "homeTabActive" : ""}`}
+          type="button"
+          onClick={() => setAccountTab("settings")}
+        >
+          Settings
         </button>
         <button
           className={`homeTab ${accountTab === "security" ? "homeTabActive" : ""}`}
@@ -2176,11 +2176,11 @@ function AccountPage({
           Security
         </button>
         <button
-          className={`homeTab ${accountTab === "settings" ? "homeTabActive" : ""}`}
+          className={`homeTab ${accountTab === "subscription" ? "homeTabActive" : ""}`}
           type="button"
-          onClick={() => setAccountTab("settings")}
+          onClick={() => setAccountTab("subscription")}
         >
-          Settings
+          Subscription
         </button>
       </div>
 
