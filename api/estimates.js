@@ -19,6 +19,10 @@ const RAPIDAPI_SEARCH_PATH =
 const RAPIDAPI_PROPERTY_PATH =
   process.env.RAPIDAPI_PROPERTY_PATH ||
   (RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com" ? "/property" : "");
+const RAPIDAPI_DETAILS_DELAY_MS = Number(
+  process.env.RAPIDAPI_DETAILS_DELAY_MS ||
+  (RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com" ? 450 : 0)
+);
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const COOLDOWN_MS = 3000;
@@ -59,6 +63,30 @@ function normalizeAddress(raw) {
     .replace(/[#.,]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function requestWithRetry(config, options = {}) {
+  const retries = Number.isFinite(options.retries) ? options.retries : 2;
+  const baseDelayMs = Number.isFinite(options.baseDelayMs) ? options.baseDelayMs : 600;
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await axios.request(config);
+    } catch (error) {
+      lastError = error;
+      const status = error?.response?.status;
+      if (status !== 429 && status !== 503 && status !== 502) {
+        break;
+      }
+      if (attempt >= retries) break;
+      const backoff = baseDelayMs * Math.pow(2, attempt);
+      const jitter = Math.round(Math.random() * 150);
+      await sleep(backoff + jitter);
+    }
+  }
+  throw lastError;
 }
 
 const STREET_SUFFIXES = {
@@ -422,20 +450,39 @@ export default async function handler(req, res) {
     if (RAPIDAPI_SEARCH_PATH === "/propertyExtendedSearch") {
       params.status_type = statusType;
     }
-    const response = await axios.get(
-      `https://${RAPIDAPI_HOST}${RAPIDAPI_SEARCH_PATH}`,
-      { params, headers }
+    const response = await requestWithRetry(
+      {
+        method: "GET",
+        url: `https://${RAPIDAPI_HOST}${RAPIDAPI_SEARCH_PATH}`,
+        params,
+        headers,
+      },
+      { retries: 2, baseDelayMs: 700 }
     );
     return extractArray(response?.data);
   };
 
   const fetchPropertyDetails = async (zpid) => {
     if (!RAPIDAPI_PROPERTY_PATH || !zpid) return null;
-    const response = await axios.get(
-      `https://${RAPIDAPI_HOST}${RAPIDAPI_PROPERTY_PATH}`,
-      { params: { zpid }, headers }
-    );
-    return response?.data?.property || response?.data?.data || response?.data || null;
+    if (RAPIDAPI_DETAILS_DELAY_MS > 0) {
+      await sleep(RAPIDAPI_DETAILS_DELAY_MS);
+    }
+    try {
+      const response = await requestWithRetry(
+        {
+          method: "GET",
+          url: `https://${RAPIDAPI_HOST}${RAPIDAPI_PROPERTY_PATH}`,
+          params: { zpid },
+          headers,
+        },
+        { retries: 2, baseDelayMs: 800 }
+      );
+      return response?.data?.property || response?.data?.data || response?.data || null;
+    } catch (error) {
+      const status = error?.response?.status;
+      ctx.log("warn", "Property details failed", { zpid, status });
+      return null;
+    }
   };
 
   try {
