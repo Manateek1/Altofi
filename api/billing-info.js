@@ -38,6 +38,13 @@ export default async function handler(req, res) {
     });
     const subscription = subs.data?.[0] || null;
     const price = subscription?.items?.data?.[0]?.price || null;
+    const priceId = subscription?.items?.data?.[0]?.price?.id || null;
+    const priceMap = new Map([
+      [process.env.PRICE_ID_PRO || process.env.PRICE_ID || "", "pro"],
+      [process.env.PRICE_ID_PREMIER || "", "premier"],
+      [process.env.PRICE_ID_ENTERPRISE || "", "enterprise"],
+    ]);
+    const derivedPlan = priceId ? priceMap.get(priceId) || null : null;
 
     let paymentMethod = null;
     const paymentMethodId =
@@ -65,8 +72,9 @@ export default async function handler(req, res) {
             status: subscription.status,
             cancel_at_period_end: subscription.cancel_at_period_end,
             current_period_end: subscription.current_period_end,
-            price_id: subscription.items?.data?.[0]?.price?.id || null,
+            price_id: priceId,
             interval: subscription.items?.data?.[0]?.price?.recurring?.interval || null,
+            plan: derivedPlan,
             price: price
               ? {
                   unit_amount: price.unit_amount,

@@ -1687,25 +1687,38 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
   );
 }
 
-function PricingPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAuth, onViewReports, onContactSales, freeExportLimit, freeAutofillLimit }) {
-  const isPaid = isPro || isEnterprise;
+function PricingPage({
+  onStartPro,
+  isSignedIn,
+  isPro,
+  isPremier,
+  isEnterprise,
+  onRequireAuth,
+  onViewReports,
+  onContactSales,
+  freeExportLimit,
+  freeAutofillLimit,
+  proExportLimit,
+  proAutofillLimit,
+}) {
+  const isPaid = isPro || isPremier || isEnterprise;
   return (
     <div>
       <section className="premiumHero">
         <div className="premiumGlow">Pricing</div>
         <h2>Pick the plan that fits your underwriting workflow.</h2>
         <p>
-          Start free, move to Pro for unlimited exports and automations, or choose Premier for API, branding,
+          Start free, move to Pro for higher monthly limits and automations, or choose Premier for API, branding,
           and SSO. Enterprise is custom and built around your rollout.
         </p>
         <div className="premiumCTA">
           <button
             className="btn btnPrimary"
             type="button"
-            onClick={isSignedIn ? onStartPro : onRequireAuth}
+            onClick={isSignedIn ? () => onStartPro("pro") : onRequireAuth}
             disabled={isPaid}
           >
-            {isEnterprise ? "You're Premier" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade"))}
+            {isEnterprise ? "You're Enterprise" : (isPremier ? "You're Premier" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")))}
           </button>
           <button className="ghostBtn" type="button" onClick={onContactSales}>Contact sales</button>
         </div>
@@ -1756,16 +1769,16 @@ function PricingPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAut
             <li><strong>Export routing</strong> built for lenders and partners.</li>
             <li><strong>Lender-ready packets</strong> with polished formatting and callouts.</li>
             <li><strong>Assumption log</strong> with tracked revisions and notes.</li>
-            <li><strong>Unlimited exports</strong> and autofills.</li>
+            <li><strong>Higher limits</strong> of {proExportLimit} exports + {proAutofillLimit} autofills per month.</li>
           </ul>
           <div className="reportActions">
             <button
               className="btn btnPrimary"
               type="button"
-              onClick={isSignedIn ? onStartPro : onRequireAuth}
+              onClick={isSignedIn ? () => onStartPro("pro") : onRequireAuth}
               disabled={isPaid}
             >
-              {isEnterprise ? "You're Premier" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade"))}
+              {isEnterprise ? "You're Enterprise" : (isPremier ? "You're Premier" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")))}
             </button>
             <button className="btn btnSecondary" type="button" onClick={onViewReports}>View sample reports</button>
           </div>
@@ -1786,7 +1799,18 @@ function PricingPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAut
             <li><strong>Branding controls</strong> for client-facing exports.</li>
             <li><strong>Single Sign-On</strong> for secure team access.</li>
             <li><strong>Priority support</strong> for faster turnaround.</li>
+            <li><strong>Unlimited exports</strong> in CSV, PDF, and JSON.</li>
           </ul>
+          <div className="reportActions">
+            <button
+              className="btn btnPrimary"
+              type="button"
+              onClick={isSignedIn ? () => onStartPro("premier") : onRequireAuth}
+              disabled={isPremier || isEnterprise}
+            >
+              {isEnterprise ? "You're Enterprise" : (isPremier ? "You're Premier" : "Upgrade to Premier")}
+            </button>
+          </div>
         </article>
         <article className="homeCard premiumCard">
           <div className="pillRow">
@@ -1801,6 +1825,7 @@ function PricingPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAut
             <li><strong>Custom integrations</strong> and data pipelines.</li>
             <li><strong>Security reviews</strong> and compliance alignment.</li>
             <li><strong>Custom SLAs</strong> and support coverage.</li>
+            <li><strong>Data residency options</strong> for compliance needs.</li>
           </ul>
           <div className="reportActions">
             <button className="btn btnSecondary" type="button" onClick={onContactSales}>
@@ -1933,15 +1958,16 @@ function InsightsPage() {
 function AccountPage({
   user,
   isPro,
+  isPremier,
   isEnterprise,
   billingInfo,
   billingStatus,
   billingError,
   usage,
-  exportsLeft,
-  autofillLeft,
   freeExportLimit,
   freeAutofillLimit,
+  proExportLimit,
+  proAutofillLimit,
   onRefreshBilling,
   onOpenPortal,
   portalStatus,
@@ -1997,7 +2023,8 @@ function AccountPage({
   onSignOut,
 }) {
   const [accountTab, setAccountTab] = useState("subscription");
-  const isPaid = isPro || isEnterprise;
+  const isPaid = isPro || isPremier || isEnterprise;
+  const hasPremier = isPremier || isEnterprise;
   const card = billingInfo?.paymentMethod;
   const subscription = billingInfo?.subscription;
   const billingDate = subscription?.current_period_end
@@ -2013,16 +2040,20 @@ function AccountPage({
   const hasOtherSessions = (activeSessions || []).some((session) => !session.current);
   const now = new Date();
   const nextReset = formatDate(new Date(now.getFullYear(), now.getMonth() + 1, 1));
-  const exportPct = !isPaid && freeExportLimit ? Math.min(100, Math.round(((usage?.exports || 0) / freeExportLimit) * 100)) : 0;
-  const autofillPct = !isPaid && freeAutofillLimit ? Math.min(100, Math.round(((usage?.autofill || 0) / freeAutofillLimit) * 100)) : 0;
+  const exportLimit = hasPremier ? Infinity : (isPro ? proExportLimit : freeExportLimit);
+  const autofillLimit = hasPremier ? Infinity : (isPro ? proAutofillLimit : freeAutofillLimit);
+  const exportsLeft = exportLimit === Infinity ? null : Math.max(0, exportLimit - (usage?.exports || 0));
+  const autofillLeft = autofillLimit === Infinity ? null : Math.max(0, autofillLimit - (usage?.autofill || 0));
+  const exportPct = exportLimit === Infinity ? 0 : Math.min(100, Math.round(((usage?.exports || 0) / exportLimit) * 100));
+  const autofillPct = autofillLimit === Infinity ? 0 : Math.min(100, Math.round(((usage?.autofill || 0) / autofillLimit) * 100));
   const integrationStatusClass = (status) => {
     if (status === "Active") return "statusActive";
     if (status === "Available") return "statusTrial";
     if (status === "Locked") return "statusInactive";
     return "statusInactive";
   };
-  const apiLocked = !isEnterprise;
-  const brandingLocked = !isEnterprise;
+  const apiLocked = !hasPremier;
+  const brandingLocked = !hasPremier;
 
   return (
     <div>
@@ -2037,7 +2068,7 @@ function AccountPage({
         <div className="homeStats">
           <div className="homeStat">
             <div className="homeStatLabel">Plan</div>
-            <div className="homeStatValue">{isEnterprise ? "Premier" : (isPro ? "Pro" : "Free")}</div>
+            <div className="homeStatValue">{planLabel}</div>
           </div>
           <div className="homeStat">
             <div className="homeStatLabel">Billing status</div>
@@ -2165,10 +2196,10 @@ function AccountPage({
 
           <article className="homeCard">
             <h3 className="homeCardTitle">Usage limits</h3>
-            {isPaid ? (
+            {hasPremier ? (
               <>
                 <p className="homeCardText">
-                  Unlimited exports and autofills on {isEnterprise ? "Premier" : "Pro"}.
+                  Unlimited exports and autofills on {planLabel}.
                 </p>
                 <div className="limitNote">Usage still refreshes monthly on {nextReset}.</div>
               </>
@@ -2185,7 +2216,7 @@ function AccountPage({
                 </div>
                 <div className="usageBar"><div className="usageFill" style={{ width: `${autofillPct}%` }} /></div>
                 <div className="limitNote" style={{ marginTop: 8 }}>
-                  Free plan: {freeExportLimit} exports + {freeAutofillLimit} autofills per month. Resets {nextReset}.
+                  {isPro ? `Pro plan: ${proExportLimit} exports + ${proAutofillLimit} autofills per month.` : `Free plan: ${freeExportLimit} exports + ${freeAutofillLimit} autofills per month.`} Resets {nextReset}.
                 </div>
               </>
             )}
@@ -2348,7 +2379,7 @@ function AccountPage({
         </section>
       ) : (
         <section className="homeGrid" style={{ marginTop: 16 }}>
-          {isEnterprise && (
+          {hasPremier && (
             <article className="homeCard">
               <h3 className="homeCardTitle">Branding</h3>
               <div className="contactField">
@@ -2420,7 +2451,7 @@ function AccountPage({
             </div>
           </article>
 
-          {isEnterprise && (
+          {hasPremier && (
             <article className="homeCard">
               <h3 className="homeCardTitle">Public API</h3>
               <p className="homeCardText">
@@ -2450,6 +2481,20 @@ function AccountPage({
                 )}
               </div>
               <div className="limitNote">Keep this token private. Rotate if exposed.</div>
+            </article>
+          )}
+
+          {isEnterprise && (
+            <article className="homeCard">
+              <h3 className="homeCardTitle">Enterprise support</h3>
+              <ul className="featureList">
+                <li><strong>Dedicated onboarding</strong> with rollout planning.</li>
+                <li><strong>Custom integrations</strong> and data workflows.</li>
+                <li><strong>Security reviews</strong> and compliance alignment.</li>
+                <li><strong>Custom SLAs</strong> and escalation paths.</li>
+                <li><strong>Data residency</strong> options for regulated teams.</li>
+              </ul>
+              <div className="limitNote">Your account team will tailor these settings to your rollout.</div>
             </article>
           )}
 
@@ -2809,7 +2854,7 @@ export default function App() {
     logEvent("org.create", { id, name: name.trim() });
   };
   const generateApiToken = () => {
-    if (!isEnterprise) {
+    if (!hasPremier) {
       alert("Public API access is a Premier feature.");
       return;
     }
@@ -2818,7 +2863,7 @@ export default function App() {
     logEvent("api.token.generate", { orgId: activeOrgId });
   };
   const revokeApiToken = () => {
-    if (!isEnterprise) return;
+    if (!hasPremier) return;
     if (!apiTokensByOrg[activeOrgId]) return;
     const ok = window.confirm("Revoke this API token? Existing integrations will stop working.");
     if (!ok) return;
@@ -3330,21 +3375,35 @@ export default function App() {
     return plan === "enterprise";
   }, [user, usageTick]);
 
-  const isPro = useMemo(() => {
+  const isPremier = useMemo(() => {
     if (isEnterprise) return false;
+    if (typeof window !== "undefined") {
+      const localFlag = window.localStorage.getItem("rentmax_premier");
+      if (localFlag === "1") return true;
+    }
+    const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
+    return plan === "premier";
+  }, [user, usageTick, isEnterprise]);
+
+  const isPro = useMemo(() => {
+    if (isEnterprise || isPremier) return false;
     if (typeof window !== "undefined") {
       const localFlag = window.localStorage.getItem("rentmax_pro");
       if (localFlag === "1") return true;
     }
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
     return plan === "pro";
-  }, [user, usageTick, isEnterprise]);
+  }, [user, usageTick, isEnterprise, isPremier]);
 
-  const isPaid = isPro || isEnterprise;
+  const isPaid = isPro || isPremier || isEnterprise;
+  const hasPremier = isPremier || isEnterprise;
+  const planLabel = isEnterprise ? "Enterprise" : isPremier ? "Premier" : isPro ? "Pro" : "Free";
 
-  const clearLocalPro = () => {
+  const clearLocalPlans = () => {
     if (typeof window === "undefined") return;
     window.localStorage.removeItem("rentmax_pro");
+    window.localStorage.removeItem("rentmax_premier");
+    window.localStorage.removeItem("rentmax_enterprise");
     setUsageTick((t) => t + 1);
   };
 
@@ -3360,6 +3419,36 @@ export default function App() {
     });
     if (error) {
       console.error("Pro update error:", error);
+    }
+  };
+
+  const markPremier = async () => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("rentmax_premier", "1");
+    }
+    setUsageTick((t) => t + 1);
+    setShowPremiumBanner(false);
+    if (!supabase || !user) return;
+    const { error } = await supabase.auth.updateUser({
+      data: { plan: "premier" },
+    });
+    if (error) {
+      console.error("Premier update error:", error);
+    }
+  };
+
+  const markEnterprise = async () => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("rentmax_enterprise", "1");
+    }
+    setUsageTick((t) => t + 1);
+    setShowPremiumBanner(false);
+    if (!supabase || !user) return;
+    const { error } = await supabase.auth.updateUser({
+      data: { plan: "enterprise" },
+    });
+    if (error) {
+      console.error("Enterprise update error:", error);
     }
   };
 
@@ -3389,7 +3478,7 @@ export default function App() {
   const usage = useMemo(() => readUsage(), [usageTick]);
 
   const canUseUsage = (field, limit, onBlocked) => {
-    if (isPaid) return true;
+    if (limit === Infinity) return true;
     const current = readUsage();
     if (current[field] >= limit) {
       if (onBlocked) onBlocked();
@@ -3398,8 +3487,8 @@ export default function App() {
     }
     return true;
   };
-  const incrementUsage = (field) => {
-    if (isPaid) return;
+  const incrementUsage = (field, limit) => {
+    if (limit === Infinity) return;
     const current = readUsage();
     const next = { ...current, [field]: current[field] + 1 };
     writeUsage(next);
@@ -3407,7 +3496,7 @@ export default function App() {
   const consumeUsage = (field, limit, onBlocked) => {
     const ok = canUseUsage(field, limit, onBlocked);
     if (!ok) return false;
-    incrementUsage(field);
+    incrementUsage(field, limit);
     return true;
   };
 
@@ -3451,6 +3540,8 @@ export default function App() {
 
   const FREE_EXPORT_LIMIT = 10;
   const FREE_AUTOFILL_LIMIT = 5;
+  const PRO_EXPORT_LIMIT = 50;
+  const PRO_AUTOFILL_LIMIT = 20;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3466,16 +3557,16 @@ export default function App() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const dismissed = window.sessionStorage.getItem("rentmax_dismissed_premium_banner");
-    if (dismissed || isPaid) return;
+    if (dismissed || hasPremier) return;
     const timer = window.setTimeout(() => {
-      if (!isPaid && Math.random() < 0.55) setShowPremiumBanner(true);
+      if (!hasPremier && Math.random() < 0.55) setShowPremiumBanner(true);
     }, 12000);
     return () => window.clearTimeout(timer);
-  }, [isPaid]);
+  }, [hasPremier]);
 
   useEffect(() => {
-    if (isPaid) setShowPremiumBanner(false);
-  }, [isPaid]);
+    if (hasPremier) setShowPremiumBanner(false);
+  }, [hasPremier]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3492,9 +3583,13 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("paid") !== "1") return;
     if (!user) return;
-    markPro().then(() => {
-      setProStatusNote("Premium activated. Welcome to Pro.");
+    const tier = params.get("tier") || "pro";
+    const handler = tier === "premier" ? markPremier : tier === "enterprise" ? markEnterprise : markPro;
+    handler().then(() => {
+      const label = tier === "premier" ? "Premier" : tier === "enterprise" ? "Enterprise" : "Pro";
+      setProStatusNote(`Premium activated. Welcome to ${label}.`);
       params.delete("paid");
+      params.delete("tier");
       const next = params.toString();
       window.history.replaceState({}, "", `${window.location.pathname}${next ? `?${next}` : ""}`);
     });
@@ -3541,10 +3636,10 @@ export default function App() {
   }, [view, user]);
 
   useEffect(() => {
-    if (isPaid && view === "pricing") {
+    if (isEnterprise && view === "pricing") {
       setPage("account");
     }
-  }, [isPaid, view]);
+  }, [isEnterprise, view]);
 
   const signInWithEmail = async () => {
     if (!supabase) {
@@ -3601,7 +3696,7 @@ export default function App() {
       setAuthError("Supabase is not configured.");
       return;
     }
-    if (!isEnterprise) {
+    if (!hasPremier) {
       setAuthError("SSO is available on the Premier plan.");
       return;
     }
@@ -3728,7 +3823,7 @@ export default function App() {
     if (currentId) {
       setActiveSessions((prev) => prev.filter((session) => session.id !== currentId));
     }
-    clearLocalPro();
+    clearLocalPlans();
   };
 
   const revokeSession = (sessionId) => {
@@ -3892,11 +3987,24 @@ export default function App() {
       setBillingInfo(data);
       logEvent("billing.info", { status: data?.subscription?.status || "unknown" });
       const status = data?.subscription?.status || null;
-      if (status && !["active", "trialing", "past_due"].includes(status)) {
-        clearLocalPro();
+      const active = status && ["active", "trialing", "past_due"].includes(status);
+      const planFromStripe = data?.subscription?.plan || null;
+      if (!active) {
+        clearLocalPlans();
         if (supabase && user) {
           await supabase.auth.updateUser({ data: { plan: "free" } });
         }
+      } else if (planFromStripe && supabase && user) {
+        if (typeof window !== "undefined") {
+          window.localStorage.removeItem("rentmax_pro");
+          window.localStorage.removeItem("rentmax_premier");
+          window.localStorage.removeItem("rentmax_enterprise");
+          if (planFromStripe === "pro") window.localStorage.setItem("rentmax_pro", "1");
+          if (planFromStripe === "premier") window.localStorage.setItem("rentmax_premier", "1");
+          if (planFromStripe === "enterprise") window.localStorage.setItem("rentmax_enterprise", "1");
+        }
+        await supabase.auth.updateUser({ data: { plan: planFromStripe } });
+        setUsageTick((t) => t + 1);
       }
       setBillingStatus("idle");
     } catch (err) {
@@ -4072,8 +4180,8 @@ export default function App() {
       setAutofillError("Enter an address first.");
       return;
     }
-    const ok = canUseUsage("autofill", FREE_AUTOFILL_LIMIT, () =>
-      setAutofillError("Autofill limit reached. Upgrade to Pro for more.")
+    const ok = canUseUsage("autofill", autofillLimit, () =>
+      setAutofillError(isPro ? "Autofill limit reached. Upgrade to Premier for unlimited runs." : "Autofill limit reached. Upgrade to Pro for more.")
     );
     if (!ok) {
       logEvent("autofill.blocked", { address, reason: "limit" });
@@ -4519,6 +4627,10 @@ export default function App() {
       alert("JSON exports are Pro only.");
       return;
     }
+    const ok = consumeUsage("exports", exportLimit, () =>
+      alert(isPro ? "Pro export limit reached. Upgrade to Premier for unlimited exports." : "Free export limit reached. Upgrade to Pro for more exports.")
+    );
+    if (!ok) return;
     const finishProgress = startExportProgress("Exporting JSON");
     const jobId = startJob("export", "Export reports JSON", { format: "json" });
     const blob = new Blob([JSON.stringify(scenariosForOrg, null, 2)], { type: "application/json" });
@@ -4732,8 +4844,8 @@ export default function App() {
       setReadOnlyNotice("Your role does not allow exports.");
       return;
     }
-    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
-      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
+    const ok = consumeUsage("exports", exportLimit, () =>
+      alert(isPro ? "Pro export limit reached. Upgrade to Premier for unlimited exports." : "Free export limit reached. Upgrade to Pro for more exports.")
     );
     if (!ok) return;
     const finishProgress = startExportProgress("Exporting CSV");
@@ -4776,8 +4888,8 @@ export default function App() {
       setReadOnlyNotice("Your role does not allow exports.");
       return;
     }
-    const ok = consumeUsage("exports", FREE_EXPORT_LIMIT, () =>
-      alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
+    const ok = consumeUsage("exports", exportLimit, () =>
+      alert(isPro ? "Pro export limit reached. Upgrade to Premier for unlimited exports." : "Free export limit reached. Upgrade to Pro for more exports.")
     );
     if (!ok) return;
     const finishProgress = startExportProgress("Preparing PDF");
@@ -4790,14 +4902,18 @@ export default function App() {
   };
 
   /* ----- Stripe Checkout (Go Pro) ----- */
-  async function startCheckout() {
+  async function startCheckout(tier = "pro") {
     if (!user) {
       setShowAuthModal(true);
-      setAuthError("Sign in to upgrade to Pro.");
+      setAuthError("Sign in to upgrade.");
       return;
     }
-    if (isPaid) {
-      alert(isEnterprise ? "You're already Premier." : "You're already Pro.");
+    if (tier === "pro" && isPaid) {
+      alert(isEnterprise ? "You're already Enterprise." : (isPremier ? "You're already Premier." : "You're already Pro."));
+      return;
+    }
+    if (tier === "premier" && (isPremier || isEnterprise)) {
+      alert(isEnterprise ? "You're already Enterprise." : "You're already Premier.");
       return;
     }
     try {
@@ -4810,6 +4926,7 @@ export default function App() {
           body: JSON.stringify({
             email: user?.email || "",
             userId: user?.id || "",
+            tier,
           }),
         },
         { retries: 2 }
@@ -5419,8 +5536,10 @@ export default function App() {
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
   const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
   const chartBarB = isDark ? "#9ad8ff" : "#1f3e44";
-  const exportsLeft = Math.max(0, FREE_EXPORT_LIMIT - usage.exports);
-  const autofillLeft = Math.max(0, FREE_AUTOFILL_LIMIT - usage.autofill);
+  const exportLimit = hasPremier ? Infinity : (isPro ? PRO_EXPORT_LIMIT : FREE_EXPORT_LIMIT);
+  const autofillLimit = hasPremier ? Infinity : (isPro ? PRO_AUTOFILL_LIMIT : FREE_AUTOFILL_LIMIT);
+  const exportsLeft = exportLimit === Infinity ? null : Math.max(0, exportLimit - usage.exports);
+  const autofillLeft = autofillLimit === Infinity ? null : Math.max(0, autofillLimit - usage.autofill);
   const areaLabel = unitSystem === "sqm" ? "Square meters" : "Square feet";
   const areaLabelShort = unitSystem === "sqm" ? "Sq M" : "Sq Ft";
   const exportTemplateLabel = exportTemplate === "investor" ? "Investor" : exportTemplate === "internal" ? "Internal" : "Lender";
@@ -5557,12 +5676,14 @@ export default function App() {
     { id: "zapier", name: "Zapier", status: "Planned", detail: "Trigger automations and CRM workflows." },
     { id: "sheets", name: "Google Sheets", status: "Planned", detail: "Sync rent rolls and underwriting sheets." },
     { id: "webhooks", name: "Webhooks", status: "Planned", detail: "Push events to internal systems." },
-    {
-      id: "api",
-      name: "Public API",
-      status: isEnterprise ? (activeApiToken ? "Active" : "Available") : "Locked",
-      detail: "Connect your internal tools securely.",
-    },
+    ...(hasPremier
+      ? [{
+          id: "api",
+          name: "Public API",
+          status: activeApiToken ? "Active" : "Available",
+          detail: "Connect your internal tools securely.",
+        }]
+      : []),
   ];
   const brandStyles = (activeBrand?.accent || activeBrand?.accent2)
     ? {
@@ -5687,7 +5808,7 @@ export default function App() {
                     <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
                   </svg>
                 </button>
-                {(isPaid) && <span className="proPill">{isEnterprise ? "Premier" : "Pro"}</span>}
+                {(isPaid) && <span className="proPill">{isEnterprise ? "Enterprise" : (isPremier ? "Premier" : "Pro")}</span>}
               </div>
               </div>
             </header>
@@ -5820,7 +5941,7 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {isEnterprise && (
+              {hasPremier && (
                 <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
                   <div className="label">Single Sign-On (SSO)</div>
                   <div className="cloudRow">
@@ -6207,12 +6328,12 @@ export default function App() {
           </>
         )}
 
-        {showPremiumBanner && !isPaid && (
+        {showPremiumBanner && !hasPremier && (
           <div className="premiumBanner" style={{ marginBottom: 20 }}>
             <div>
-              <div className="lockTag">RentMax Pro</div>
+              <div className="lockTag">{isPro ? "RentMax Premier" : "RentMax Pro"}</div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>
-                Feel free to reach out whenever.
+                {isPro ? "Upgrade to Premier for unlimited exports and autofills." : "Upgrade to Pro for higher limits."}
               </div>
             </div>
             <div className="premiumBannerActions">
@@ -6294,11 +6415,14 @@ export default function App() {
             onStartPro={startCheckout}
             isSignedIn={Boolean(user)}
             isPro={isPro}
+            isPremier={isPremier}
             isEnterprise={isEnterprise}
             onViewReports={() => setPage("reports")}
             onContactSales={() => setPage("contact")}
             freeExportLimit={FREE_EXPORT_LIMIT}
             freeAutofillLimit={FREE_AUTOFILL_LIMIT}
+            proExportLimit={PRO_EXPORT_LIMIT}
+            proAutofillLimit={PRO_AUTOFILL_LIMIT}
             onRequireAuth={() => {
               setShowAuthModal(true);
               setAuthError("Sign in to upgrade to Pro.");
@@ -6308,15 +6432,16 @@ export default function App() {
           <AccountPage
             user={user}
             isPro={isPro}
+            isPremier={isPremier}
             isEnterprise={isEnterprise}
             billingInfo={billingInfo}
             billingStatus={billingStatus}
             billingError={billingError}
             usage={usage}
-            exportsLeft={exportsLeft}
-            autofillLeft={autofillLeft}
             freeExportLimit={FREE_EXPORT_LIMIT}
             freeAutofillLimit={FREE_AUTOFILL_LIMIT}
+            proExportLimit={PRO_EXPORT_LIMIT}
+            proAutofillLimit={PRO_AUTOFILL_LIMIT}
             onRefreshBilling={loadBillingInfo}
             onOpenPortal={openBillingPortal}
             portalStatus={portalStatus}
@@ -6507,8 +6632,10 @@ export default function App() {
     </button>
   </div>
   <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
-  {!isPaid && (
-    <div className="limitNote">Free plan: {autofillLeft} autofills left this month.</div>
+  {autofillLimit !== Infinity && (
+    <div className="limitNote">
+      {isPro ? "Pro plan" : "Free plan"}: {autofillLeft} autofills left this month.
+    </div>
   )}
   {formErrors.address && <div className="errorInline">{formErrors.address}</div>}
   {autofillError && (
@@ -6741,10 +6868,12 @@ export default function App() {
                         <option value="internal">Internal</option>
                       </select>
                       <button className="btn" type="button" onClick={exportJSON} disabled={!isPaid || !canExport}>
-                        Export Reports JSON {isPaid ? "" : "(Pro)"}
+                        Export Reports JSON {isPaid ? "" : "(Pro+)"}
                       </button>
-                      {!isPaid && (
-                        <div className="limitNote">Free exports left this month: {exportsLeft}</div>
+                      {exportLimit !== Infinity && (
+                        <div className="limitNote">
+                          {isPro ? "Pro plan" : "Free plan"} exports left this month: {exportsLeft}
+                        </div>
                       )}
                     </div>
                   )}

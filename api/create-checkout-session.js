@@ -20,11 +20,19 @@ export default async function handler(req, res) {
     }
     const email = body?.email || "";
     const userId = body?.userId || "";
+    const tierRaw = String(body?.tier || "pro").toLowerCase();
+    const tier = ["pro", "premier", "enterprise"].includes(tierRaw) ? tierRaw : "pro";
     if (!process.env.STRIPE_SECRET_KEY) {
       return sendError(res, ctx, 500, "CONFIG_STRIPE_KEY_MISSING", "Missing STRIPE_SECRET_KEY env.");
     }
-    if (!process.env.PRICE_ID) {
-      return sendError(res, ctx, 500, "CONFIG_PRICE_ID_MISSING", "Missing PRICE_ID env.");
+    const priceMap = {
+      pro: process.env.PRICE_ID_PRO || process.env.PRICE_ID || "",
+      premier: process.env.PRICE_ID_PREMIER || "",
+      enterprise: process.env.PRICE_ID_ENTERPRISE || "",
+    };
+    const priceId = priceMap[tier];
+    if (!priceId) {
+      return sendError(res, ctx, 500, "CONFIG_PRICE_ID_MISSING", `Missing price id for ${tier}.`);
     }
 
     const origin = req.headers.origin || "https://rentmaxai.vercel.app";
@@ -34,12 +42,12 @@ export default async function handler(req, res) {
       customer_email: email || undefined,
       line_items: [
         {
-          price: process.env.PRICE_ID, // your Price ID from Vercel env
+          price: priceId,
           quantity: 1,
         },
       ],
-      subscription_data: userId ? { metadata: { user_id: userId } } : undefined,
-      success_url: `${origin}/?paid=1`,
+      subscription_data: userId ? { metadata: { user_id: userId, plan: tier } } : undefined,
+      success_url: `${origin}/?paid=1&tier=${tier}`,
       cancel_url: `${origin}/?canceled=1`,
     });
 
