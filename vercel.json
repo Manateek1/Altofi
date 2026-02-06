@@ -1,4 +1,8 @@
 {
+  "env": {
+    "PRICE_ID_PRO": "price_1SxtAfGWxoIEIPFbnt0MVkhF",
+    "PRICE_ID_PREMIER": "price_1SxtBOGWxoIEIPFb3xXkkwh7"
+  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/(.*)", "destination": "/" }
