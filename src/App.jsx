@@ -2108,6 +2108,7 @@ function AccountPage({
   const [accountTab, setAccountTab] = useState("subscription");
   const isPaid = isPro || isPremier || isEnterprise;
   const hasPremier = isPremier || isEnterprise;
+  const planLabel = isEnterprise ? "Enterprise" : isPremier ? "Premier" : isPro ? "Pro" : "Free";
   const card = billingInfo?.paymentMethod;
   const subscription = billingInfo?.subscription;
   const billingDate = subscription?.current_period_end
