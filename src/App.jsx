@@ -80,7 +80,7 @@ function Styles() {
         gap: 22px;
       }
       .appLayout.navCollapsed {
-        grid-template-columns: 76px minmax(0, 1fr);
+        grid-template-columns: 1fr;
       }
       .sideNav {
         position: sticky;
@@ -94,6 +94,7 @@ function Styles() {
         display: grid;
         gap: 12px;
       }
+      .sideNav.collapsed { display: none; }
       .sideNavHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .sideNavTitle { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; color: var(--muted); }
       .sideNavToggle { border: 1px solid var(--border); background: transparent; border-radius: 10px; padding: 6px 8px; cursor: pointer; }
@@ -318,6 +319,12 @@ function Styles() {
       @media (max-width: 900px) {
         .tableWrap.tablePrimary { display: none; }
         .tableCards { display: grid; }
+        .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .financeGrid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 620px) {
+        .metricGrid { grid-template-columns: 1fr; }
+        .snapshotActions { justify-content: flex-start; }
       }
 
       .wrap { width: 100%; max-width: 1680px; margin: 0 auto; padding: 32px 24px 80px; }
@@ -508,7 +515,7 @@ function Styles() {
       .cloudInput { flex:1; min-width: 180px; }
       .cloudError { color: #b5473c; font-size: 12px; margin-top: 6px; }
       .theme-dark .cloudError { color: #ffd1d1; }
-      .topBar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 8px 0 22px; }
+      .topBar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding: 8px 0 22px; flex-wrap: wrap; }
       .brand {
         display:flex;
         align-items:center;
@@ -802,6 +809,25 @@ function Styles() {
       .limitNote { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .sectionTitle { margin: 0 0 6px; font-size: 20px; }
       .sectionSub { margin: 0 0 18px; color: var(--muted); }
+      .sectionEyebrow {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.24em;
+        color: var(--muted);
+      }
+      .sectionRule { border-top: 1px solid var(--border); margin: 16px 0; }
+      .snapshotHeader { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+      .snapshotTitle { margin: 4px 0 0; font-size: 24px; font-weight: 700; }
+      .snapshotActions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; }
+      .snapshotLabel { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+      .metricGrid { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+      .metricCard { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--card); }
+      .metricValue { font-size: 18px; font-weight: 700; }
+      .metricHint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+      .breakdownGrid { display: grid; gap: 8px; }
+      .breakdownGrid .row, .breakdownGrid .hr { grid-column: 1 / -1; }
+      .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+      .fieldStack { display: grid; gap: 6px; }
       .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
       .pillTag {
         border: 1px solid var(--border);
@@ -1717,6 +1743,123 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewRepor
   );
 }
 
+function InsightsPage() {
+  return (
+    <div>
+      <section className="homeHero">
+        <div className="homeHeroContent">
+          <div className="homeEyebrow">Pro</div>
+          <h2 className="homeTitle">Rent intelligence</h2>
+          <p className="homeSubtitle">Market signals you can act on.</p>
+          <p className="homeCardText">
+            Track rent momentum, vacancy pressure, and pricing deltas by submarket. Use insights to underwrite faster
+            and price with confidence.
+          </p>
+          <div className="pillRow">
+            <span className="pillTag">Rent velocity</span>
+            <span className="pillTag">Vacancy pressure</span>
+            <span className="pillTag">Yield spread</span>
+            <span className="pillTag">Risk flags</span>
+            <span className="pillTag">Signal score</span>
+            <span className="pillTag">A+ pricing zones</span>
+            <span className="pillTag">Rent delta</span>
+            <span className="pillTag">Above market comps</span>
+            <span className="pillTag">Risk watch</span>
+            <span className="pillTag">Vacancy spikes</span>
+            <span className="pillTag">Rent momentum</span>
+          </div>
+        </div>
+        <div className="homeStats">
+          <div className="homeStat">
+            <div className="homeStatLabel">Signals</div>
+            <div className="homeStatValue">Rent velocity</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Risk scan</div>
+            <div className="homeStatValue">Vacancy pressure</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Pricing</div>
+            <div className="homeStatValue">Rent delta</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="homeGrid" style={{ marginTop: 24 }}>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Rent momentum</h3>
+          <p className="homeCardText">
+            See month-over-month rent drift and identify submarkets with rising demand.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Comp gaps</h3>
+          <p className="homeCardText">
+            Compare your target rent against verified comps to spot pricing inefficiencies.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Risk overlays</h3>
+          <p className="homeCardText">
+            Flag elevated vacancies, seasonal slowdowns, and underwriting blind spots.
+          </p>
+        </article>
+      </section>
+
+      <section className="card" style={{ marginTop: 16 }}>
+        <div className="row" style={{ paddingTop: 0 }}>
+          <span className="label">Turn insight into action.</span>
+          <span className="muted">
+            Build a daily view of rent health, price shifts, and leverage risk so you know exactly where to lean in or pull back.
+          </span>
+        </div>
+      </section>
+
+      <section className="homeGrid" style={{ marginTop: 16 }}>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Pricing signals</h3>
+          <p className="homeCardText">
+            Track rent deltas by neighborhood and asset class.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Demand pressure</h3>
+          <p className="homeCardText">
+            Watch vacancy and absorption shifts in real time.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Yield guardrails</h3>
+          <p className="homeCardText">
+            Spot cap rate compression before it hits the deal.
+          </p>
+        </article>
+      </section>
+
+      <section className="homeGrid" style={{ marginTop: 16 }}>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Weekly market brief</h3>
+          <p className="homeCardText">
+            Summarize the top moves across your watchlist in seconds.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Submarket alerts</h3>
+          <p className="homeCardText">
+            Get notified when rent or vacancy shifts past your threshold.
+          </p>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Confidence bands</h3>
+          <p className="homeCardText">
+            Layer risk scores on comps before you finalize pricing.
+          </p>
+        </article>
+      </section>
+    </div>
+  );
+}
+
 function AccountPage({
   user,
   isPro,
@@ -2544,17 +2687,11 @@ export default function App() {
   });
   const [shareContext, setShareContext] = useState(null);
   const [readOnlyNotice, setReadOnlyNotice] = useState("");
-  const [recentlyViewed, setRecentlyViewed] = useState(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      return JSON.parse(window.localStorage.getItem("rentmax_recently_viewed") || "[]");
-    } catch {
-      return [];
-    }
-  });
   const [navCollapsed, setNavCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("rentmax_nav_collapsed") === "1";
+    const stored = window.localStorage.getItem("rentmax_nav_collapsed");
+    if (stored === "0") return false;
+    return true;
   });
   const [globalSearch, setGlobalSearch] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -2615,7 +2752,7 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "rentmax", "reports", "premium", "wealthmax", "contact", "account"];
+  const validViews = ["home", "rentmax", "reports", "insights", "premium", "wealthmax", "contact", "account"];
   const normalizePath = (path) => {
     const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
     if (!trimmed) return "home";
@@ -2848,10 +2985,6 @@ export default function App() {
     if (!featureFlags.pdfPreview) setPdfPreviewOpen(false);
   }, [featureFlags.history, featureFlags.shareLinks, featureFlags.pdfPreview]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_recently_viewed", JSON.stringify(recentlyViewed));
-  }, [recentlyViewed]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -4043,11 +4176,6 @@ export default function App() {
     setLastSavedAt(item.createdAt || null);
     setFormErrors({});
     if (activeField) setActiveField(activeField);
-    setRecentlyViewed((prev) => {
-      const orgId = item.orgId || activeOrgId;
-      const next = [{ id: item.id, name: item.name, at: new Date().toISOString(), orgId }, ...prev.filter((r) => r.id !== item.id)];
-      return next.slice(0, 8);
-    });
     logEvent("report.view", { id: item.id, name: item.name });
   };
   const queueUndo = (ids, label) => {
@@ -4998,15 +5126,14 @@ export default function App() {
   const recentReports = useMemo(() => {
     return [...scenariosForOrg]
       .sort((a, b) => {
-        const A = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const B = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return B - A;
+        const A = a.updatedAt || a.createdAt;
+        const B = b.updatedAt || b.createdAt;
+        const aTime = A ? new Date(A).getTime() : 0;
+        const bTime = B ? new Date(B).getTime() : 0;
+        return bTime - aTime;
       })
-      .slice(0, 5);
+      .slice(0, 3);
   }, [scenariosForOrg]);
-  const recentlyViewedForOrg = useMemo(() => {
-    return recentlyViewed.filter((r) => r.orgId === activeOrgId).slice(0, 5);
-  }, [recentlyViewed, activeOrgId]);
   const auditLogForOrg = useMemo(() => {
     return auditLog.filter((event) => (event.orgId || "org_main") === activeOrgId).slice(0, 50);
   }, [auditLog, activeOrgId]);
@@ -5316,25 +5443,6 @@ export default function App() {
         return entry?.type || "Update";
     }
   };
-  const subscriptionStatus = billingInfo?.subscription?.status || (isPro ? "active" : "free");
-  const subscriptionLabel = subscriptionStatus === "trialing"
-    ? "Trial"
-    : subscriptionStatus === "past_due"
-      ? "Past due"
-      : subscriptionStatus === "active"
-        ? "Active"
-        : subscriptionStatus === "free"
-          ? "Free"
-          : "Inactive";
-  const subscriptionClass = subscriptionStatus === "active"
-    ? "statusActive"
-    : subscriptionStatus === "trialing"
-      ? "statusTrial"
-      : subscriptionStatus === "past_due"
-        ? "statusWarn"
-        : "statusInactive";
-  const lastSavedLabel = lastSavedAt ? formatDate(new Date(lastSavedAt), { timeStyle: "short" }) : "Not saved yet";
-  const saveStatusLabel = isDirty ? "Unsaved changes" : (lastSavedAt ? "All changes saved" : "Not saved yet");
   const checklistItems = [
     { id: "autofill", label: "Run autofill on an address", done: usage.autofill > 0 },
     { id: "save", label: "Save your first report", done: scenarios.length > 0 },
@@ -5418,6 +5526,7 @@ export default function App() {
     if (view === "home") return ["Home"];
     if (view === "rentmax") return ["RentMax", rentmaxTab === "input" ? "Input" : "Output"];
     if (view === "reports") return ["RentMax", "Reports"];
+    if (view === "insights") return ["RentMax", "Insights"];
     if (view === "wealthmax") return ["WealthMax", wealthTab.charAt(0).toUpperCase() + wealthTab.slice(1)];
     if (view === "premium") return ["RentMax", "Pro"];
     if (view === "account") return ["Account"];
@@ -5483,6 +5592,9 @@ export default function App() {
                 <button className={`sideNavItem ${view === "reports" ? "active" : ""}`} type="button" onClick={() => setPage("reports")}>
                   <span className="sideNavText">Reports</span>
                 </button>
+                <button className={`sideNavItem ${view === "insights" ? "active" : ""}`} type="button" onClick={() => setPage("insights")}>
+                  <span className="sideNavText">Insights</span>
+                </button>
               </div>
               <div className="sideNavSection">
                 <div className="sideNavTitle">WealthMax</div>
@@ -5520,21 +5632,6 @@ export default function App() {
                 )}
               </div>
             </div>
-            <div className="sideNavSection">
-              <div className="sideNavTitle">Recently Viewed</div>
-              <div className="recentList">
-                {recentlyViewedForOrg.length === 0 ? (
-                  <div className="label">No recent views.</div>
-                ) : (
-                  recentlyViewedForOrg.map((r) => (
-                    <button key={r.id} className="recentItem" type="button" onClick={() => { loadScenario(r.id); setPage("rentmax"); }}>
-                      <div className="recentTitle">{r.name || "Untitled"}</div>
-                      <div className="recentMeta">{formatDate(r.at, { dateStyle: "medium", timeStyle: "short" })}</div>
-                    </button>
-                  ))
-                )}
-              </div>
-            </div>
           </aside>
           <div>
             <header className="topBar">
@@ -5545,49 +5642,40 @@ export default function App() {
                   <div className="brandTag">{activeBrand.tag || "Precision rent intelligence"}</div>
                 </div>
               </button>
-              <div className="topLinks">
-                <div className="globalSearch">
-                  <div className="globalSearchRow">
-                    <input
-                      ref={globalSearchRef}
-                      className="globalSearchInput"
-                      type="text"
-                      aria-label="Global search"
-                      placeholder="Search reports, addresses, tags"
-                      value={globalSearch}
-                      onChange={(e) => setGlobalSearch(e.target.value)}
-                    />
-                    <button className="btn btnSecondary" type="button" onClick={addSavedSearch}>Save</button>
-                  </div>
-                  {savedSearches.length > 0 && (
-                    <div className="searchChips">
-                      {savedSearches.map((q) => (
-                        <button key={q} className="searchChip" type="button" onClick={() => setGlobalSearch(q)}>
-                          {q}
-                          <span className="searchChipRemove" onClick={(e) => { e.stopPropagation(); removeSavedSearch(q); }}>×</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="topActions">
-                  <button
-                    className="avatarBtn"
-                    type="button"
-                    onClick={() => {
-                      if (user) setPage("account");
-                      else setShowAuthModal(true);
-                    }}
-                    aria-label={user ? "Account" : "Sign in"}
-                  >
-                    <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <circle cx="12" cy="8" r="4" />
-                      <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
-                    </svg>
-                  </button>
-                  {user && <span className={`statusPill ${subscriptionClass}`}>{subscriptionLabel}</span>}
-                  {isPro && <span className="proPill">Pro</span>}
-                </div>
+              <div className="navTabs" role="tablist" aria-label="Primary">
+                <button className={`navBtn ${view === "home" ? "active" : ""}`} type="button" onClick={() => setPage("home")}>
+                  Home
+                </button>
+                <button
+                  className={`navBtn ${["rentmax","reports","insights","premium"].includes(view) ? "active" : ""}`}
+                  type="button"
+                  onClick={() => setPage("rentmax")}
+                >
+                  RentMax
+                </button>
+                <button className={`navBtn ${view === "wealthmax" ? "active" : ""}`} type="button" onClick={() => setPage("wealthmax")}>
+                  WealthMax
+                </button>
+                <button className={`navBtn ${view === "contact" ? "active" : ""}`} type="button" onClick={() => setPage("contact")}>
+                  Contact
+                </button>
+              </div>
+              <div className="topActions">
+                <button
+                  className="avatarBtn"
+                  type="button"
+                  onClick={() => {
+                    if (user) setPage("account");
+                    else setShowAuthModal(true);
+                  }}
+                  aria-label={user ? "Account" : "Sign in"}
+                >
+                  <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
+                  </svg>
+                </button>
+                {isPro && <span className="proPill">Pro</span>}
               </div>
             </header>
             <div className="breadcrumbs">
@@ -6187,6 +6275,8 @@ export default function App() {
             onStartReport={() => setPage("rentmax")}
             loading={reportsLoading}
           />
+        ) : view === "insights" ? (
+          <InsightsPage />
         ) : view === "premium" ? (
           <PremiumPage
             onStartPro={startCheckout}
@@ -6333,10 +6423,14 @@ export default function App() {
           <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
           {rentmaxTab === "input" && (
           <section className="card">
+  <div className="sectionEyebrow">Property brief</div>
+  <h3 className="sectionTitle">Underwriting Setup</h3>
+  <div className="sectionSub">Dial in the property profile, assumptions, and AI guidance.</div>
+  <div className="sectionRule" />
   <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
     <div>
       <div className="label">Property Address</div>
-      <div style={{ fontSize: 18, fontWeight: 600 }}>AI Autofill</div>
+      <div style={{ fontSize: 18, fontWeight: 600 }}>Autofill & Comps</div>
     </div>
     <span className="label">Click a suggestion to fill</span>
   </div>
@@ -6345,7 +6439,7 @@ export default function App() {
       <input
         className="inputSm"
         data-testid="property-address-input"
-        style={{ width: "100%", height: 42 }}
+        style={{ width: "100%", height: 36 }}
         type="text"
         placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
         value={form.address}
@@ -6394,7 +6488,7 @@ export default function App() {
       onClick={() => runAutofill()}
       disabled={autofillStatus === "loading" || isReadOnly}
     >
-      {autofillStatus === "loading" ? "Loading..." : "Enter"}
+      {autofillStatus === "loading" ? "Loading..." : "Autofill"}
     </button>
   </div>
   <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
@@ -6413,6 +6507,8 @@ export default function App() {
       </button>
     </div>
   )}
+  <div className="sectionRule" />
+  <div className="sectionEyebrow">Property specs</div>
   <Inputs
     values={form}
     setField={setField}
@@ -6424,6 +6520,109 @@ export default function App() {
     areaLabel={areaLabel}
   />
 
+  <div className="sectionRule" />
+  <div className="sectionEyebrow">Financing & leverage</div>
+  <div className="financeGrid">
+    <label className="fieldStack">
+      <span className="label">Purchase Price</span>
+      <input
+        className="inputSm mono"
+        type="text"
+        inputMode="numeric"
+        dir="ltr"
+        value={form.purchasePrice}
+        onFocus={unmaskOnFocus("purchasePrice")}
+        onBlur={maskOnBlur("purchasePrice")}
+        onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
+        placeholder="Auto from comps"
+        disabled={isReadOnly}
+      />
+    </label>
+    <label className="fieldStack">
+      <span className="label">Down %</span>
+      <input
+        className="inputSm mono"
+        type="text"
+        inputMode="numeric"
+        value={form.downPct}
+        onChange={(e) => setFieldExternal("downPct", e.target.value)}
+        disabled={isReadOnly}
+      />
+    </label>
+    <label className="fieldStack">
+      <span className="label">Rate %</span>
+      <input
+        className="inputSm mono"
+        type="text"
+        inputMode="numeric"
+        value={form.ratePct}
+        onChange={(e) => setFieldExternal("ratePct", e.target.value)}
+        disabled={isReadOnly}
+      />
+    </label>
+    <label className="fieldStack">
+      <span className="label">Term (years)</span>
+      <input
+        className="inputSm mono"
+        type="text"
+        inputMode="numeric"
+        value={form.termYears}
+        onChange={(e) => setFieldExternal("termYears", e.target.value)}
+        disabled={isReadOnly}
+      />
+    </label>
+    <label className="fieldStack">
+      <span className="label">PMI % (annual)</span>
+      <input
+        className="inputSm mono"
+        type="text"
+        inputMode="numeric"
+        value={form.pmiAnnualPct}
+        onChange={(e) => setFieldExternal("pmiAnnualPct", e.target.value)}
+        disabled={isReadOnly}
+      />
+    </label>
+    <label className="fieldStack">
+      <span className="label">Closing %</span>
+      <input
+        className="inputSm mono"
+        type="text"
+        inputMode="numeric"
+        value={form.closingCostPct}
+        onChange={(e) => setFieldExternal("closingCostPct", e.target.value)}
+        disabled={isReadOnly}
+      />
+    </label>
+    <label className="fieldStack">
+      <span className="label">Use Loan</span>
+      <select
+        className="selectSm"
+        value={form.useLoan}
+        onChange={(e) => setFieldExternal("useLoan", e.target.value)}
+        disabled={isReadOnly}
+      >
+        <option value="1">Yes</option>
+        <option value="0">No (use P&I field)</option>
+      </select>
+    </label>
+    <label className="fieldStack">
+      <span className="label">CapEx (annual)</span>
+      <input
+        className="inputSm mono"
+        type="text"
+        inputMode="numeric"
+        value={form.capexAnnual}
+        onFocus={unmaskOnFocus("capexAnnual")}
+        onBlur={maskOnBlur("capexAnnual")}
+        onChange={(e) => setFieldExternal("capexAnnual", e.target.value)}
+        placeholder="0"
+        disabled={isReadOnly}
+      />
+    </label>
+  </div>
+
+  <div className="sectionRule" />
+  <div className="sectionEyebrow">Assumptions</div>
             <div className="chips">
               <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","3"); setFieldExternal("mgmtFeePct","0"); setFieldExternal("maintenance","200"); }} type="button" disabled={isReadOnly}>Optimistic</button>
               <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","5"); setFieldExternal("mgmtFeePct","5"); setFieldExternal("maintenance","300"); }} type="button" disabled={isReadOnly}>Base</button>
@@ -6444,13 +6643,34 @@ export default function App() {
           {/* RIGHT: Actions + Finance + Results + Slider + Portfolio */}
           {rentmaxTab === "output" && (
           <section className="card">
-            {/* Sticky actions */}
+            <div className="snapshotHeader">
+              <div>
+                <div className="sectionEyebrow">Deal studio</div>
+                <div className="snapshotTitle">Performance Snapshot</div>
+                <div className="sectionSub">Rent intelligence plus underwriting outputs in one view.</div>
+              </div>
+              <div>
+                <div className="snapshotLabel">Reports + Exports</div>
+              </div>
+            </div>
             <div className="barSticky">
-              <div className="bar">
-                <input className="inputSm" data-testid="report-name-input" type="text" value={scenarioName} onChange={(e)=>setScenarioName(e.target.value)} placeholder="Report name" disabled={isReadOnly}/>
-                <button className="btn btnPrimary" data-testid="save-report-button" type="button" onClick={updateCurrentScenario} title="Save (Ctrl/Cmd+S)" disabled={isReadOnly}>
-                  {selectedId ? "Save changes" : "Save report"}
+              <div className="bar snapshotActions">
+                <input
+                  className="inputSm"
+                  data-testid="report-name-input"
+                  type="text"
+                  value={scenarioName}
+                  onChange={(e) => setScenarioName(e.target.value)}
+                  placeholder="Report name"
+                  disabled={isReadOnly}
+                />
+                <button className="btn btnPrimary" data-testid="save-report-button" type="button" onClick={updateCurrentScenario} disabled={isReadOnly}>
+                  {selectedId ? "Save report" : "Save"}
                 </button>
+                {selectedId && (
+                  <button className="btn btnSecondary" type="button" onClick={saveScenario} disabled={isReadOnly}>Save copy</button>
+                )}
+                <button className="btn btnSecondary" type="button" onClick={revertToLastSaved} disabled={!isDirty || isReadOnly}>Revert</button>
                 <select className="selectSm" ref={selectRef} value={selectedId} onChange={(e)=>setSelectedId(e.target.value)}>
                   <option value="">Load report...</option>
                   {scenariosForOrg.map((s)=>(
@@ -6603,46 +6823,31 @@ export default function App() {
               )}
             </div>
 
-            {/* Finance add-ons */}
-            <div className="row" style={{ paddingTop: 4 }}>
-              <span className="label">Purchase Price</span>
-              <input className="inputSm mono" style={{ width: 200 }} type="text" inputMode="numeric" dir="ltr"
-                value={form.purchasePrice} onFocus={unmaskOnFocus("purchasePrice")} onBlur={maskOnBlur("purchasePrice")}
-                onChange={(e)=>setFieldExternal("purchasePrice", e.target.value)} placeholder="Auto from comps" disabled={isReadOnly} />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Down %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.downPct} onChange={(e)=>setFieldExternal("downPct", e.target.value)} disabled={isReadOnly} />
-              <span className="label">Rate %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.ratePct} onChange={(e)=>setFieldExternal("ratePct", e.target.value)} disabled={isReadOnly} />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Term (years)</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.termYears} onChange={(e)=>setFieldExternal("termYears", e.target.value)} disabled={isReadOnly} />
-              <span className="label">PMI % (annual)</span>
-              <input className="inputSm mono" style={{ width: 120, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.pmiAnnualPct} onChange={(e)=>setFieldExternal("pmiAnnualPct", e.target.value)} disabled={isReadOnly} />
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Closing %</span>
-              <input className="inputSm mono" style={{ width: 100, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.closingCostPct} onChange={(e)=>setFieldExternal("closingCostPct", e.target.value)} disabled={isReadOnly} />
-              <span className="label">Use Loan</span>
-              <select className="selectSm" style={{ width: 120 }} value={form.useLoan} onChange={(e)=>setFieldExternal("useLoan", e.target.value)} disabled={isReadOnly}>
-                <option value="1">Yes</option>
-                <option value="0">No (use P&I field)</option>
-              </select>
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">CapEx (annual)</span>
-              <input className="inputSm mono" style={{ width: 180, textAlign: "right" }} type="text" inputMode="numeric"
-                value={form.capexAnnual} onFocus={unmaskOnFocus("capexAnnual")} onBlur={maskOnBlur("capexAnnual")}
-                onChange={(e)=>setFieldExternal("capexAnnual", e.target.value)} placeholder="0" disabled={isReadOnly} />
+            <div className="metricGrid">
+              <div className="metricCard">
+                <div className="label">Monthly cash flow</div>
+                <div className={`metricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</div>
+                <div className="metricHint">After fixed costs</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Annual profit</div>
+                <div className={`metricValue ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</div>
+                <div className="metricHint">Cash flow x 12</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Cap rate</div>
+                <div className="metricValue">{calc.capRate == null ? "-" : fmtPct(Math.round(calc.capRate * 100) / 100)}</div>
+                <div className="metricHint">NOI / price</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">DSCR</div>
+                <div className="metricValue">{calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2)}</div>
+                <div className="metricHint">NOI / debt</div>
+              </div>
             </div>
 
+            <div className="sectionRule" />
+            <div className="sectionEyebrow">Rent positioning</div>
 
             {/* Slider */}
             <div className="slider">
@@ -6653,8 +6858,9 @@ export default function App() {
               <input className="sliderInput" type="range" min={minRent} max={maxRent} step={25} value={toNum(form.targetRent)} onChange={onSlider} disabled={isReadOnly}/>
             </div>
 
-            <div className="hr" />
-            {/* Results */}
+            <div className="sectionRule" />
+            <div className="sectionEyebrow">Performance breakdown</div>
+            <div className="breakdownGrid">
             <div className="row">
               <span className="label">Address</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -6665,6 +6871,14 @@ export default function App() {
               </span>
             </div>
             <div className="row"><span className="label">Beds / Baths / {areaLabelShort}</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
+            <div className="row">
+              <span className="label">Autofill target rent</span>
+              <span>{fmtUSD(toNum(form.targetRent))}</span>
+            </div>
+            <div className="row">
+              <span className="label">Autofill purchase price</span>
+              <span>{form.purchasePrice ? fmtUSD(toNum(form.purchasePrice)) : "—"}</span>
+            </div>
             <div className="hr" />
             <div className="row"><span className="label">Suggested Rent (Low)</span><span>{fmtUSD(calc.rentLow)}</span></div>
             <div className="row">
@@ -6726,6 +6940,7 @@ export default function App() {
                 <a className="metricDocLink" href={METRIC_DOCS.cashOnCash} target="_blank" rel="noreferrer">Docs</a>
               </span>
               <span className="mono">{calc.cashOnCash==null?"-":fmtPct(Math.round(calc.cashOnCash*100)/100)}</span>
+            </div>
             </div>
 
           </section>
@@ -6857,21 +7072,6 @@ export default function App() {
             </div>
           </div>
         )}
-        <div className="saveBar">
-          <div>
-            <div className="saveStatus">{saveStatusLabel}</div>
-            <div className="label">Last saved: {lastSavedLabel}</div>
-          </div>
-          <div className="bar">
-            <button className="btn btnPrimary" type="button" onClick={updateCurrentScenario} disabled={isReadOnly}>
-              {selectedId ? "Save changes" : "Save report"}
-            </button>
-            {selectedId && (
-              <button className="btn btnSecondary" type="button" onClick={saveScenario} disabled={isReadOnly}>Save new copy</button>
-            )}
-            <button className="btn btnSecondary" type="button" onClick={revertToLastSaved} disabled={!isDirty || isReadOnly}>Revert</button>
-          </div>
-        </div>
         <section className="card" style={{ marginTop: 14 }}>
           <div className="row" style={{ paddingTop: 0 }}>
             <span className="label">What changed since last export</span>

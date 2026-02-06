@@ -28,23 +28,23 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
 
   const base = {
     width: "100%",
-    height: 44,
-    padding: "10px 12px",
+    height: 36,
+    padding: "6px 10px",
     border: "1px solid var(--border)",
-    borderRadius: 12,
+    borderRadius: 10,
     background: "var(--input-bg)",
     color: "var(--ink)",
     outline: "none",
     boxShadow: "none",
     transition: "none",
     font: "inherit",
-    lineHeight: "22px",
+    lineHeight: "18px",
     WebkitAppearance: "none",
     MozAppearance: "textfield",
   };
-  const label = { display: "block", marginBottom: 12 };
-  const labelSpan = { display: "block", fontSize: 13, color: "var(--muted)", marginBottom: 6 };
-  const two = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 };
+  const label = { display: "block", marginBottom: 8 };
+  const labelSpan = { display: "block", fontSize: 12, color: "var(--muted)", marginBottom: 4 };
+  const two = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 8 };
   const renderError = (key) => (errors?.[key] ? <div className="errorInline">{errors[key]}</div> : null);
 
   // unified onChange that records caret too
