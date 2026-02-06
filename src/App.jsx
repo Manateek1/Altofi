@@ -1244,7 +1244,7 @@ const getSessionLabel = () => {
   const platformLower = String(platformRaw).toLowerCase();
   let platform = platformRaw || "Device";
   if (/iphone|ipad|ipod/.test(uaLower)) {
-    platform = uaLower.includes("ipad") ? "iPad" : "iPhone";
+    platform = "iOS";
   } else if (/android/.test(uaLower)) {
     platform = "Android";
   } else if (platformLower.includes("mac")) {
@@ -1741,8 +1741,6 @@ function AccountPage({
   onLocaleChange,
   onCurrencyChange,
   onUnitSystemChange,
-  exportTemplate,
-  onExportTemplateChange,
   branding,
   onUpdateBranding,
   featureFlags,
@@ -2194,10 +2192,7 @@ function AccountPage({
               <label className="label">Currency</label>
               <select className="selectSm" value={currency} onChange={(e) => onCurrencyChange(e.target.value)}>
                 <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-                <option value="GBP">GBP</option>
                 <option value="CAD">CAD</option>
-                <option value="AUD">AUD</option>
               </select>
             </div>
             <div className="contactField">
@@ -2205,14 +2200,6 @@ function AccountPage({
               <select className="selectSm" value={unitSystem} onChange={(e) => onUnitSystemChange(e.target.value)}>
                 <option value="sqft">Square feet</option>
                 <option value="sqm">Square meters</option>
-              </select>
-            </div>
-            <div className="contactField">
-              <label className="label">Default export template</label>
-              <select className="selectSm" value={exportTemplate} onChange={(e) => onExportTemplateChange(e.target.value)}>
-                <option value="lender">Lender</option>
-                <option value="investor">Investor</option>
-                <option value="internal">Internal</option>
               </select>
             </div>
           </article>
@@ -3460,7 +3447,7 @@ export default function App() {
       setAuthError(error.message);
       return;
     }
-    setAuthInfo("Magic link sent. Check your inbox to continue.");
+    setAuthInfo("Sign-in link sent. Check your inbox to continue.");
   };
 
   const signInWithSSO = async () => {
@@ -5720,7 +5707,7 @@ export default function App() {
                       {authStatus === "loading" ? "Signing in..." : "Sign in"}
                     </button>
                     <button className="btn btnSecondary" type="button" disabled={authStatus==="loading"} onClick={signInWithMagicLink}>
-                      {authStatus === "loading" ? "Sending..." : "Magic link"}
+                      {authStatus === "loading" ? "Sending..." : "Email sign-in link"}
                     </button>
                   </>
                 )}
@@ -6230,14 +6217,11 @@ export default function App() {
             onContactSupport={() => setPage("contact")}
             emailVerified={emailVerified}
             onResendVerification={() => resendVerificationEmail(user?.email)}
-            locale={locale}
             currency={currency}
             unitSystem={unitSystem}
             onLocaleChange={setLocale}
             onCurrencyChange={setCurrency}
             onUnitSystemChange={setUnitSystem}
-            exportTemplate={exportTemplate}
-            onExportTemplateChange={setExportTemplate}
             branding={activeBrand}
             onUpdateBranding={updateBranding}
             featureFlags={featureFlags}

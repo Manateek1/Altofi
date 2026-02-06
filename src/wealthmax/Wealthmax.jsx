@@ -1010,7 +1010,7 @@ export default function Wealthmax({
 
   const handleDownloadReport = () => {
     if (!summaryItem || !summaryText) return;
-    downloadReport(`wealthmax_${summaryItem.type}_${Date.now()}.json`, {
+    downloadReport(`wealthmax_${Date.now()}.json`, {
       type: summaryItem.type,
       name: summaryItem.name,
       symbol: summaryItem.symbol,
