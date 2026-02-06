@@ -318,6 +318,8 @@ function Styles() {
         .tableCards { display: grid; }
         .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .financeGrid { grid-template-columns: 1fr; }
+        .breakdownGrid { grid-template-columns: 1fr; }
+        .underwritingSplit { grid-template-columns: 1fr; }
       }
       @media (max-width: 620px) {
         .metricGrid { grid-template-columns: 1fr; }
@@ -837,8 +839,11 @@ function Styles() {
       .metricCard { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--card); }
       .metricValue { font-size: 18px; font-weight: 700; }
       .metricHint { font-size: 12px; color: var(--muted); margin-top: 4px; }
-      .breakdownGrid { display: grid; gap: 8px; }
-      .breakdownGrid .row, .breakdownGrid .hr { grid-column: 1 / -1; }
+      .breakdownGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
+      .breakdownGrid .hr { grid-column: 1 / -1; }
+      .breakdownGrid .row { padding: 6px 0; }
+      .breakdownWide { grid-column: 1 / -1; }
+      .underwritingSplit { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
       .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
       .fieldStack { display: grid; gap: 6px; }
       .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
@@ -1276,12 +1281,12 @@ const formatDate = (value, options = { dateStyle: "medium" }) => {
 };
 
 const getSessionLabel = () => {
-  if (typeof window === "undefined") return "Device • Desktop";
+  if (typeof window === "undefined") return "Unknown OS";
   const ua = window.navigator.userAgent || "";
   const platformRaw = window.navigator.userAgentData?.platform || window.navigator.platform || "";
   const uaLower = ua.toLowerCase();
   const platformLower = String(platformRaw).toLowerCase();
-  let platform = platformRaw || "Device";
+  let platform = platformRaw || "Unknown OS";
   if (/iphone|ipad|ipod/.test(uaLower)) {
     platform = "iOS";
   } else if (/android/.test(uaLower)) {
@@ -1292,13 +1297,8 @@ const getSessionLabel = () => {
     platform = "Windows";
   } else if (platformLower.includes("linux")) {
     platform = "Linux";
-  } else if (!platform) {
-    platform = "Device";
   }
-  const isMobile = typeof window.navigator.userAgentData?.mobile === "boolean"
-    ? window.navigator.userAgentData.mobile
-    : /mobi|android|iphone|ipad|ipod/i.test(ua);
-  return `${platform} • ${isMobile ? "Mobile" : "Desktop"}`;
+  return platform || "Unknown OS";
 };
 
 const FIELD_LABELS = {
@@ -2275,7 +2275,7 @@ function AccountPage({
               {(activeSessions || []).map((session) => (
                 <div key={session.id} className="row" style={{ paddingTop: 0 }}>
                   <div>
-                    <div className="mono">{session.label || "Browser session"}</div>
+                    <div className="mono">{session.label || "Unknown OS"}</div>
                     <div className="label">
                       Last active {formatDate(session.lastSeenAt, { dateStyle: "medium", timeStyle: "short" })}
                     </div>
@@ -6556,117 +6556,121 @@ export default function App() {
     </div>
   )}
   <div className="sectionRule" />
-  <div className="sectionEyebrow">Property specs</div>
-  <Inputs
-    values={form}
-    setField={setField}
-    activeField={activeField}
-    selection={selection}
-    onFocusField={setActiveField}
-    errors={inlineErrors}
-    readOnly={isReadOnly}
-    areaLabel={areaLabel}
-  />
-
-  <div className="sectionRule" />
-  <div className="sectionEyebrow">Financing & leverage</div>
-  <div className="financeGrid">
-    <label className="fieldStack">
-      <span className="label">Purchase Price</span>
-      <input
-        className="inputSm mono"
-        type="text"
-        inputMode="numeric"
-        dir="ltr"
-        value={form.purchasePrice}
-        onFocus={unmaskOnFocus("purchasePrice")}
-        onBlur={maskOnBlur("purchasePrice")}
-        onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
-        placeholder="Auto from comps"
-        disabled={isReadOnly}
+  <div className="underwritingSplit">
+    <div>
+      <div className="sectionEyebrow">Property specs</div>
+      <Inputs
+        values={form}
+        setField={setField}
+        activeField={activeField}
+        selection={selection}
+        onFocusField={setActiveField}
+        errors={inlineErrors}
+        readOnly={isReadOnly}
+        areaLabel={areaLabel}
       />
-    </label>
-    <label className="fieldStack">
-      <span className="label">Down %</span>
-      <input
-        className="inputSm mono"
-        type="text"
-        inputMode="numeric"
-        value={form.downPct}
-        onChange={(e) => setFieldExternal("downPct", e.target.value)}
-        disabled={isReadOnly}
-      />
-    </label>
-    <label className="fieldStack">
-      <span className="label">Rate %</span>
-      <input
-        className="inputSm mono"
-        type="text"
-        inputMode="numeric"
-        value={form.ratePct}
-        onChange={(e) => setFieldExternal("ratePct", e.target.value)}
-        disabled={isReadOnly}
-      />
-    </label>
-    <label className="fieldStack">
-      <span className="label">Term (years)</span>
-      <input
-        className="inputSm mono"
-        type="text"
-        inputMode="numeric"
-        value={form.termYears}
-        onChange={(e) => setFieldExternal("termYears", e.target.value)}
-        disabled={isReadOnly}
-      />
-    </label>
-    <label className="fieldStack">
-      <span className="label">PMI % (annual)</span>
-      <input
-        className="inputSm mono"
-        type="text"
-        inputMode="numeric"
-        value={form.pmiAnnualPct}
-        onChange={(e) => setFieldExternal("pmiAnnualPct", e.target.value)}
-        disabled={isReadOnly}
-      />
-    </label>
-    <label className="fieldStack">
-      <span className="label">Closing %</span>
-      <input
-        className="inputSm mono"
-        type="text"
-        inputMode="numeric"
-        value={form.closingCostPct}
-        onChange={(e) => setFieldExternal("closingCostPct", e.target.value)}
-        disabled={isReadOnly}
-      />
-    </label>
-    <label className="fieldStack">
-      <span className="label">Use Loan</span>
-      <select
-        className="selectSm"
-        value={form.useLoan}
-        onChange={(e) => setFieldExternal("useLoan", e.target.value)}
-        disabled={isReadOnly}
-      >
-        <option value="1">Yes</option>
-        <option value="0">No (use P&I field)</option>
-      </select>
-    </label>
-    <label className="fieldStack">
-      <span className="label">CapEx (annual)</span>
-      <input
-        className="inputSm mono"
-        type="text"
-        inputMode="numeric"
-        value={form.capexAnnual}
-        onFocus={unmaskOnFocus("capexAnnual")}
-        onBlur={maskOnBlur("capexAnnual")}
-        onChange={(e) => setFieldExternal("capexAnnual", e.target.value)}
-        placeholder="0"
-        disabled={isReadOnly}
-      />
-    </label>
+    </div>
+    <div>
+      <div className="sectionEyebrow">Financing & leverage</div>
+      <div className="financeGrid">
+        <label className="fieldStack">
+          <span className="label">Purchase Price</span>
+          <input
+            className="inputSm mono"
+            type="text"
+            inputMode="numeric"
+            dir="ltr"
+            value={form.purchasePrice}
+            onFocus={unmaskOnFocus("purchasePrice")}
+            onBlur={maskOnBlur("purchasePrice")}
+            onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
+            placeholder="Auto from comps"
+            disabled={isReadOnly}
+          />
+        </label>
+        <label className="fieldStack">
+          <span className="label">Down %</span>
+          <input
+            className="inputSm mono"
+            type="text"
+            inputMode="numeric"
+            value={form.downPct}
+            onChange={(e) => setFieldExternal("downPct", e.target.value)}
+            disabled={isReadOnly}
+          />
+        </label>
+        <label className="fieldStack">
+          <span className="label">Rate %</span>
+          <input
+            className="inputSm mono"
+            type="text"
+            inputMode="numeric"
+            value={form.ratePct}
+            onChange={(e) => setFieldExternal("ratePct", e.target.value)}
+            disabled={isReadOnly}
+          />
+        </label>
+        <label className="fieldStack">
+          <span className="label">Term (years)</span>
+          <input
+            className="inputSm mono"
+            type="text"
+            inputMode="numeric"
+            value={form.termYears}
+            onChange={(e) => setFieldExternal("termYears", e.target.value)}
+            disabled={isReadOnly}
+          />
+        </label>
+        <label className="fieldStack">
+          <span className="label">PMI % (annual)</span>
+          <input
+            className="inputSm mono"
+            type="text"
+            inputMode="numeric"
+            value={form.pmiAnnualPct}
+            onChange={(e) => setFieldExternal("pmiAnnualPct", e.target.value)}
+            disabled={isReadOnly}
+          />
+        </label>
+        <label className="fieldStack">
+          <span className="label">Closing %</span>
+          <input
+            className="inputSm mono"
+            type="text"
+            inputMode="numeric"
+            value={form.closingCostPct}
+            onChange={(e) => setFieldExternal("closingCostPct", e.target.value)}
+            disabled={isReadOnly}
+          />
+        </label>
+        <label className="fieldStack">
+          <span className="label">Use Loan</span>
+          <select
+            className="selectSm"
+            value={form.useLoan}
+            onChange={(e) => setFieldExternal("useLoan", e.target.value)}
+            disabled={isReadOnly}
+          >
+            <option value="1">Yes</option>
+            <option value="0">No (use P&I field)</option>
+          </select>
+        </label>
+        <label className="fieldStack">
+          <span className="label">CapEx (annual)</span>
+          <input
+            className="inputSm mono"
+            type="text"
+            inputMode="numeric"
+            value={form.capexAnnual}
+            onFocus={unmaskOnFocus("capexAnnual")}
+            onBlur={maskOnBlur("capexAnnual")}
+            onChange={(e) => setFieldExternal("capexAnnual", e.target.value)}
+            placeholder="0"
+            disabled={isReadOnly}
+          />
+        </label>
+      </div>
+    </div>
   </div>
 
   <div className="sectionRule" />
@@ -6729,7 +6733,6 @@ export default function App() {
                 <button className="btn btnSecondary" type="button" onClick={renameScenario} disabled={!selectedId || isReadOnly}>Rename Report</button>
                 <button className="btn btnSecondary" type="button" onClick={() => selectedId && duplicateScenario(selectedId)} disabled={!selectedId || isReadOnly}>Duplicate Report</button>
                 <button className="btn btnDanger" type="button" onClick={deleteScenario} disabled={!selectedId || isReadOnly}>Delete Report</button>
-                <button className="btn btnSecondary" type="button" onClick={openQuickAddPanel} disabled={isReadOnly}>Quick add property</button>
 
                 {/* NEW: Go Pro (Stripe Checkout) */}
                 <div className="menuWrap">
@@ -6909,7 +6912,7 @@ export default function App() {
             <div className="sectionRule" />
             <div className="sectionEyebrow">Performance breakdown</div>
             <div className="breakdownGrid">
-            <div className="row">
+            <div className="row breakdownWide">
               <span className="label">Address</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 {form.address || "-"}
@@ -6918,7 +6921,7 @@ export default function App() {
                 )}
               </span>
             </div>
-            <div className="row"><span className="label">Beds / Baths / {areaLabelShort}</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
+            <div className="row breakdownWide"><span className="label">Beds / Baths / {areaLabelShort}</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
             <div className="row">
               <span className="label">Autofill target rent</span>
               <span>{fmtUSD(toNum(form.targetRent))}</span>
@@ -6938,7 +6941,7 @@ export default function App() {
             </div>
             <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
             <div className="hr" />
-            <details>
+            <details className="breakdownWide">
               <summary className="label">Advanced cash flow breakdown</summary>
               <div className="row"><span className="label">Vacancy (monthly)</span><span>-{fmtUSD(calc.vacancy)}</span></div>
               <div className="row"><span className="label">Mgmt Fee (monthly)</span><span>-{fmtUSD(calc.mgmtFee)}</span></div>
