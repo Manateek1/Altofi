@@ -466,7 +466,7 @@ function Styles() {
       .theme-dark .summaryBody { color: var(--ink); }
       .theme-dark .summaryEmpty { color: var(--muted); }
       .summaryCenterWrap { display: flex; justify-content: center; margin: 10px 0 20px; }
-      .summaryBoxWide { max-width: 860px; width: 100%; }
+      .summaryBoxWide { max-width: 100%; width: 100%; }
       .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
       .rentmaxShell { position: relative; }
@@ -1687,16 +1687,16 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
   );
 }
 
-function PremiumPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAuth, onViewReports }) {
+function PricingPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAuth, onViewReports, onContactSales, freeExportLimit, freeAutofillLimit }) {
   const isPaid = isPro || isEnterprise;
   return (
     <div>
       <section className="premiumHero">
-        <div className="premiumGlow">RentMax Pro</div>
-        <h2>Upgrade to the underwriting stack built for real operators.</h2>
+        <div className="premiumGlow">Pricing</div>
+        <h2>Pick the plan that fits your underwriting workflow.</h2>
         <p>
-          RentMax Pro unlocks premium reports, export automation, and deep portfolio intelligence
-          designed for operators who move fast.
+          Start free, move to Pro for unlimited exports and automations, or choose Premier for API, branding,
+          and SSO. Enterprise is custom and built around your rollout.
         </p>
         <div className="premiumCTA">
           <button
@@ -1705,44 +1705,50 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAut
             onClick={isSignedIn ? onStartPro : onRequireAuth}
             disabled={isPaid}
           >
-            {isEnterprise ? "You're Enterprise" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade"))}
+            {isEnterprise ? "You're Premier" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade"))}
           </button>
-          <button className="ghostBtn" type="button" onClick={onViewReports}>View sample reports</button>
+          <button className="ghostBtn" type="button" onClick={onContactSales}>Contact sales</button>
         </div>
         <div className="premiumStats">
           <div className="premiumBadge">
-            <div className="premiumStatLabel">Price</div>
+            <div className="premiumStatLabel">Pro</div>
             <div className="premiumStatValue">$0.99 / month</div>
           </div>
           <div className="premiumBadge">
-            <div className="premiumStatLabel">Exports</div>
-            <div className="premiumStatValue">PDF + CSV + JSON</div>
+            <div className="premiumStatLabel">Premier</div>
+            <div className="premiumStatValue">API + Branding + SSO</div>
           </div>
           <div className="premiumBadge">
-            <div className="premiumStatLabel">Automation</div>
-            <div className="premiumStatValue">Autofill + AI</div>
+            <div className="premiumStatLabel">Enterprise</div>
+            <div className="premiumStatValue">Custom rollout</div>
           </div>
           <div className="premiumBadge">
-            <div className="premiumStatLabel">Portfolio</div>
-            <div className="premiumStatValue">Compare everything</div>
+            <div className="premiumStatLabel">Free</div>
+            <div className="premiumStatValue">{freeExportLimit} exports + {freeAutofillLimit} autofills</div>
           </div>
         </div>
       </section>
 
       <section className="homeGrid" style={{ marginTop: 26 }}>
         <article className="homeCard premiumCard">
-          <h3 className="homeCardTitle">Everything included</h3>
+          <div className="pillRow">
+            <span className="pillTag">Free</span>
+          </div>
+          <h3 className="homeCardTitle">Free plan</h3>
           <ul className="featureList">
-            <li><strong>Market pricing</strong> with AI Autofill + Rent Bands.</li>
-            <li><strong>Underwriting engine</strong> with NOI, DSCR, cap rate, CoC.</li>
-            <li><strong>Report builder</strong> with investor-grade narrative output.</li>
-            <li><strong>Portfolio compare</strong> with charts and side-by-side metrics.</li>
-            <li><strong>Exports</strong> in PDF, CSV, and JSON formats.</li>
-            <li><strong>WealthMax access</strong> for macro market snapshots.</li>
+            <li><strong>Underwriting inputs</strong> with core rent assumptions.</li>
+            <li><strong>Performance snapshot</strong> with NOI + cap rate.</li>
+            <li><strong>Reports</strong> saved to your workspace.</li>
+            <li><strong>Exports</strong> up to {freeExportLimit} per month.</li>
+            <li><strong>Autofill</strong> up to {freeAutofillLimit} runs per month.</li>
+            <li><strong>WealthMax access</strong> for market snapshots.</li>
           </ul>
         </article>
         <article className="homeCard premiumCard">
-          <h3 className="homeCardTitle">Pro deliverables</h3>
+          <div className="pillRow">
+            <span className="pillTag">Pro</span>
+          </div>
+          <h3 className="homeCardTitle">Pro</h3>
           <ul className="featureList">
             <li><strong>Executive summary</strong> with clean spacing and highlights.</li>
             <li><strong>Report library</strong> for saved properties and scenarios.</li>
@@ -1750,7 +1756,57 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, isEnterprise, onRequireAut
             <li><strong>Export routing</strong> built for lenders and partners.</li>
             <li><strong>Lender-ready packets</strong> with polished formatting and callouts.</li>
             <li><strong>Assumption log</strong> with tracked revisions and notes.</li>
+            <li><strong>Unlimited exports</strong> and autofills.</li>
           </ul>
+          <div className="reportActions">
+            <button
+              className="btn btnPrimary"
+              type="button"
+              onClick={isSignedIn ? onStartPro : onRequireAuth}
+              disabled={isPaid}
+            >
+              {isEnterprise ? "You're Premier" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade"))}
+            </button>
+            <button className="btn btnSecondary" type="button" onClick={onViewReports}>View sample reports</button>
+          </div>
+        </article>
+      </section>
+
+      <section className="homeGrid" style={{ marginTop: 26 }}>
+        <article className="homeCard premiumCard">
+          <div className="pillRow">
+            <span className="pillTag">Premier</span>
+          </div>
+          <h3 className="homeCardTitle">Premier for teams</h3>
+          <p className="homeCardText">
+            Unlock Public API access, branding controls, and SSO for teams running daily underwriting.
+          </p>
+          <ul className="featureList">
+            <li><strong>Public API</strong> for internal tooling + integrations.</li>
+            <li><strong>Branding controls</strong> for client-facing exports.</li>
+            <li><strong>Single Sign-On</strong> for secure team access.</li>
+            <li><strong>Priority support</strong> for faster turnaround.</li>
+          </ul>
+        </article>
+        <article className="homeCard premiumCard">
+          <div className="pillRow">
+            <span className="pillTag">Enterprise</span>
+          </div>
+          <h3 className="homeCardTitle">Enterprise (custom)</h3>
+          <p className="homeCardText">
+            Built for large organizations that need custom onboarding, security reviews, and tailored workflows.
+          </p>
+          <ul className="featureList">
+            <li><strong>Dedicated onboarding</strong> and rollout support.</li>
+            <li><strong>Custom integrations</strong> and data pipelines.</li>
+            <li><strong>Security reviews</strong> and compliance alignment.</li>
+            <li><strong>Custom SLAs</strong> and support coverage.</li>
+          </ul>
+          <div className="reportActions">
+            <button className="btn btnSecondary" type="button" onClick={onContactSales}>
+              Contact sales
+            </button>
+          </div>
         </article>
       </section>
     </div>
@@ -1901,8 +1957,6 @@ function AccountPage({
   onUnitSystemChange,
   branding,
   onUpdateBranding,
-  featureFlags,
-  onUpdateFeatureFlag,
   orgs,
   activeOrgId,
   onChangeOrg,
@@ -1983,7 +2037,7 @@ function AccountPage({
         <div className="homeStats">
           <div className="homeStat">
             <div className="homeStatLabel">Plan</div>
-            <div className="homeStatValue">{isEnterprise ? "Enterprise" : (isPro ? "Pro" : "Free")}</div>
+            <div className="homeStatValue">{isEnterprise ? "Premier" : (isPro ? "Pro" : "Free")}</div>
           </div>
           <div className="homeStat">
             <div className="homeStatLabel">Billing status</div>
@@ -2114,7 +2168,7 @@ function AccountPage({
             {isPaid ? (
               <>
                 <p className="homeCardText">
-                  Unlimited exports and autofills on {isEnterprise ? "Enterprise" : "Pro"}.
+                  Unlimited exports and autofills on {isEnterprise ? "Premier" : "Pro"}.
                 </p>
                 <div className="limitNote">Usage still refreshes monthly on {nextReset}.</div>
               </>
@@ -2294,58 +2348,33 @@ function AccountPage({
         </section>
       ) : (
         <section className="homeGrid" style={{ marginTop: 16 }}>
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Organization</h3>
-            <div className="contactField">
-              <label className="label">Workspace</label>
-              <select
-                className="selectSm"
-                value={activeOrgId}
-                onChange={(e) => onChangeOrg(e.target.value)}
-              >
-                {(orgs || []).map((org) => (
-                  <option key={org.id} value={org.id}>{org.name}</option>
-                ))}
-              </select>
-            </div>
-            <button className="btn btnSecondary" type="button" onClick={onAddOrg}>
-              Add org
-            </button>
-          </article>
-
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Branding</h3>
-            <div className="contactField">
-              <label className="label">Brand name</label>
-              <input
-                className="inputSm"
-                type="text"
-                value={branding?.name || ""}
-                onChange={(e) => onUpdateBranding({ name: e.target.value })}
-                placeholder="Brand name"
-                disabled={brandingLocked}
-              />
-            </div>
-            <div className="contactField">
-              <label className="label">Tagline</label>
-              <input
-                className="inputSm"
-                type="text"
-                value={branding?.tag || ""}
-                onChange={(e) => onUpdateBranding({ tag: e.target.value })}
-                placeholder="Tagline"
-                disabled={brandingLocked}
-              />
-            </div>
-            {brandingLocked && (
-              <div className="limitNote">Branding is available on the Enterprise plan.</div>
-            )}
-            {brandingLocked && (
-              <button className="btn btnSecondary" type="button" onClick={onContactSupport}>
-                Contact sales
-              </button>
-            )}
-          </article>
+          {isEnterprise && (
+            <article className="homeCard">
+              <h3 className="homeCardTitle">Branding</h3>
+              <div className="contactField">
+                <label className="label">Brand name</label>
+                <input
+                  className="inputSm"
+                  type="text"
+                  value={branding?.name || ""}
+                  onChange={(e) => onUpdateBranding({ name: e.target.value })}
+                  placeholder="Brand name"
+                  disabled={brandingLocked}
+                />
+              </div>
+              <div className="contactField">
+                <label className="label">Tagline</label>
+                <input
+                  className="inputSm"
+                  type="text"
+                  value={branding?.tag || ""}
+                  onChange={(e) => onUpdateBranding({ tag: e.target.value })}
+                  placeholder="Tagline"
+                  disabled={brandingLocked}
+                />
+              </div>
+            </article>
+          )}
 
           <article className="homeCard">
             <h3 className="homeCardTitle">Preferences</h3>
@@ -2377,39 +2406,6 @@ function AccountPage({
           </article>
 
           <article className="homeCard">
-            <h3 className="homeCardTitle">Feature flags</h3>
-            <div className="toggleRow">
-              <span className="label">Share links</span>
-              <input type="checkbox" checked={featureFlags?.shareLinks} onChange={(e) => onUpdateFeatureFlag("shareLinks", e.target.checked)} />
-            </div>
-            <div className="toggleRow">
-              <span className="label">PDF preview</span>
-              <input type="checkbox" checked={featureFlags?.pdfPreview} onChange={(e) => onUpdateFeatureFlag("pdfPreview", e.target.checked)} />
-            </div>
-            <div className="toggleRow">
-              <span className="label">Version history</span>
-              <input type="checkbox" checked={featureFlags?.history} onChange={(e) => onUpdateFeatureFlag("history", e.target.checked)} />
-            </div>
-            <div className="toggleRow">
-              <span className="label">Enterprise SSO</span>
-              <input
-                type="checkbox"
-                checked={featureFlags?.enterpriseSSO}
-                onChange={(e) => onUpdateFeatureFlag("enterpriseSSO", e.target.checked)}
-                disabled={!isEnterprise}
-              />
-            </div>
-            {!isEnterprise && (
-              <div className="limitNote">Enterprise SSO is available on the Enterprise plan.</div>
-            )}
-            {!isEnterprise && (
-              <button className="btn btnSecondary" type="button" onClick={onContactSupport}>
-                Contact sales
-              </button>
-            )}
-          </article>
-
-          <article className="homeCard">
             <h3 className="homeCardTitle">Integrations</h3>
             <div style={{ display: "grid", gap: 10 }}>
               {(integrations || []).map((integration) => (
@@ -2424,45 +2420,38 @@ function AccountPage({
             </div>
           </article>
 
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Public API</h3>
-            <p className="homeCardText">
-              Generate a token to connect internal tooling and integrations.
-            </p>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <input
-                className="inputSm mono"
-                style={{ flex: 1 }}
-                type="text"
-                readOnly
-                value={apiLocked ? "" : (activeApiToken || "")}
-                placeholder={apiLocked ? "Upgrade to Enterprise to enable API access" : "No token generated"}
-              />
-              <button className="btn btnSecondary" type="button" onClick={onCopyApiToken} disabled={!activeApiToken || apiLocked}>
-                Copy
-              </button>
-            </div>
-            <div className="reportActions" style={{ marginTop: 8 }}>
-              <button className="btn btnPrimary" type="button" onClick={onGenerateApiToken} disabled={apiLocked}>
-                {activeApiToken ? "Regenerate token" : "Generate token"}
-              </button>
-              {activeApiToken && (
-                <button className="btn btnDanger" type="button" onClick={onRevokeApiToken} disabled={apiLocked}>
-                  Revoke token
+          {isEnterprise && (
+            <article className="homeCard">
+              <h3 className="homeCardTitle">Public API</h3>
+              <p className="homeCardText">
+                Generate a token to connect internal tooling and integrations.
+              </p>
+              <div className="row" style={{ paddingTop: 0 }}>
+                <input
+                  className="inputSm mono"
+                  style={{ flex: 1 }}
+                  type="text"
+                  readOnly
+                  value={apiLocked ? "" : (activeApiToken || "")}
+                  placeholder={apiLocked ? "Upgrade to Premier to enable API access" : "No token generated"}
+                />
+                <button className="btn btnSecondary" type="button" onClick={onCopyApiToken} disabled={!activeApiToken || apiLocked}>
+                  Copy
                 </button>
-              )}
-              {apiLocked && (
-                <button className="btn btnSecondary" type="button" onClick={onContactSupport}>
-                  Contact sales
+              </div>
+              <div className="reportActions" style={{ marginTop: 8 }}>
+                <button className="btn btnPrimary" type="button" onClick={onGenerateApiToken} disabled={apiLocked}>
+                  {activeApiToken ? "Regenerate token" : "Generate token"}
                 </button>
-              )}
-            </div>
-            {apiLocked ? (
-              <div className="limitNote">Upgrade to Enterprise to unlock Public API access.</div>
-            ) : (
+                {activeApiToken && (
+                  <button className="btn btnDanger" type="button" onClick={onRevokeApiToken} disabled={apiLocked}>
+                    Revoke token
+                  </button>
+                )}
+              </div>
               <div className="limitNote">Keep this token private. Rotate if exposed.</div>
-            )}
-          </article>
+            </article>
+          )}
 
           <article className="homeCard">
             <h3 className="homeCardTitle">Audit log</h3>
@@ -2676,16 +2665,6 @@ export default function App() {
       return {};
     }
   });
-  const [featureFlags, setFeatureFlags] = useState(() => {
-    const defaults = { shareLinks: true, pdfPreview: true, history: true, enterpriseSSO: false };
-    if (typeof window === "undefined") return defaults;
-    try {
-      const stored = JSON.parse(window.localStorage.getItem("rentmax_feature_flags") || "null") || {};
-      return { ...defaults, ...stored };
-    } catch {
-      return defaults;
-    }
-  });
   const [auditLog, setAuditLog] = useState(() => {
     if (typeof window === "undefined") return [];
     try {
@@ -2795,10 +2774,11 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "rentmax", "reports", "insights", "premium", "wealthmax", "contact", "account"];
+  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "wealthmax", "contact", "account"];
   const normalizePath = (path) => {
     const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
     if (!trimmed) return "home";
+    if (trimmed === "premium") return "pricing";
     return validViews.includes(trimmed) ? trimmed : "home";
   };
   const setPage = (next) => {
@@ -2828,12 +2808,9 @@ export default function App() {
     setActiveOrgId(id);
     logEvent("org.create", { id, name: name.trim() });
   };
-  const updateFeatureFlag = (key, value) => {
-    setFeatureFlags((prev) => ({ ...prev, [key]: value }));
-  };
   const generateApiToken = () => {
     if (!isEnterprise) {
-      alert("Public API access is an Enterprise feature.");
+      alert("Public API access is a Premier feature.");
       return;
     }
     const token = `rm_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36)}`;
@@ -2997,12 +2974,6 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_feature_flags", JSON.stringify(featureFlags));
-  }, [featureFlags]);
-
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
     window.localStorage.setItem("rentmax_audit_log", JSON.stringify(auditLog));
   }, [auditLog]);
 
@@ -3015,13 +2986,6 @@ export default function App() {
     if (typeof window === "undefined") return;
     window.localStorage.setItem("rentmax_share_tokens", JSON.stringify(shareTokens));
   }, [shareTokens]);
-
-  useEffect(() => {
-    if (!featureFlags.history) setHistoryModal(null);
-    if (!featureFlags.shareLinks) setShareModal(null);
-    if (!featureFlags.pdfPreview) setPdfPreviewOpen(false);
-  }, [featureFlags.history, featureFlags.shareLinks, featureFlags.pdfPreview]);
-
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3577,7 +3541,7 @@ export default function App() {
   }, [view, user]);
 
   useEffect(() => {
-    if (isPaid && view === "premium") {
+    if (isPaid && view === "pricing") {
       setPage("account");
     }
   }, [isPaid, view]);
@@ -3637,8 +3601,8 @@ export default function App() {
       setAuthError("Supabase is not configured.");
       return;
     }
-    if (!featureFlags?.enterpriseSSO) {
-      setAuthError("Enterprise SSO is not enabled for this workspace.");
+    if (!isEnterprise) {
+      setAuthError("SSO is available on the Premier plan.");
       return;
     }
     const domain = authSsoDomain.trim();
@@ -4833,7 +4797,7 @@ export default function App() {
       return;
     }
     if (isPaid) {
-      alert(isEnterprise ? "You're already Enterprise." : "You're already Pro.");
+      alert(isEnterprise ? "You're already Premier." : "You're already Pro.");
       return;
     }
     try {
@@ -5450,7 +5414,6 @@ export default function App() {
   if (toNum(form.propertyTaxAnnual) < 0) hints.push("Property Tax can't be negative (treated as 0).");
   if (toNum(form.purchasePrice) && calc.noi < 0) hints.push("NOI is negative - cap rate not meaningful.");
 
-  const wide = typeof window !== "undefined" && window.innerWidth >= 920;
   const isDark = theme === "dark";
   const chartText = isDark ? "#f8fafc" : "#1d1f22";
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
@@ -5523,7 +5486,7 @@ export default function App() {
   const tourSteps = [
     { title: "Start a report", body: "Use Quick Add to capture an address and rent assumptions in one step." },
     { title: "Save and export", body: "Save your report, then export CSV/PDF from the top action bar." },
-    { title: "Manage access", body: "Use Account > Settings to control sharing, roles, and enterprise SSO." },
+    { title: "Manage access", body: "Use Account > Settings to control sharing, roles, and SSO." },
   ];
   const currentTour = tourStep >= 0 ? tourSteps[tourStep] : null;
   const skipTour = () => setTourStep(-1);
@@ -5577,7 +5540,7 @@ export default function App() {
     if (view === "reports") return ["RentMax", "Reports"];
     if (view === "insights") return ["RentMax", "Insights"];
     if (view === "wealthmax") return ["WealthMax", wealthTab.charAt(0).toUpperCase() + wealthTab.slice(1)];
-    if (view === "premium") return ["RentMax", "Pro"];
+    if (view === "pricing") return ["Pricing"];
     if (view === "account") return ["Account"];
     if (view === "contact") return ["Contact"];
     return ["Home"];
@@ -5633,7 +5596,7 @@ export default function App() {
                 </button>
                 <div className="navMenuWrap">
                   <button
-                    className={`navBtn ${["rentmax","reports","insights","premium"].includes(view) ? "active" : ""}`}
+                    className={`navBtn ${["rentmax","reports","insights"].includes(view) ? "active" : ""}`}
                     type="button"
                     onClick={() => {
                       setRentmaxMenuOpen((v) => !v);
@@ -5702,6 +5665,9 @@ export default function App() {
                     </div>
                   )}
                 </div>
+                <button className={`navBtn ${view === "pricing" ? "active" : ""}`} type="button" onClick={() => setPage("pricing")}>
+                  Pricing
+                </button>
                 <button className={`navBtn ${view === "contact" ? "active" : ""}`} type="button" onClick={() => setPage("contact")}>
                   Contact
                 </button>
@@ -5721,7 +5687,7 @@ export default function App() {
                     <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
                   </svg>
                 </button>
-                {(isPaid) && <span className="proPill">{isEnterprise ? "Enterprise" : "Pro"}</span>}
+                {(isPaid) && <span className="proPill">{isEnterprise ? "Premier" : "Pro"}</span>}
               </div>
               </div>
             </header>
@@ -5854,9 +5820,9 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {featureFlags.enterpriseSSO && (
+              {isEnterprise && (
                 <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
-                  <div className="label">Enterprise SSO</div>
+                  <div className="label">Single Sign-On (SSO)</div>
                   <div className="cloudRow">
                     <input
                       className="inputSm cloudInput"
@@ -6250,7 +6216,7 @@ export default function App() {
               </div>
             </div>
             <div className="premiumBannerActions">
-              <button className="btn btnPrimary" type="button" onClick={() => setPage("premium")}>View Premium</button>
+              <button className="btn btnPrimary" type="button" onClick={() => setPage("pricing")}>View Pricing</button>
               <button
                 className="ghostBtn"
                 type="button"
@@ -6309,7 +6275,7 @@ export default function App() {
             isPro={isPaid}
             activeTab={wealthTab}
             onTabChange={setWealthTab}
-            onUpgrade={() => setPage("premium")}
+            onUpgrade={() => setPage("pricing")}
           />
         ) : view === "reports" ? (
           <ReportsPage
@@ -6323,13 +6289,16 @@ export default function App() {
           />
         ) : view === "insights" ? (
           <InsightsPage />
-        ) : view === "premium" ? (
-          <PremiumPage
+        ) : view === "pricing" ? (
+          <PricingPage
             onStartPro={startCheckout}
             isSignedIn={Boolean(user)}
             isPro={isPro}
             isEnterprise={isEnterprise}
             onViewReports={() => setPage("reports")}
+            onContactSales={() => setPage("contact")}
+            freeExportLimit={FREE_EXPORT_LIMIT}
+            freeAutofillLimit={FREE_AUTOFILL_LIMIT}
             onRequireAuth={() => {
               setShowAuthModal(true);
               setAuthError("Sign in to upgrade to Pro.");
@@ -6362,8 +6331,6 @@ export default function App() {
             onUnitSystemChange={setUnitSystem}
             branding={activeBrand}
             onUpdateBranding={updateBranding}
-            featureFlags={featureFlags}
-            onUpdateFeatureFlag={updateFeatureFlag}
             orgs={orgs}
             activeOrgId={activeOrgId}
             onChangeOrg={setActiveOrgId}
@@ -6468,7 +6435,7 @@ export default function App() {
               </div>
             </div>
           )}
-          <div className="grid" style={wide ? undefined : { gridTemplateColumns: "1fr" }}>
+          <div className="grid" style={{ gridTemplateColumns: "1fr" }}>
           {rentmaxTab === "input" && (
           <section className="card">
   <div className="sectionEyebrow">Property brief</div>
@@ -6755,11 +6722,9 @@ export default function App() {
                       <button className="btn" type="button" onClick={downloadCSV} disabled={!canExport}>
                         Export Report CSV
                       </button>
-                      {featureFlags.pdfPreview && (
-                        <button className="btn" type="button" onClick={() => setPdfPreviewOpen(true)} disabled={!canExport}>
-                          Preview PDF
-                        </button>
-                      )}
+                      <button className="btn" type="button" onClick={() => setPdfPreviewOpen(true)} disabled={!canExport}>
+                        Preview PDF
+                      </button>
                       <button className="btn" type="button" onClick={printPDF} disabled={!canExport}>
                         Print/PDF
                       </button>
@@ -7420,12 +7385,8 @@ export default function App() {
                         <button className="btn btnSecondary" onClick={()=>loadScenario(r.id)} type="button">Load</button>{" "}
                         <button className="btn btnSecondary" onClick={()=>duplicateScenario(r.id)} type="button" disabled={isReadOnly}>Duplicate</button>{" "}
                         <button className="btn btnSecondary" onClick={() => setTimelineModal(r.id)} type="button">Timeline</button>{" "}
-                        {featureFlags.history && (
-                          <button className="btn btnSecondary" onClick={() => setHistoryModal(r.id)} type="button">History</button>
-                        )}{" "}
-                        {featureFlags.shareLinks && (
-                          <button className="btn btnSecondary" onClick={() => openShare(r.id)} type="button">Share</button>
-                        )}{" "}
+                        <button className="btn btnSecondary" onClick={() => setHistoryModal(r.id)} type="button">History</button>{" "}
+                        <button className="btn btnSecondary" onClick={() => openShare(r.id)} type="button">Share</button>{" "}
                         <button className="btn btnDanger" onClick={()=>deleteReportById(r.id)} type="button" disabled={isReadOnly}>Delete</button>
                       </td>
                     )}
@@ -7516,12 +7477,8 @@ export default function App() {
                 <div className="reportActions" style={{ marginTop: 10 }}>
                   <button className="btn btnSecondary" type="button" onClick={() => loadScenario(r.id)}>Load</button>
                   <button className="btn btnSecondary" type="button" onClick={() => setTimelineModal(r.id)}>Timeline</button>
-                  {featureFlags.history && (
-                    <button className="btn btnSecondary" type="button" onClick={() => setHistoryModal(r.id)}>History</button>
-                  )}
-                  {featureFlags.shareLinks && (
-                    <button className="btn btnSecondary" type="button" onClick={() => openShare(r.id)}>Share</button>
-                  )}
+                  <button className="btn btnSecondary" type="button" onClick={() => setHistoryModal(r.id)}>History</button>
+                  <button className="btn btnSecondary" type="button" onClick={() => openShare(r.id)}>Share</button>
                   <button className="btn btnDanger" type="button" onClick={() => deleteReportById(r.id)} disabled={isReadOnly}>Delete</button>
                   {columnVisibility.select && (
                     <label className="label">
