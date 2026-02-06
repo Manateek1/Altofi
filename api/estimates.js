@@ -476,17 +476,19 @@ export default async function handler(req, res) {
     return extractArray(response?.data);
   };
 
-  const fetchPropertyDetails = async (zpid) => {
-    if (!RAPIDAPI_PROPERTY_PATH || !zpid) return null;
+  const fetchPropertyDetails = async ({ zpid, address }) => {
+    if (!RAPIDAPI_PROPERTY_PATH) return null;
+    if (!zpid && !address) return null;
     if (RAPIDAPI_DETAILS_DELAY_MS > 0) {
       await sleep(RAPIDAPI_DETAILS_DELAY_MS);
     }
     try {
+      const params = zpid ? { zpid } : { address };
       const response = await requestWithRetry(
         {
           method: "GET",
           url: `https://${RAPIDAPI_HOST}${RAPIDAPI_PROPERTY_PATH}`,
-          params: { zpid },
+          params,
           headers,
         },
         { retries: 2, baseDelayMs: 800 }
@@ -513,7 +515,7 @@ export default async function handler(req, res) {
     }
     property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
     const zpid = extractZpid(property);
-    const detailed = zpid ? await fetchPropertyDetails(zpid) : null;
+    const detailed = zpid ? await fetchPropertyDetails({ zpid }) : null;
     if (detailed) property = detailed;
 
     if (!property) {
@@ -525,8 +527,20 @@ export default async function handler(req, res) {
         }
         property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
         const zpid = extractZpid(property);
-        const detailed = zpid ? await fetchPropertyDetails(zpid) : null;
+        const detailed = zpid ? await fetchPropertyDetails({ zpid }) : null;
         if (detailed) property = detailed;
+      }
+    }
+
+    if (!property && RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com") {
+      const direct = await fetchPropertyDetails({ address });
+      if (direct) {
+        const directAddress = getPropertyAddress(direct);
+        const target = parseAddressParts(address);
+        const candidate = parseAddressParts(directAddress);
+        if (isExactAddressMatch(target, candidate) || isStrongStreetMatch(target, candidate)) {
+          property = direct;
+        }
       }
     }
 
