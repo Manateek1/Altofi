@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import Inputs from "./utils/Inputs.jsx";
 import Wealthmax from "./wealthmax/Wealthmax.jsx";
+import { runCalc } from "./utils/calc.js";
 import { Analytics } from "@vercel/analytics/react";
 import { supabase } from "./utils/supabaseClient.js";
 import { requestJson, supportMessage } from "./utils/http.js";
@@ -159,7 +160,8 @@ function Styles() {
       .statusWarn { background: rgba(219,165,91,0.2); border-color: rgba(219,165,91,0.5); }
       .statusInactive { background: rgba(95,102,110,0.18); border-color: rgba(95,102,110,0.4); }
       .offlineBanner,
-      .shareBanner {
+      .shareBanner,
+      .undoBanner {
         border: 1px solid var(--border);
         border-radius: 14px;
         padding: 10px 12px;
@@ -172,6 +174,7 @@ function Styles() {
       }
       .offlineBanner { background: rgba(219,165,91,0.15); border-color: rgba(219,165,91,0.4); }
       .shareBanner { background: rgba(76,125,177,0.14); border-color: rgba(76,125,177,0.45); }
+      .undoBanner { background: rgba(44,108,97,0.14); border-color: rgba(44,108,97,0.45); }
       .bannerTitle { font-weight: 600; }
       .bannerMeta { font-size: 13px; color: var(--muted); }
       .bannerActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -1052,6 +1055,77 @@ function Styles() {
       th.sort { cursor: pointer; user-select: none; }
       .muted { color: var(--muted); }
 
+      /* focus */
+      button:focus-visible,
+      [role="button"]:focus-visible,
+      .btn:focus-visible,
+      .ghostBtn:focus-visible,
+      .iconBtn:focus-visible,
+      .inlineLink:focus-visible,
+      .sideNavItem:focus-visible,
+      .sideNavToggle:focus-visible,
+      .recentItem:focus-visible,
+      .searchChip:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 2px rgba(255,255,255,0.6);
+      }
+      .theme-dark button:focus-visible,
+      .theme-dark [role="button"]:focus-visible,
+      .theme-dark .btn:focus-visible,
+      .theme-dark .ghostBtn:focus-visible,
+      .theme-dark .iconBtn:focus-visible,
+      .theme-dark .inlineLink:focus-visible,
+      .theme-dark .sideNavItem:focus-visible,
+      .theme-dark .sideNavToggle:focus-visible,
+      .theme-dark .recentItem:focus-visible,
+      .theme-dark .searchChip:focus-visible,
+      .theme-dark input:focus-visible,
+      .theme-dark select:focus-visible,
+      .theme-dark textarea:focus-visible,
+      .theme-dark summary:focus-visible {
+        box-shadow: 0 0 0 2px rgba(10, 15, 22, 0.85);
+      }
+
+      .attachmentGrid { display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+      .attachmentCard { border:1px solid var(--border); border-radius:12px; padding:10px; background: var(--card); display:grid; gap:8px; }
+      .attachmentThumb { width:100%; height:120px; object-fit:cover; border-radius:8px; border:1px solid var(--border-soft); background:#fff; }
+      .attachmentMeta { font-size:12px; color: var(--muted); }
+      .attachmentTitle { font-weight:600; font-size:13px; }
+
+      .timelineList { display:grid; gap:12px; }
+      .timelineItem { display:grid; grid-template-columns: 10px 1fr; gap:10px; align-items:flex-start; }
+      .timelineDot { width:10px; height:10px; border-radius:50%; background: var(--accent); margin-top: 4px; }
+      .timelineTitle { font-weight:600; font-size:13px; }
+      .timelineMeta { font-size:12px; color: var(--muted); }
+
+      .progressTrack { height: 8px; border-radius: 999px; background: rgba(95, 102, 110, 0.18); overflow: hidden; }
+      .progressFill { height: 100%; background: var(--accent); transition: width 220ms ease; }
+      .exportProgress { display:grid; gap:6px; margin-top: 8px; }
+
+      .jobList { display:grid; gap:8px; }
+      .jobItem { border:1px solid var(--border); border-radius:12px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+      .jobStatus { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; padding:2px 8px; border-radius:999px; border:1px solid transparent; }
+      .jobStatus.running { background: rgba(76,125,177,0.18); border-color: rgba(76,125,177,0.45); }
+      .jobStatus.completed { background: rgba(44,108,97,0.16); border-color: rgba(44,108,97,0.4); }
+      .jobStatus.error { background: rgba(197,78,78,0.16); border-color: rgba(197,78,78,0.4); }
+
+      .pagination { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .pageInfo { font-size:12px; color: var(--muted); }
+
+      .contrastBadge { display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; border:1px solid transparent; }
+      .contrastGood { background: rgba(44,108,97,0.16); border-color: rgba(44,108,97,0.4); }
+      .contrastWarn { background: rgba(219,165,91,0.2); border-color: rgba(219,165,91,0.5); }
+      .contrastBad { background: rgba(197,78,78,0.18); border-color: rgba(197,78,78,0.45); }
+
+      .auditList { display:grid; gap:8px; max-height: 260px; overflow:auto; border:1px solid var(--border); border-radius:12px; padding:10px; background: var(--card); }
+      .auditItem { display:flex; justify-content:space-between; gap:10px; font-size:12px; }
+      .auditName { font-weight:600; }
+
       /* mini-form */
       .mini { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
       .mini input { width: 220px; }
@@ -1237,14 +1311,46 @@ function diffSnapshots(previous, current) {
   return changed;
 }
 
-const mortgagePI = (loanAmount, ratePct, termYears) => {
-  const P = Math.max(0, loanAmount);
-  const r = Math.max(0, ratePct) / 100 / 12;
-  const n = Math.max(1, Math.round(termYears * 12));
-  if (r === 0) return P / n;
-  const pow = Math.pow(1 + r, n);
-  return (P * r * pow) / (pow - 1);
-};
+function formatBytes(bytes) {
+  const value = Number(bytes || 0);
+  if (!Number.isFinite(value) || value <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const idx = Math.min(units.length - 1, Math.floor(Math.log(value) / Math.log(1024)));
+  const scaled = value / Math.pow(1024, idx);
+  return `${scaled.toFixed(scaled >= 10 || idx === 0 ? 0 : 1)} ${units[idx]}`;
+}
+
+function hexToRgb(hex) {
+  const clean = String(hex || "").replace("#", "").trim();
+  if (clean.length !== 3 && clean.length !== 6) return null;
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+  const num = Number.parseInt(full, 16);
+  if (!Number.isFinite(num)) return null;
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255,
+  };
+}
+
+function relativeLuminance({ r, g, b }) {
+  const toLinear = (v) => {
+    const srgb = v / 255;
+    return srgb <= 0.03928 ? srgb / 12.92 : Math.pow((srgb + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function contrastRatio(hexA, hexB) {
+  const rgbA = hexToRgb(hexA);
+  const rgbB = hexToRgb(hexB);
+  if (!rgbA || !rgbB) return null;
+  const L1 = relativeLuminance(rgbA);
+  const L2 = relativeLuminance(rgbB);
+  const lighter = Math.max(L1, L2);
+  const darker = Math.min(L1, L2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 /* ---------- Storage ---------- */
 const LS_KEY = "rentmax_scenarios_v1";
@@ -1277,78 +1383,9 @@ const DEFAULTS = {
   capexAnnual: "0",
 };
 
-/* ---------- Calculations (reusable) ---------- */
-function runCalc(values) {
-  const v = { ...values };
-
-  const rentMid = Math.max(0, toNum(v.targetRent));
-  const rentLow = Math.max(0, rentMid * 0.975);
-  const rentHigh = rentMid * 1.025;
-
-  const vacPctRaw = toNum(v.vacancyRatePct);
-  const mgmtPctRaw = toNum(v.mgmtFeePct);
-  const vacPct = Math.max(0, Math.min(100, vacPctRaw));
-  const mgmtPct = Math.max(0, Math.min(100, mgmtPctRaw));
-
-  const vacancy = rentMid * (vacPct / 100);
-  const mgmtFee = rentMid * (mgmtPct / 100);
-  const effectiveRentMid = Math.max(0, rentMid - vacancy - mgmtFee);
-
-  const taxMonthly = Math.max(0, toNum(v.propertyTaxAnnual)) / 12;
-  const ins = Math.max(0, toNum(v.insurance));
-  const hoa = Math.max(0, toNum(v.hoa));
-  const maint = Math.max(0, toNum(v.maintenance));
-  const mortOverride = Math.max(0, toNum(v.mortgagePI));
-
-  const purchasePrice = Math.max(0, toNum(v.purchasePrice));
-  const downPct = Math.max(0, toNum(v.downPct));
-  const ratePct = Math.max(0, toNum(v.ratePct));
-  const termYears = Math.max(1, toNum(v.termYears));
-  const closingPct = Math.max(0, toNum(v.closingCostPct));
-  const pmiPct = Math.max(0, toNum(v.pmiAnnualPct));
-  const useLoan = String(v.useLoan || "1") === "1";
-
-  const loanAmount = Math.max(0, purchasePrice * (1 - downPct / 100));
-  const monthlyPI = useLoan && purchasePrice > 0 ? mortgagePI(loanAmount, ratePct, termYears) : mortOverride;
-  const monthlyPMI = useLoan && downPct < 20 && pmiPct > 0 ? (loanAmount * (pmiPct / 100)) / 12 : 0;
-
-  const otherFixed = ins + hoa + maint + monthlyPMI;
-  const monthlyFixed = taxMonthly + otherFixed + monthlyPI;
-
-  const monthlyCashFlow = effectiveRentMid - monthlyFixed;
-  const annualProfit = monthlyCashFlow * 12;
-
-  // NOI & Cap Rate (CapEx excluded from NOI)
-  const capexAnnual = Math.max(0, toNum(v.capexAnnual));
-  const noi = (effectiveRentMid * 12) - toNum(v.propertyTaxAnnual) - ((ins + hoa + maint) * 12);
-  const capRate = purchasePrice > 0 ? (noi / purchasePrice) * 100 : null;
-
-  // Debt metrics
-  const annualDebt = monthlyPI * 12;
-  const dscr = annualDebt > 0 ? noi / annualDebt : null;
-
-  // CoC
-  const cashInvested = purchasePrice > 0 ? (purchasePrice * (downPct / 100)) + (purchasePrice * (closingPct / 100)) : 0;
-  const cashOnCash = cashInvested > 0 ? (annualProfit / cashInvested) * 100 : null;
-
-  // Break-even (effective = R*(1-vac%-mgmt%))
-  const denom = 1 - (vacPct / 100) - (mgmtPct / 100);
-  const breakEvenRent = denom > 0 ? monthlyFixed / denom : null;
-  const breakEvenOcc = rentMid > 0 ? Math.max(0, Math.min(1, (monthlyFixed / rentMid) + (mgmtPct / 100))) : null;
-
-  return {
-    rentLow, rentMid, rentHigh,
-    vacancy, mgmtFee, effectiveRentMid,
-    taxMonthly, otherFixed, monthlyFixed,
-    monthlyPI, monthlyPMI,
-    monthlyCashFlow, annualProfit,
-    vacPct, mgmtPct,
-    noi, capRate,
-    dscr, cashOnCash,
-    breakEvenRent, breakEvenOcc,
-    purchasePrice, loanAmount, downPct, ratePct, termYears, closingPct, pmiPct, capexAnnual,
-  };
-}
+const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_DIM = 1600;
+const IMAGE_QUALITY = 0.82;
 
 function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
   return (
@@ -1715,6 +1752,7 @@ function PremiumPage({ onStartPro, isSignedIn, isPro, onRequireAuth, onViewRepor
 function AccountPage({
   user,
   isPro,
+  theme,
   billingInfo,
   billingStatus,
   billingError,
@@ -1750,6 +1788,15 @@ function AccountPage({
   onRemoveOrgUser,
   auditLog,
   onClearAuditLog,
+  activeApiToken,
+  onGenerateApiToken,
+  onRevokeApiToken,
+  onCopyApiToken,
+  integrations,
+  tabAudit,
+  tabAuditAt,
+  onRunTabAudit,
+  onClearTabAudit,
   passwordNew,
   passwordConfirm,
   onPasswordChange,
@@ -1811,6 +1858,24 @@ function AccountPage({
   const nextReset = formatDate(new Date(now.getFullYear(), now.getMonth() + 1, 1));
   const exportPct = !isPro && freeExportLimit ? Math.min(100, Math.round(((usage?.exports || 0) / freeExportLimit) * 100)) : 0;
   const autofillPct = !isPro && freeAutofillLimit ? Math.min(100, Math.round(((usage?.autofill || 0) / freeAutofillLimit) * 100)) : 0;
+  const primaryColor = branding?.accent || "#2c6c61";
+  const secondaryColor = branding?.accent2 || primaryColor;
+  const darkBg = theme === "dark" ? "#0a0f15" : "#121a26";
+  const primaryLightRatio = contrastRatio(primaryColor, "#ffffff");
+  const primaryDarkRatio = contrastRatio(primaryColor, darkBg);
+  const secondaryLightRatio = contrastRatio(secondaryColor, "#ffffff");
+  const ratioLabel = (ratio) => (ratio ? `${ratio.toFixed(2)}:1` : "n/a");
+  const ratioClass = (ratio) => {
+    if (!ratio) return "contrastBad";
+    if (ratio >= 4.5) return "contrastGood";
+    if (ratio >= 3) return "contrastWarn";
+    return "contrastBad";
+  };
+  const integrationStatusClass = (status) => {
+    if (status === "Active") return "statusActive";
+    if (status === "Available") return "statusTrial";
+    return "statusInactive";
+  };
 
   return (
     <div>
@@ -2205,6 +2270,22 @@ function AccountPage({
                 onChange={(e) => onUpdateBranding({ accent2: e.target.value })}
               />
             </div>
+            <div className="settingsRow" style={{ marginTop: 10 }}>
+              <div className="label">Contrast check</div>
+              <div className="row" style={{ paddingTop: 0 }}>
+                <span className="label">Primary on light</span>
+                <span className={`contrastBadge ${ratioClass(primaryLightRatio)}`}>{ratioLabel(primaryLightRatio)}</span>
+              </div>
+              <div className="row" style={{ paddingTop: 0 }}>
+                <span className="label">Primary on dark</span>
+                <span className={`contrastBadge ${ratioClass(primaryDarkRatio)}`}>{ratioLabel(primaryDarkRatio)}</span>
+              </div>
+              <div className="row" style={{ paddingTop: 0 }}>
+                <span className="label">Secondary on light</span>
+                <span className={`contrastBadge ${ratioClass(secondaryLightRatio)}`}>{ratioLabel(secondaryLightRatio)}</span>
+              </div>
+              <div className="limitNote">Aim for 4.5:1 contrast for body text.</div>
+            </div>
           </article>
 
           <article className="homeCard">
@@ -2298,6 +2379,82 @@ function AccountPage({
               <span className="label">Enterprise SSO</span>
               <input type="checkbox" checked={featureFlags?.enterpriseSSO} onChange={(e) => onUpdateFeatureFlag("enterpriseSSO", e.target.checked)} />
             </div>
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Integrations</h3>
+            <div style={{ display: "grid", gap: 10 }}>
+              {(integrations || []).map((integration) => (
+                <div key={integration.id} className="row" style={{ paddingTop: 0 }}>
+                  <div>
+                    <div className="label">{integration.name}</div>
+                    <div className="limitNote">{integration.detail}</div>
+                  </div>
+                  <span className={`statusPill ${integrationStatusClass(integration.status)}`}>{integration.status}</span>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Public API</h3>
+            <p className="homeCardText">
+              Generate a token to connect internal tooling and integrations.
+            </p>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <input
+                className="inputSm mono"
+                style={{ flex: 1 }}
+                type="text"
+                readOnly
+                value={activeApiToken || ""}
+                placeholder="No token generated"
+              />
+              <button className="btn btnSecondary" type="button" onClick={onCopyApiToken} disabled={!activeApiToken}>
+                Copy
+              </button>
+            </div>
+            <div className="reportActions" style={{ marginTop: 8 }}>
+              <button className="btn btnPrimary" type="button" onClick={onGenerateApiToken}>
+                {activeApiToken ? "Regenerate token" : "Generate token"}
+              </button>
+              {activeApiToken && (
+                <button className="btn btnDanger" type="button" onClick={onRevokeApiToken}>
+                  Revoke token
+                </button>
+              )}
+            </div>
+            {!isPro && (
+              <div className="limitNote">Upgrade to Pro for higher API limits.</div>
+            )}
+          </article>
+
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Accessibility</h3>
+            <p className="homeCardText">
+              Run a quick audit of tab order and focusable elements.
+            </p>
+            <div className="reportActions">
+              <button className="btn btnSecondary" type="button" onClick={onRunTabAudit}>Run tab order audit</button>
+              {tabAudit?.length ? (
+                <button className="ghostBtn" type="button" onClick={onClearTabAudit}>Clear</button>
+              ) : null}
+            </div>
+            {tabAuditAt && (
+              <div className="limitNote">Last run {formatDate(tabAuditAt, { dateStyle: "medium", timeStyle: "short" })}</div>
+            )}
+            {tabAudit?.length ? (
+              <div className="auditList" style={{ marginTop: 10 }}>
+                {tabAudit.map((item) => (
+                  <div key={item.id} className="auditItem">
+                    <span className="auditName">#{item.order} {item.tag}</span>
+                    <span className="limitNote">{item.label}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="limitNote">No audit results yet.</div>
+            )}
           </article>
 
           <article className="homeCard">
@@ -2496,6 +2653,14 @@ export default function App() {
       return {};
     }
   });
+  const [apiTokensByOrg, setApiTokensByOrg] = useState(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      return JSON.parse(window.localStorage.getItem("rentmax_api_tokens") || "{}");
+    } catch {
+      return {};
+    }
+  });
   const [orgUsersByOrg, setOrgUsersByOrg] = useState(() => {
     if (typeof window === "undefined") return {};
     try {
@@ -2525,6 +2690,9 @@ export default function App() {
   const [isOnline, setIsOnline] = useState(() => (typeof window === "undefined" ? true : window.navigator.onLine));
   const [shareModal, setShareModal] = useState(null);
   const [historyModal, setHistoryModal] = useState(null);
+  const [timelineModal, setTimelineModal] = useState(null);
+  const [mergeModal, setMergeModal] = useState(null);
+  const [trashModal, setTrashModal] = useState(false);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [quickAddPanelOpen, setQuickAddPanelOpen] = useState(false);
   const [quickAddForm, setQuickAddForm] = useState({ address: "", beds: "", baths: "", sqft: "", targetRent: "" });
@@ -2541,6 +2709,9 @@ export default function App() {
   const [npsStatus, setNpsStatus] = useState("idle");
   const [lastExportSnapshot, setLastExportSnapshot] = useState("");
   const [lastExportAt, setLastExportAt] = useState(null);
+  const [exportProgress, setExportProgress] = useState(null);
+  const [jobs, setJobs] = useState([]);
+  const [undoToast, setUndoToast] = useState(null);
   const shouldShowNps = () => {
     if (typeof window === "undefined") return true;
     return window.localStorage.getItem("rentmax_nps_done") !== "1";
@@ -2580,7 +2751,10 @@ export default function App() {
       return [];
     }
   });
+  const [tabAudit, setTabAudit] = useState([]);
+  const [tabAuditAt, setTabAuditAt] = useState(null);
   const globalSearchRef = useRef(null);
+  const undoTimerRef = useRef(null);
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
   const [autofillStatus, setAutofillStatus] = useState("idle");
@@ -2589,12 +2763,17 @@ export default function App() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiSummary, setAiSummary] = useState("");
   const [aiSummaryError, setAiSummaryError] = useState("");
+  const [user, setUser] = useState(null);
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
   const [form, setForm] = useState({ ...DEFAULTS });
   const [formErrors, setFormErrors] = useState({});
   const [lastSavedSnapshot, setLastSavedSnapshot] = useState("");
   const [lastSavedAt, setLastSavedAt] = useState(null);
+  const [notesDraft, setNotesDraft] = useState("");
+  const [notesStatus, setNotesStatus] = useState("idle");
+  const [attachmentStatus, setAttachmentStatus] = useState("idle");
+  const [attachmentError, setAttachmentError] = useState("");
 
   // Sticky focus (required by Inputs.jsx)
   const [activeField, setActiveField] = useState(null);
@@ -2669,6 +2848,22 @@ export default function App() {
   const updateFeatureFlag = (key, value) => {
     setFeatureFlags((prev) => ({ ...prev, [key]: value }));
   };
+  const generateApiToken = () => {
+    const token = `rm_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36)}`;
+    setApiTokensByOrg((prev) => ({ ...prev, [activeOrgId]: token }));
+    logEvent("api.token.generate", { orgId: activeOrgId });
+  };
+  const revokeApiToken = () => {
+    if (!apiTokensByOrg[activeOrgId]) return;
+    const ok = window.confirm("Revoke this API token? Existing integrations will stop working.");
+    if (!ok) return;
+    setApiTokensByOrg((prev) => {
+      const next = { ...prev };
+      delete next[activeOrgId];
+      return next;
+    });
+    logEvent("api.token.revoke", { orgId: activeOrgId });
+  };
   const logEvent = (type, detail = {}) => {
     const entry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -2679,6 +2874,17 @@ export default function App() {
       actor: user?.email || "guest",
     };
     setAuditLog((prev) => [entry, ...prev].slice(0, 200));
+  };
+  const makeTimelineEntry = (type, detail = {}) => ({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    type,
+    detail,
+    at: new Date().toISOString(),
+    actor: user?.email || "guest",
+  });
+  const appendTimeline = (scenario, entry) => {
+    const timeline = Array.isArray(scenario?.timeline) ? scenario.timeline : [];
+    return [entry, ...timeline].slice(0, 60);
   };
   const addOrgUser = () => {
     const name = window.prompt("User name");
@@ -2706,6 +2912,8 @@ export default function App() {
     logEvent("org.user.role", { id, role });
   };
   const removeOrgUser = (id) => {
+    const ok = window.confirm("Remove this user from the organization?");
+    if (!ok) return;
     setOrgUsersByOrg((prev) => {
       const list = prev[activeOrgId] || [];
       return { ...prev, [activeOrgId]: list.filter((u) => u.id !== id) };
@@ -2713,6 +2921,8 @@ export default function App() {
     logEvent("org.user.remove", { id });
   };
   const clearAuditLog = () => {
+    const ok = window.confirm("Clear the audit log for this organization?");
+    if (!ok) return;
     setAuditLog((prev) => prev.filter((event) => event.orgId !== activeOrgId));
   };
   const openShare = (id) => {
@@ -2735,6 +2945,37 @@ export default function App() {
   };
   const removeSavedSearch = (q) => {
     setSavedSearches((prev) => prev.filter((x) => x !== q));
+  };
+  const runTabAudit = () => {
+    if (typeof document === "undefined") return;
+    const focusable = Array.from(
+      document.querySelectorAll(
+        'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => {
+      const disabled = el.hasAttribute("disabled");
+      const hidden = el.getAttribute("aria-hidden") === "true" || el.hidden;
+      return !disabled && !hidden;
+    });
+    const entries = focusable.map((el, idx) => {
+      const ariaLabel = el.getAttribute("aria-label") || "";
+      const text = el.textContent?.trim() || "";
+      const placeholder = el.getAttribute("placeholder") || "";
+      const label = ariaLabel || text || placeholder || el.getAttribute("name") || "";
+      return {
+        id: `${idx + 1}`,
+        order: idx + 1,
+        tag: el.tagName.toLowerCase(),
+        label: label || "Missing label",
+        name: ariaLabel || text || placeholder || "",
+      };
+    });
+    setTabAudit(entries);
+    setTabAuditAt(new Date().toISOString());
+  };
+  const clearTabAudit = () => {
+    setTabAudit([]);
+    setTabAuditAt(null);
   };
 
   useEffect(() => {
@@ -2771,16 +3012,6 @@ export default function App() {
     if (typeof window === "undefined") return;
     window.localStorage.setItem("rentmax_global_search", globalSearch);
   }, [globalSearch]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_report_columns", JSON.stringify(columnVisibility));
-  }, [columnVisibility]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_saved_views", JSON.stringify(savedViews));
-  }, [savedViews]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2822,6 +3053,11 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_api_tokens", JSON.stringify(apiTokensByOrg));
+  }, [apiTokensByOrg]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     window.localStorage.setItem("rentmax_org_users", JSON.stringify(orgUsersByOrg));
   }, [orgUsersByOrg]);
 
@@ -2829,6 +3065,7 @@ export default function App() {
     if (typeof window === "undefined") return;
     window.localStorage.setItem("rentmax_feature_flags", JSON.stringify(featureFlags));
   }, [featureFlags]);
+
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2867,20 +3104,6 @@ export default function App() {
       window.removeEventListener("offline", handleOffline);
     };
   }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!showChecklist) {
-      window.localStorage.setItem("rentmax_onboarding_dismissed", "1");
-    }
-  }, [showChecklist]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (compareEver) {
-      window.localStorage.setItem("rentmax_compare_used", "1");
-    }
-  }, [compareEver]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2942,8 +3165,12 @@ export default function App() {
   const [selectedId, setSelectedId] = useState("");
   const [scenariosLoaded, setScenariosLoaded] = useState(false);
   const scenariosForOrg = useMemo(() => {
-    return scenarios.filter((s) => (s.orgId || "org_main") === activeOrgId);
+    return scenarios.filter((s) => (s.orgId || "org_main") === activeOrgId && !s.deletedAt);
   }, [scenarios, activeOrgId]);
+  const deletedScenariosForOrg = useMemo(() => {
+    return scenarios.filter((s) => (s.orgId || "org_main") === activeOrgId && s.deletedAt);
+  }, [scenarios, activeOrgId]);
+  const selectedScenario = useMemo(() => scenarios.find((s) => s.id === selectedId) || null, [scenarios, selectedId]);
   const orgUsers = useMemo(() => {
     return orgUsersByOrg[activeOrgId] || [];
   }, [orgUsersByOrg, activeOrgId]);
@@ -2964,6 +3191,11 @@ export default function App() {
           updatedAt: s.updatedAt || s.createdAt || new Date().toISOString(),
           tags: Array.isArray(s.tags) ? s.tags : [],
           history: Array.isArray(s.history) ? s.history : [],
+          notes: typeof s.notes === "string" ? s.notes : "",
+          attachments: Array.isArray(s.attachments) ? s.attachments : [],
+          timeline: Array.isArray(s.timeline) ? s.timeline : [],
+          deletedAt: s.deletedAt || null,
+          deletedBy: s.deletedBy || "",
           orgId: s.orgId || activeOrgId,
         }))
       : [];
@@ -2975,6 +3207,12 @@ export default function App() {
     if (selectedId && scenariosForOrg.some((s) => s.id === selectedId)) return;
     setSelectedId(scenariosForOrg[0]?.id || "");
   }, [scenariosForOrg, selectedId]);
+
+  useEffect(() => {
+    const scenario = scenarios.find((s) => s.id === selectedId);
+    setNotesDraft(scenario?.notes || "");
+    setNotesStatus("idle");
+  }, [selectedId, scenarios]);
 
   useEffect(() => {
     if (lastSavedSnapshot) return;
@@ -2991,7 +3229,6 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authInfo, setAuthInfo] = useState("");
   const [authSsoDomain, setAuthSsoDomain] = useState("");
-  const [user, setUser] = useState(null);
   const [cloudStatus, setCloudStatus] = useState("idle");
   const [cloudError, setCloudError] = useState("");
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -3006,6 +3243,18 @@ export default function App() {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem("rentmax_compare_used") === "1";
   });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!showChecklist) {
+      window.localStorage.setItem("rentmax_onboarding_dismissed", "1");
+    }
+  }, [showChecklist]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (compareEver) {
+      window.localStorage.setItem("rentmax_compare_used", "1");
+    }
+  }, [compareEver]);
   const [usageTick, setUsageTick] = useState(0);
   const [proStatusNote, setProStatusNote] = useState("");
   const [billingInfo, setBillingInfo] = useState(null);
@@ -3226,6 +3475,44 @@ export default function App() {
     if (!ok) return false;
     incrementUsage(field);
     return true;
+  };
+
+  const startJob = (type, label, meta = {}) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const entry = {
+      id,
+      type,
+      label,
+      status: "running",
+      progress: 0,
+      startedAt: new Date().toISOString(),
+      meta,
+    };
+    setJobs((prev) => [entry, ...prev].slice(0, 8));
+    return id;
+  };
+  const updateJob = (id, patch) => {
+    setJobs((prev) => prev.map((job) => (job.id === id ? { ...job, ...patch } : job)));
+  };
+  const finishJob = (id, status = "completed") => {
+    updateJob(id, { status, progress: 100, finishedAt: new Date().toISOString() });
+    setTimeout(() => {
+      setJobs((prev) => prev.filter((job) => job.id !== id));
+    }, 6000);
+  };
+  const startExportProgress = (label) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setExportProgress({ id, label, pct: 8 });
+    const t1 = setTimeout(() => setExportProgress((prev) => (prev?.id === id ? { ...prev, pct: 45 } : prev)), 200);
+    const t2 = setTimeout(() => setExportProgress((prev) => (prev?.id === id ? { ...prev, pct: 75 } : prev)), 550);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      setExportProgress((prev) => (prev?.id === id ? { ...prev, pct: 100 } : prev));
+      setTimeout(() => {
+        setExportProgress((prev) => (prev?.id === id ? null : prev));
+      }, 900);
+    };
   };
 
   const FREE_EXPORT_LIMIT = 10;
@@ -3512,10 +3799,14 @@ export default function App() {
 
   const revokeSession = (sessionId) => {
     if (!sessionId) return;
+    const ok = window.confirm("Revoke this session?");
+    if (!ok) return;
     setActiveSessions((prev) => prev.filter((session) => session.id !== sessionId));
   };
 
   const signOutOtherSessions = async () => {
+    const ok = window.confirm("Sign out all other sessions?");
+    if (!ok) return;
     const currentId =
       typeof window !== "undefined" ? window.localStorage.getItem("rentmax_session_id") : null;
     setActiveSessions((prev) => prev.filter((session) => session.id === currentId));
@@ -3662,7 +3953,7 @@ export default function App() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: user.email, userId: user.id }),
         },
-        { retries: 2 }
+        { retries: 2, cacheKey: `billing:${user.id}`, cacheTtlMs: 30000 }
       );
       setBillingInfo(data);
       logEvent("billing.info", { status: data?.subscription?.status || "unknown" });
@@ -3774,6 +4065,7 @@ export default function App() {
       setCloudError("Sign in to sync.");
       return;
     }
+    const jobId = startJob("sync", "Sync to cloud", { count: scenarios.length });
     setCloudStatus("loading");
     setCloudError("");
     const payload = scenarios.map((s) => ({
@@ -3791,7 +4083,12 @@ export default function App() {
       .from("rentmax_scenarios")
       .upsert(payload, { onConflict: "user_id,scenario_id" });
     setCloudStatus("idle");
-    if (error) setCloudError(error.message);
+    if (error) {
+      setCloudError(error.message);
+      finishJob(jobId, "error");
+      return;
+    }
+    finishJob(jobId);
   };
 
   const loadFromCloud = async () => {
@@ -3799,6 +4096,7 @@ export default function App() {
       setCloudError("Sign in to load.");
       return;
     }
+    const jobId = startJob("sync", "Load from cloud");
     setCloudStatus("loading");
     setCloudError("");
     const { data, error } = await supabase
@@ -3809,6 +4107,7 @@ export default function App() {
     setCloudStatus("idle");
     if (error) {
       setCloudError(error.message);
+      finishJob(jobId, "error");
       return;
     }
     const next = (data || []).map((row) => ({
@@ -3819,11 +4118,17 @@ export default function App() {
       updatedAt: row.updated_at || row.created_at,
       tags: Array.isArray(row.tags) ? row.tags : [],
       history: Array.isArray(row.history) ? row.history : [],
+      notes: typeof row.notes === "string" ? row.notes : "",
+      attachments: Array.isArray(row.attachments) ? row.attachments : [],
+      timeline: Array.isArray(row.timeline) ? row.timeline : [],
+      deletedAt: row.deleted_at || null,
+      deletedBy: row.deleted_by || "",
       orgId: row.org_id || activeOrgId,
     }));
     setScenarios(next);
     saveLS(next);
     setSelectedId(next[0]?.id || "");
+    finishJob(jobId);
   };
 
   const runAutofill = async (addr) => {
@@ -3848,7 +4153,13 @@ export default function App() {
       const { data: json } = await requestJson(
         `${API_BASE}/api/estimates?${qs}`,
         undefined,
-        { retries: 3, baseDelayMs: 400, maxDelayMs: 4500 }
+        {
+          retries: 3,
+          baseDelayMs: 400,
+          maxDelayMs: 4500,
+          cacheKey: `autofill:${address.toLowerCase()}`,
+          cacheTtlMs: 1000 * 60 * 20,
+        }
       );
 
       if (json?.beds) setFieldExternal("beds", String(json.beds));
@@ -3911,7 +4222,21 @@ export default function App() {
     const name = (scenarioName || fallbackName).trim() || fallbackName;
     const id = `${Date.now()}`;
     const nowIso = new Date().toISOString();
-    const item = { id, name, values: form, createdAt: nowIso, updatedAt: nowIso, tags: [], history: [], orgId: activeOrgId };
+    const item = {
+      id,
+      name,
+      values: form,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      tags: [],
+      history: [],
+      notes: "",
+      attachments: [],
+      timeline: [makeTimelineEntry("create", { name })],
+      deletedAt: null,
+      deletedBy: "",
+      orgId: activeOrgId,
+    };
     const next = [item, ...scenarios];
     setScenarios(next); saveLS(next); setSelectedId(id);
     setLastSavedSnapshot(JSON.stringify(form));
@@ -3923,7 +4248,7 @@ export default function App() {
     logEvent("report.create", { id, name });
   };
   const loadScenario = (id) => {
-    const item = scenariosForOrg.find((s) => s.id === id) || scenarios.find((s) => s.id === id);
+    const item = scenariosForOrg.find((s) => s.id === id) || scenarios.find((s) => s.id === id && !s.deletedAt);
     if (!item) return;
     setForm(item.values); setSelectedId(id); setScenarioName(item.name || "");
     setLastSavedSnapshot(JSON.stringify(item.values));
@@ -3937,24 +4262,70 @@ export default function App() {
     });
     logEvent("report.view", { id: item.id, name: item.name });
   };
+  const queueUndo = (ids, label) => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoToast({ ids, label });
+    undoTimerRef.current = setTimeout(() => {
+      setUndoToast(null);
+    }, 7000);
+  };
+  const restoreScenarios = (ids) => {
+    if (!ids || ids.length === 0) return;
+    const next = scenarios.map((s) => ids.includes(s.id)
+      ? { ...s, deletedAt: null, deletedBy: "", timeline: appendTimeline(s, makeTimelineEntry("restore")) }
+      : s);
+    setScenarios(next);
+    saveLS(next);
+    setUndoToast(null);
+  };
+  const purgeScenarios = (ids) => {
+    if (!ids || ids.length === 0) return;
+    const ok = window.confirm("Permanently delete these reports? This cannot be undone.");
+    if (!ok) return;
+    const next = scenarios.filter((s) => !ids.includes(s.id));
+    setScenarios(next);
+    saveLS(next);
+    setUndoToast(null);
+  };
+  const softDeleteScenarios = (ids, reason = "delete") => {
+    if (!ids || ids.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const next = scenarios.map((s) => ids.includes(s.id)
+      ? {
+          ...s,
+          deletedAt: nowIso,
+          deletedBy: user?.email || "guest",
+          timeline: appendTimeline(s, makeTimelineEntry("delete", { reason })),
+        }
+      : s);
+    setScenarios(next);
+    saveLS(next);
+    setSelectedId((prev) => (ids.includes(prev) ? (next.find((s) => !s.deletedAt)?.id || "") : prev));
+    queueUndo(ids, ids.length > 1 ? `${ids.length} reports deleted` : "Report deleted");
+    ids.forEach((id) => logEvent("report.delete", { id }));
+  };
   const deleteScenario = () => {
     if (!selectedId) return;
     if (guardReadOnly()) return;
-    const next = scenarios.filter((s) => s.id !== selectedId);
-    setScenarios(next); saveLS(next); setSelectedId(next[0]?.id || "");
-    logEvent("report.delete", { id: selectedId });
+    const scenario = scenarios.find((s) => s.id === selectedId);
+    const ok = window.confirm(`Delete "${scenario?.name || "this report"}"? You can undo from Trash.`);
+    if (!ok) return;
+    softDeleteScenarios([selectedId], "single");
   };
   const deleteReportById = (id) => {
     if (guardReadOnly()) return;
-    const next = scenarios.filter((s) => s.id !== id);
-    setScenarios(next); saveLS(next); setSelectedId(next[0]?.id || "");
-    logEvent("report.delete", { id });
+    const scenario = scenarios.find((s) => s.id === id);
+    const ok = window.confirm(`Delete "${scenario?.name || "this report"}"? You can undo from Trash.`);
+    if (!ok) return;
+    softDeleteScenarios([id], "single");
   };
   const renameScenario = () => {
     if (!selectedId) return;
     if (guardReadOnly()) return;
     const name = (scenarioName || "Report").trim();
-    const next = scenarios.map((s) => s.id === selectedId ? { ...s, name } : s);
+    const next = scenarios.map((s) => s.id === selectedId
+      ? { ...s, name, timeline: appendTimeline(s, makeTimelineEntry("rename", { from: s.name, to: name })) }
+      : s);
     setScenarios(next); saveLS(next);
     logEvent("report.rename", { id: selectedId, name });
   };
@@ -3978,6 +4349,9 @@ export default function App() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       history: Array.isArray(s.history) ? [...s.history] : [],
+      timeline: [makeTimelineEntry("duplicate", { from: s.id, name: s.name })],
+      deletedAt: null,
+      deletedBy: "",
       orgId: s.orgId || activeOrgId,
     };
     const next = [copy, ...scenarios];
@@ -4005,6 +4379,17 @@ export default function App() {
       name: (scenarioName || s.name || "Report").trim(),
       values: form,
       history: pushHistory(s),
+      timeline: (() => {
+        const changes = diffSnapshots(s.values || {}, form || {});
+        if (changes.length === 0) return s.timeline;
+        return appendTimeline(
+          s,
+          makeTimelineEntry("update", {
+            count: changes.length,
+            changes: changes.slice(0, 4),
+          })
+        );
+      })(),
       updatedAt: new Date().toISOString(),
     }));
     setLastSavedSnapshot(JSON.stringify(form));
@@ -4026,6 +4411,7 @@ export default function App() {
       ...s,
       values: version.values,
       history: pushHistory(s),
+      timeline: appendTimeline(s, makeTimelineEntry("restore", { versionId })),
       updatedAt: new Date().toISOString(),
     }));
     if (selectedId === scenarioId) {
@@ -4065,6 +4451,11 @@ export default function App() {
       updatedAt: new Date().toISOString(),
       tags: [],
       history: [],
+      notes: "",
+      attachments: [],
+      timeline: [makeTimelineEntry("create", { name, source: "quick_add" })],
+      deletedAt: null,
+      deletedBy: "",
       orgId: activeOrgId,
     };
     const next = [item, ...scenarios];
@@ -4079,6 +4470,115 @@ export default function App() {
     logEvent("report.quick_add", { id, name });
   };
 
+  const saveNotes = () => {
+    if (!selectedId) {
+      setNotesStatus("error");
+      return;
+    }
+    if (guardReadOnly()) return;
+    updateScenarioById(selectedId, (s) => ({
+      ...s,
+      notes: notesDraft,
+      timeline: appendTimeline(s, makeTimelineEntry("notes.update", { length: notesDraft.length })),
+      updatedAt: new Date().toISOString(),
+    }));
+    setNotesStatus("saved");
+    setTimeout(() => setNotesStatus("idle"), 1200);
+  };
+
+  const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("Unable to read file."));
+    reader.readAsDataURL(file);
+  });
+
+  const optimizeImageFile = async (file) => {
+    const rawUrl = await readFileAsDataUrl(file);
+    const img = new Image();
+    const loaded = new Promise((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("Unable to load image."));
+    });
+    img.src = rawUrl;
+    await loaded;
+    const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(img.width || 1, img.height || 1));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round((img.width || 1) * scale);
+    canvas.height = Math.round((img.height || 1) * scale);
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
+    const optimizedUrl = canvas.toDataURL("image/jpeg", IMAGE_QUALITY);
+    return {
+      dataUrl: optimizedUrl,
+      width: canvas.width,
+      height: canvas.height,
+      optimized: scale < 1 || file.size > MAX_ATTACHMENT_BYTES * 0.6,
+    };
+  };
+
+  const addAttachments = async (files) => {
+    if (!files || files.length === 0) return;
+    if (!selectedId) {
+      setAttachmentError("Save a report before adding attachments.");
+      return;
+    }
+    if (guardReadOnly()) return;
+    setAttachmentStatus("loading");
+    setAttachmentError("");
+    const created = [];
+    for (const file of Array.from(files)) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        setAttachmentError(`"${file.name}" is too large. Limit ${formatBytes(MAX_ATTACHMENT_BYTES)}.`);
+        continue;
+      }
+      try {
+        let payload = { dataUrl: "", width: null, height: null, optimized: false };
+        const isImage = file.type?.startsWith("image/");
+        if (isImage) {
+          payload = await optimizeImageFile(file);
+        } else {
+          payload.dataUrl = await readFileAsDataUrl(file);
+        }
+        created.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          addedAt: new Date().toISOString(),
+          kind: isImage ? "image" : "file",
+          ...payload,
+        });
+      } catch (error) {
+        setAttachmentError(`Unable to attach "${file.name}".`);
+      }
+    }
+    if (created.length) {
+      updateScenarioById(selectedId, (s) => ({
+        ...s,
+        attachments: [...created, ...(Array.isArray(s.attachments) ? s.attachments : [])],
+        timeline: appendTimeline(s, makeTimelineEntry("attachments.add", { count: created.length })),
+        updatedAt: new Date().toISOString(),
+      }));
+    }
+    setAttachmentStatus("idle");
+  };
+
+  const removeAttachment = (attachmentId) => {
+    if (!selectedId) return;
+    if (guardReadOnly()) return;
+    const ok = window.confirm("Remove this attachment?");
+    if (!ok) return;
+    updateScenarioById(selectedId, (s) => ({
+      ...s,
+      attachments: (Array.isArray(s.attachments) ? s.attachments : []).filter((a) => a.id !== attachmentId),
+      timeline: appendTimeline(s, makeTimelineEntry("attachments.remove", { id: attachmentId })),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   // JSON import/export for reports
   const exportJSON = () => {
     if (!canExport) {
@@ -4090,31 +4590,47 @@ export default function App() {
       alert("JSON exports are Pro only.");
       return;
     }
+    const finishProgress = startExportProgress("Exporting JSON");
+    const jobId = startJob("export", "Export reports JSON", { format: "json" });
     const blob = new Blob([JSON.stringify(scenariosForOrg, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "rentmax_reports.json";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
     rememberExportSnapshot("reports_json");
     logEvent("report.export_json", { count: scenariosForOrg.length });
+    finishProgress();
+    finishJob(jobId);
   };
   const importJSON = (file) => {
     if (!file) return;
     if (guardReadOnly()) return;
+    const jobId = startJob("import", "Import reports JSON", { format: "json" });
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const arr = JSON.parse(reader.result);
-        if (!Array.isArray(arr)) return;
+        if (!Array.isArray(arr)) {
+          finishJob(jobId, "error");
+          return;
+        }
         const normalized = arr.map((s) => ({
           ...s,
           updatedAt: s.updatedAt || s.createdAt || new Date().toISOString(),
           tags: Array.isArray(s.tags) ? s.tags : [],
           history: Array.isArray(s.history) ? s.history : [],
+          notes: typeof s.notes === "string" ? s.notes : "",
+          attachments: Array.isArray(s.attachments) ? s.attachments : [],
+          timeline: Array.isArray(s.timeline) ? s.timeline : [],
+          deletedAt: s.deletedAt || null,
+          deletedBy: s.deletedBy || "",
           orgId: s.orgId || activeOrgId,
         }));
         setScenarios(normalized); saveLS(normalized); setSelectedId(normalized[0]?.id || "");
         logEvent("report.import_json", { count: normalized.length });
-      } catch {}
+        finishJob(jobId);
+      } catch {
+        finishJob(jobId, "error");
+      }
     };
     reader.readAsText(file);
   };
@@ -4122,7 +4638,9 @@ export default function App() {
 
   /* ----- Bulk CSV Import (map -> preview -> import) ----- */
   const [csvMap, setCsvMap] = useState(null);
+  const [csvSkipInvalid, setCsvSkipInvalid] = useState(true);
   const fileCsvRef = useRef(null);
+  const fileAttachmentRef = useRef(null);
 
   const parseCSV = (text) => {
     const rows = [];
@@ -4205,19 +4723,38 @@ export default function App() {
         return !String(row?.[header] || "").trim();
       });
     });
-    return { missingMap, missingRowsCount: missingRows.length, total: csvMap.rows.length };
+    return {
+      missingMap,
+      missingRowsCount: missingRows.length,
+      validRowsCount: csvMap.rows.length - missingRows.length,
+      total: csvMap.rows.length,
+    };
   }, [csvMap]);
 
   const commitCsvImport = () => {
     if (!csvMap) return;
     if (guardReadOnly()) return;
+    const jobId = startJob("import", "Import CSV rows", { format: "csv" });
     if (csvValidation?.missingMap?.length) {
       alert(`Map required columns: ${csvValidation.missingMap.join(", ")}`);
+      finishJob(jobId, "error");
       return;
     }
     const { rows, map } = csvMap;
     const next = [...scenarios];
-    rows.forEach((r) => {
+    const required = ["address", "targetRent"];
+    const validRows = rows.filter((row) => {
+      return required.every((key) => {
+        const header = map?.[key];
+        return header && String(row?.[header] || "").trim();
+      });
+    });
+    if (validRows.length !== rows.length && !csvSkipInvalid) {
+      alert("Some rows are missing required fields. Enable 'Skip invalid rows' to continue.");
+      finishJob(jobId, "error");
+      return;
+    }
+    validRows.forEach((r) => {
       const vals = { ...DEFAULTS };
       Object.entries(map).forEach(([key, header]) => {
         if (!header) return;
@@ -4226,10 +4763,25 @@ export default function App() {
       const name = (vals.address || `Imported ${Date.now() % 10000}`).trim();
       const id = `${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
       const nowIso = new Date().toISOString();
-      next.unshift({ id, name, values: vals, createdAt: nowIso, updatedAt: nowIso, tags: [], history: [], orgId: activeOrgId });
+      next.unshift({
+        id,
+        name,
+        values: vals,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        tags: [],
+        history: [],
+        notes: "",
+        attachments: [],
+        timeline: [makeTimelineEntry("import_csv", { name })],
+        deletedAt: null,
+        deletedBy: "",
+        orgId: activeOrgId,
+      });
     });
     setScenarios(next); saveLS(next); setCsvMap(null);
-    logEvent("report.import_csv", { count: rows.length });
+    logEvent("report.import_csv", { count: validRows.length });
+    finishJob(jobId);
   };
 
   /* ----- CSV/Print ----- */
@@ -4237,6 +4789,13 @@ export default function App() {
   const rememberExportSnapshot = (kind) => {
     setLastExportSnapshot(JSON.stringify(form));
     setLastExportAt(new Date().toISOString());
+    if (selectedId) {
+      updateScenarioById(selectedId, (s) => ({
+        ...s,
+        timeline: appendTimeline(s, makeTimelineEntry("export", { kind })),
+        updatedAt: new Date().toISOString(),
+      }));
+    }
     logEvent("report.export.snapshot", { kind });
   };
   const downloadCSV = () => {
@@ -4248,6 +4807,8 @@ export default function App() {
       alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
     );
     if (!ok) return;
+    const finishProgress = startExportProgress("Exporting CSV");
+    const jobId = startJob("export", "Export report CSV", { format: "csv" });
     const h = [
       "Address","Beds","Baths","SqFt","TargetRent","VacancyRatePct","MgmtFeePct",
       "Insurance","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
@@ -4278,6 +4839,8 @@ export default function App() {
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
     rememberExportSnapshot("report_csv");
     logEvent("report.export_csv", { template: exportTemplate });
+    finishProgress();
+    finishJob(jobId);
   };
   const printPDF = () => {
     if (!canExport) {
@@ -4288,9 +4851,13 @@ export default function App() {
       alert("Free export limit reached. Upgrade to Pro for unlimited exports.")
     );
     if (!ok) return;
+    const finishProgress = startExportProgress("Preparing PDF");
+    const jobId = startJob("export", "Export report PDF", { format: "pdf" });
     rememberExportSnapshot("print_pdf");
     logEvent("report.export_pdf", { template: exportTemplate });
     window.print();
+    finishProgress();
+    finishJob(jobId);
   };
 
   /* ----- Stripe Checkout (Go Pro) ----- */
@@ -4392,6 +4959,17 @@ export default function App() {
   const [filter, setFilter] = useState("");
   const [sortKey, setSortKey] = useState("createdAt");
   const [sortDir, setSortDir] = useState("desc");
+  const [currentPage, setCurrentPage] = useState(() => {
+    const stored = Number(getPref("rentmax_report_page", 1));
+    return Number.isFinite(stored) && stored > 0 ? stored : 1;
+  });
+  const [pageSize, setPageSize] = useState(() => {
+    const stored = Number(getPref("rentmax_report_page_size", 10));
+    return Number.isFinite(stored) && stored > 0 ? stored : 10;
+  });
+  const [serverSortEnabled, setServerSortEnabled] = useState(() => getPref("rentmax_server_sort", "0") === "1");
+  const [serverSortStatus, setServerSortStatus] = useState("idle");
+  const [serverSortError, setServerSortError] = useState("");
   const [compareIds, setCompareIds] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
@@ -4416,6 +4994,26 @@ export default function App() {
       return [];
     }
   });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_report_columns", JSON.stringify(columnVisibility));
+  }, [columnVisibility]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_saved_views", JSON.stringify(savedViews));
+  }, [savedViews]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_report_page", String(currentPage));
+  }, [currentPage]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_report_page_size", String(pageSize));
+  }, [pageSize]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_server_sort", serverSortEnabled ? "1" : "0");
+  }, [serverSortEnabled]);
   const [inlineEdit, setInlineEdit] = useState(null);
   const columnDefs = [
     { key: "name", label: "Report", sortable: "name", always: true },
@@ -4481,6 +5079,50 @@ export default function App() {
     setSortKey(key);
     setSortDir((d) => (sortKey === key ? (d === "asc" ? "desc" : "asc") : "desc"));
   };
+  useEffect(() => {
+    if (!serverSortEnabled) {
+      setServerSortStatus("idle");
+      setServerSortError("");
+      return;
+    }
+    if (!supabase || !user) {
+      setServerSortStatus("unavailable");
+      setServerSortError("Connect an account to enable server-side sorting.");
+      return;
+    }
+    const serverMap = { name: "name", createdAt: "created_at", updatedAt: "updated_at" };
+    const column = serverMap[sortKey];
+    if (!column) {
+      setServerSortStatus("idle");
+      setServerSortError("Server sorting supports name, created date, and updated date.");
+      return;
+    }
+    setServerSortStatus("loading");
+    setServerSortError("");
+    supabase
+      .from("rentmax_scenarios")
+      .select("scenario_id,org_id")
+      .eq("user_id", user.id)
+      .eq("org_id", activeOrgId)
+      .order(column, { ascending: sortDir === "asc" })
+      .then(({ data, error }) => {
+        if (error) {
+          setServerSortStatus("error");
+          setServerSortError(error.message || "Server sorting failed.");
+          return;
+        }
+        const order = (data || []).map((row) => row.scenario_id);
+        setScenarios((prev) => {
+          const map = new Map(prev.map((s) => [s.id, s]));
+          const sorted = order.map((id) => map.get(id)).filter(Boolean);
+          const remainder = prev.filter((s) => !order.includes(s.id));
+          const next = [...sorted, ...remainder];
+          saveLS(next);
+          return next;
+        });
+        setServerSortStatus("idle");
+      });
+  }, [serverSortEnabled, sortKey, sortDir, user, activeOrgId]);
 
   const portfolio = useMemo(() => {
     const rows = scenariosForOrg.map((s) => {
@@ -4525,10 +5167,24 @@ export default function App() {
   }, [scenariosForOrg, filter, globalSearch, sortKey, sortDir]);
 
   useEffect(() => {
-    setSelectedIds((ids) => ids.filter((id) => scenarios.some((s) => s.id === id)));
+    setCurrentPage(1);
+  }, [filter, globalSearch, sortKey, sortDir, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(portfolio.length / pageSize));
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const pagedPortfolio = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return portfolio.slice(start, start + pageSize);
+  }, [portfolio, currentPage, pageSize]);
+
+  useEffect(() => {
+    setSelectedIds((ids) => ids.filter((id) => scenarios.some((s) => s.id === id && !s.deletedAt)));
   }, [scenarios]);
   useEffect(() => {
-    setCompareIds((ids) => ids.filter((id) => scenarios.some((s) => s.id === id)));
+    setCompareIds((ids) => ids.filter((id) => scenarios.some((s) => s.id === id && !s.deletedAt)));
   }, [scenarios]);
 
   const reportList = useMemo(() => {
@@ -4569,6 +5225,8 @@ export default function App() {
   const activeOrg = useMemo(() => {
     return orgs.find((org) => org.id === activeOrgId) || orgs[0] || { id: activeOrgId, name: "Main" };
   }, [orgs, activeOrgId]);
+  const chartRef = useRef(null);
+  const [chartsVisible, setChartsVisible] = useState(false);
 
   const chartData = useMemo(() => {
     return portfolio.slice(0, 10).map((row) => ({
@@ -4577,6 +5235,26 @@ export default function App() {
       capRate: row.cap == null ? null : Math.round(row.cap * 100) / 100,
     }));
   }, [portfolio]);
+
+  useEffect(() => {
+    if (chartsVisible) return;
+    if (typeof window === "undefined") return;
+    if (!chartRef.current) return;
+    if (!("IntersectionObserver" in window)) {
+      setChartsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setChartsVisible(true);
+        }
+      },
+      { rootMargin: "160px" }
+    );
+    observer.observe(chartRef.current);
+    return () => observer.disconnect();
+  }, [chartsVisible]);
 
   const toggleCompare = (id) => {
     setCompareIds((ids) => {
@@ -4597,6 +5275,8 @@ export default function App() {
       setReadOnlyNotice("Your role does not allow exports.");
       return;
     }
+    const finishProgress = startExportProgress("Exporting portfolio");
+    const jobId = startJob("export", "Export portfolio CSV", { format: "csv" });
     const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","DSCR","CoC%","CreatedAt"];
     const rows = portfolio.map(r => [
       r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
@@ -4610,6 +5290,8 @@ export default function App() {
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
     rememberExportSnapshot("portfolio_csv");
     logEvent("report.export_portfolio_csv", { count: rows.length });
+    finishProgress();
+    finishJob(jobId);
   };
   const toggleSelect = (id) => {
     setSelectedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -4619,8 +5301,9 @@ export default function App() {
   const deleteSelected = () => {
     if (selectedIds.length === 0) return;
     if (guardReadOnly()) return;
-    const next = scenarios.filter((s) => !selectedIds.includes(s.id));
-    setScenarios(next); saveLS(next); setSelectedId(next[0]?.id || "");
+    const ok = window.confirm(`Delete ${selectedIds.length} reports? You can undo from Trash.`);
+    if (!ok) return;
+    softDeleteScenarios(selectedIds, "bulk");
     setSelectedIds([]);
     logEvent("report.bulk_delete", { count: selectedIds.length });
   };
@@ -4630,6 +5313,8 @@ export default function App() {
       setReadOnlyNotice("Your role does not allow exports.");
       return;
     }
+    const finishProgress = startExportProgress("Exporting selection");
+    const jobId = startJob("export", "Export selected reports", { format: "csv" });
     const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","DSCR","CoC%","CreatedAt"];
     const rows = portfolio.filter(r => selectedIds.includes(r.id)).map(r => [
       r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
@@ -4643,6 +5328,8 @@ export default function App() {
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
     rememberExportSnapshot("selected_csv");
     logEvent("report.export_selected_csv", { count: rows.length });
+    finishProgress();
+    finishJob(jobId);
   };
   const addTagToScenario = (id, tag) => {
     if (guardReadOnly()) return;
@@ -4667,6 +5354,61 @@ export default function App() {
     const tag = window.prompt("Tag name");
     if (!tag) return;
     selectedIds.forEach((id) => addTagToScenario(id, tag));
+  };
+  const openMergeModal = () => {
+    if (selectedIds.length !== 2) return;
+    setMergeModal({ ids: [...selectedIds], primaryId: selectedIds[0] });
+  };
+  const applyMerge = () => {
+    if (!mergeModal?.ids || mergeModal.ids.length !== 2) return;
+    if (guardReadOnly()) return;
+    const [idA, idB] = mergeModal.ids;
+    const primaryId = mergeModal.primaryId || idA;
+    const secondaryId = primaryId === idA ? idB : idA;
+    const primary = scenarios.find((s) => s.id === primaryId);
+    const secondary = scenarios.find((s) => s.id === secondaryId);
+    if (!primary || !secondary) return;
+    const ok = window.confirm(`Merge "${secondary.name}" into "${primary.name}"?`);
+    if (!ok) return;
+    const mergedValues = { ...(secondary.values || {}) };
+    Object.entries(primary.values || {}).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && String(value) !== "") {
+        mergedValues[key] = value;
+      }
+    });
+    const mergedTags = Array.from(new Set([...(primary.tags || []), ...(secondary.tags || [])]));
+    const mergedNotes = primary.notes
+      ? secondary.notes
+        ? `${primary.notes}\n\n---\n\n${secondary.notes}`
+        : primary.notes
+      : secondary.notes || "";
+    const mergedAttachments = [
+      ...(Array.isArray(primary.attachments) ? primary.attachments : []),
+      ...(Array.isArray(secondary.attachments) ? secondary.attachments : []),
+    ];
+    const mergedHistory = [
+      ...(Array.isArray(primary.history) ? primary.history : []),
+      ...(Array.isArray(secondary.history) ? secondary.history : []),
+    ].slice(0, 30);
+    const mergedTimeline = [
+      ...(Array.isArray(primary.timeline) ? primary.timeline : []),
+      ...(Array.isArray(secondary.timeline) ? secondary.timeline : []),
+    ];
+    updateScenarioById(primaryId, (s) => ({
+      ...s,
+      values: mergedValues,
+      tags: mergedTags,
+      notes: mergedNotes,
+      attachments: mergedAttachments,
+      history: mergedHistory,
+      timeline: appendTimeline(
+        { ...s, timeline: mergedTimeline },
+        makeTimelineEntry("merge", { from: secondaryId, fromName: secondary.name })
+      ),
+      updatedAt: new Date().toISOString(),
+    }));
+    softDeleteScenarios([secondaryId], "merge");
+    setMergeModal(null);
   };
 
   /* ----- Slider ----- */
@@ -4758,6 +5500,37 @@ export default function App() {
   const areaLabel = unitSystem === "sqm" ? "Square meters" : "Square feet";
   const areaLabelShort = unitSystem === "sqm" ? "Sq M" : "Sq Ft";
   const exportTemplateLabel = exportTemplate === "investor" ? "Investor" : exportTemplate === "internal" ? "Internal" : "Lender";
+  const timelineTitle = (entry) => {
+    const detail = entry?.detail || {};
+    switch (entry?.type) {
+      case "create":
+        return `Created ${detail.name ? `"${detail.name}"` : "report"}`;
+      case "update":
+        return detail.count ? `Updated ${detail.count} fields` : "Updated report";
+      case "rename":
+        return detail.to ? `Renamed to "${detail.to}"` : "Renamed report";
+      case "notes.update":
+        return "Notes updated";
+      case "attachments.add":
+        return `${detail.count || 1} attachment${detail.count === 1 ? "" : "s"} added`;
+      case "attachments.remove":
+        return "Attachment removed";
+      case "export":
+        return `Exported ${detail.kind || "report"}`;
+      case "import_csv":
+        return "Imported from CSV";
+      case "duplicate":
+        return `Duplicated from ${detail.name || "report"}`;
+      case "delete":
+        return "Moved to trash";
+      case "restore":
+        return "Restored report";
+      case "merge":
+        return `Merged ${detail.fromName || "report"}`;
+      default:
+        return entry?.type || "Update";
+    }
+  };
   const subscriptionStatus = billingInfo?.subscription?.status || (isPro ? "active" : "free");
   const subscriptionLabel = subscriptionStatus === "trialing"
     ? "Trial"
@@ -4873,6 +5646,14 @@ export default function App() {
     accent: "",
     accent2: "",
   };
+  const activeApiToken = apiTokensByOrg[activeOrgId] || "";
+  const integrationList = [
+    { id: "csv", name: "CSV import/export", status: "Active", detail: "Bulk import and export workflows." },
+    { id: "zapier", name: "Zapier", status: "Planned", detail: "Trigger automations and CRM workflows." },
+    { id: "sheets", name: "Google Sheets", status: "Planned", detail: "Sync rent rolls and underwriting sheets." },
+    { id: "webhooks", name: "Webhooks", status: "Planned", detail: "Push events to internal systems." },
+    { id: "api", name: "Public API", status: activeApiToken ? "Active" : "Available", detail: "Connect your internal tools securely." },
+  ];
   const brandStyles = (activeBrand?.accent || activeBrand?.accent2)
     ? {
         "--accent": activeBrand.accent || "#2c6c61",
@@ -4892,7 +5673,12 @@ export default function App() {
           <aside className={`sideNav ${navCollapsed ? "collapsed" : ""}`}>
             <div className="sideNavHeader">
               <span className="sideNavTitle">Navigation</span>
-              <button className="sideNavToggle" type="button" onClick={() => setNavCollapsed((v) => !v)}>
+              <button
+                className="sideNavToggle"
+                type="button"
+                aria-label={navCollapsed ? "Expand navigation" : "Collapse navigation"}
+                onClick={() => setNavCollapsed((v) => !v)}
+              >
                 {navCollapsed ? ">>" : "<<"}
               </button>
             </div>
@@ -5082,6 +5868,23 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {undoToast && (
+          <div className="undoBanner">
+            <div>
+              <div className="bannerTitle">{undoToast.label}</div>
+              <div className="bannerMeta">You can undo this action for a short time.</div>
+            </div>
+            <div className="bannerActions">
+              <button className="btn btnSecondary" type="button" onClick={() => restoreScenarios(undoToast.ids)}>
+                Undo
+              </button>
+              <button className="ghostBtn" type="button" onClick={() => setUndoToast(null)}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
         <div className="printWatermark">RentMax • {exportTemplateLabel} Template</div>
 
         {!user && showAuthModal && (
@@ -5266,6 +6069,49 @@ export default function App() {
           </>
         )}
 
+        {timelineModal && (
+          <>
+            <div className="sidePanelOverlay" onClick={() => setTimelineModal(null)} />
+            <aside className="sidePanel" role="dialog" aria-modal="true">
+              <div className="sidePanelHeader">
+                <div>
+                  <h3 className="sidePanelTitle">Property timeline</h3>
+                  <p className="sidePanelSub">Every key change for this report.</p>
+                </div>
+                <button className="ghostBtn" type="button" onClick={() => setTimelineModal(null)}>Close</button>
+              </div>
+              <div className="sidePanelBody">
+                {(() => {
+                  const scenario = scenarios.find((s) => s.id === timelineModal);
+                  const timeline = Array.isArray(scenario?.timeline) ? scenario.timeline : [];
+                  if (!scenario) {
+                    return <div className="limitNote">Report not found.</div>;
+                  }
+                  return (
+                    <div className="timelineList">
+                      {timeline.length === 0 && <div className="limitNote">No timeline events yet.</div>}
+                      {timeline.map((entry) => (
+                        <div key={entry.id} className="timelineItem">
+                          <div className="timelineDot" />
+                          <div>
+                            <div className="timelineTitle">{timelineTitle(entry)}</div>
+                            <div className="timelineMeta">
+                              {formatDate(entry.at, { dateStyle: "medium", timeStyle: "short" })} • {entry.actor || "—"}
+                            </div>
+                            {entry.detail?.changes?.length ? (
+                              <div className="limitNote">Changed: {entry.detail.changes.map((c) => c.label).join(", ")}</div>
+                            ) : null}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            </aside>
+          </>
+        )}
+
         {shareModal && (
           <>
             <div className="sidePanelOverlay" onClick={() => setShareModal(null)} />
@@ -5298,6 +6144,69 @@ export default function App() {
                 {shareModal.link && (
                   <div className="limitNote" style={{ marginTop: 8 }}>
                     {shareModal.link}
+                  </div>
+                )}
+              </div>
+            </aside>
+          </>
+        )}
+
+        {mergeModal && (
+          <div className="authOverlay" role="dialog" aria-modal="true" onClick={() => setMergeModal(null)}>
+            <div className="authModal" onClick={(e) => e.stopPropagation()}>
+              <h3 className="authModalTitle">Merge reports</h3>
+              <p className="authModalSubtitle">Choose which report to keep. The other will move to Trash.</p>
+              <div style={{ display: "grid", gap: 10 }}>
+                {(mergeModal.ids || []).map((id) => {
+                  const scenario = scenarios.find((s) => s.id === id);
+                  return (
+                    <label key={id} className="row" style={{ paddingTop: 0 }}>
+                      <input
+                        type="radio"
+                        name="mergePrimary"
+                        checked={mergeModal.primaryId === id}
+                        onChange={() => setMergeModal((prev) => ({ ...prev, primaryId: id }))}
+                      />
+                      <span className="label">{scenario?.name || "Untitled"}</span>
+                      <span className="limitNote">{scenario?.values?.address || "No address"}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="reportActions" style={{ marginTop: 14 }}>
+                <button className="btn btnPrimary" type="button" onClick={applyMerge}>Merge reports</button>
+                <button className="btn btnSecondary" type="button" onClick={() => setMergeModal(null)}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {trashModal && (
+          <>
+            <div className="sidePanelOverlay" onClick={() => setTrashModal(false)} />
+            <aside className="sidePanel" role="dialog" aria-modal="true">
+              <div className="sidePanelHeader">
+                <div>
+                  <h3 className="sidePanelTitle">Trash</h3>
+                  <p className="sidePanelSub">Restore or permanently remove reports.</p>
+                </div>
+                <button className="ghostBtn" type="button" onClick={() => setTrashModal(false)}>Close</button>
+              </div>
+              <div className="sidePanelBody">
+                {deletedScenariosForOrg.length === 0 ? (
+                  <div className="limitNote">Trash is empty.</div>
+                ) : (
+                  <div style={{ display: "grid", gap: 10 }}>
+                    {deletedScenariosForOrg.map((s) => (
+                      <div key={s.id} className="row" style={{ paddingTop: 0 }}>
+                        <div>
+                          <div className="label">{s.name || "Untitled"}</div>
+                          <div className="limitNote">Deleted {formatDate(s.deletedAt, { dateStyle: "medium", timeStyle: "short" })}</div>
+                        </div>
+                        <button className="btn btnSecondary" type="button" onClick={() => restoreScenarios([s.id])}>Restore</button>
+                        <button className="btn btnDanger" type="button" onClick={() => purgeScenarios([s.id])}>Delete forever</button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -5531,6 +6440,7 @@ export default function App() {
           <AccountPage
             user={user}
             isPro={isPro}
+            theme={theme}
             billingInfo={billingInfo}
             billingStatus={billingStatus}
             billingError={billingError}
@@ -5566,6 +6476,15 @@ export default function App() {
             onRemoveOrgUser={removeOrgUser}
             auditLog={auditLogForOrg}
             onClearAuditLog={clearAuditLog}
+            activeApiToken={activeApiToken}
+            onGenerateApiToken={generateApiToken}
+            onRevokeApiToken={revokeApiToken}
+            onCopyApiToken={() => copyToClipboard(activeApiToken)}
+            integrations={integrationList}
+            tabAudit={tabAudit}
+            tabAuditAt={tabAuditAt}
+            onRunTabAudit={runTabAudit}
+            onClearTabAudit={clearTabAudit}
             passwordNew={passwordNew}
             passwordConfirm={passwordConfirm}
             onPasswordChange={setPasswordNew}
@@ -5789,6 +6708,7 @@ export default function App() {
                 </select>
                 <button className="btn btnSecondary" type="button" onClick={() => selectedId && loadScenario(selectedId)} disabled={!selectedId}>Load</button>
                 <button className="btn btnSecondary" type="button" onClick={renameScenario} disabled={!selectedId || isReadOnly}>Rename Report</button>
+                <button className="btn btnSecondary" type="button" onClick={() => selectedId && duplicateScenario(selectedId)} disabled={!selectedId || isReadOnly}>Duplicate Report</button>
                 <button className="btn btnDanger" type="button" onClick={deleteScenario} disabled={!selectedId || isReadOnly}>Delete Report</button>
                 <button className="btn btnSecondary" type="button" onClick={openQuickAddPanel} disabled={isReadOnly}>Quick add property</button>
 
@@ -5911,6 +6831,7 @@ export default function App() {
                   {csvValidation && (
                     <div style={{ marginTop: 10 }}>
                       <div className="limitNote">Rows detected: {csvValidation.total}</div>
+                      <div className="limitNote">Valid rows: {csvValidation.validRowsCount}</div>
                       {csvValidation.missingMap.length > 0 && (
                         <div className="errorInline">Map required columns: {csvValidation.missingMap.join(", ")}</div>
                       )}
@@ -5919,6 +6840,10 @@ export default function App() {
                       )}
                     </div>
                   )}
+                  <div className="toggleRow" style={{ marginTop: 10 }}>
+                    <span className="label">Skip invalid rows</span>
+                    <input type="checkbox" checked={csvSkipInvalid} onChange={(e) => setCsvSkipInvalid(e.target.checked)} />
+                  </div>
                   <div className="bar" style={{ justifyContent:"flex-start", marginTop:10 }}>
                     <button className="btn" type="button" onClick={commitCsvImport} disabled={csvValidation?.missingMap?.length > 0 || isReadOnly}>Import Rows</button>
                     <button className="btn" type="button" onClick={()=>setCsvMap(null)}>Cancel</button>
@@ -5984,7 +6909,7 @@ export default function App() {
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 {form.address || "-"}
                 {form.address && (
-                  <button className="iconBtn" type="button" onClick={() => copyToClipboard(form.address)}>Copy</button>
+                  <button className="iconBtn" type="button" aria-label="Copy address" onClick={() => copyToClipboard(form.address)}>Copy</button>
                 )}
               </span>
             </div>
@@ -5995,7 +6920,7 @@ export default function App() {
               <span className="label">Suggested Rent (Mid / Target)</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 {fmtUSD(calc.rentMid)}
-                <button className="iconBtn" type="button" onClick={() => copyToClipboard(fmtUSD(calc.rentMid))}>Copy</button>
+                <button className="iconBtn" type="button" aria-label="Copy suggested rent" onClick={() => copyToClipboard(fmtUSD(calc.rentMid))}>Copy</button>
               </span>
             </div>
             <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
@@ -6015,7 +6940,7 @@ export default function App() {
               <span className="label">Monthly Cash Flow</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }} className={`mono ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>
                 {fmtUSD(calc.monthlyCashFlow)}
-                <button className="iconBtn" type="button" onClick={() => copyToClipboard(fmtUSD(calc.monthlyCashFlow))}>Copy</button>
+                <button className="iconBtn" type="button" aria-label="Copy monthly cash flow" onClick={() => copyToClipboard(fmtUSD(calc.monthlyCashFlow))}>Copy</button>
               </span>
             </div>
             <div className="row">
@@ -6055,6 +6980,132 @@ export default function App() {
           </section>
           )}
         </div>
+        {rentmaxTab === "output" && (
+          <section className="card" style={{ marginTop: 14 }}>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Property notes</span>
+              <span className="muted">
+                {selectedScenario ? `Last updated ${formatDate(selectedScenario.updatedAt || selectedScenario.createdAt, { dateStyle: "medium" })}` : "Save a report to add notes."}
+              </span>
+            </div>
+            <textarea
+              className="inputSm"
+              rows={4}
+              style={{ height: "auto", resize: "vertical" }}
+              placeholder="Add underwriting notes, deal context, or follow-ups."
+              value={notesDraft}
+              onChange={(e) => setNotesDraft(e.target.value)}
+              disabled={!selectedId || isReadOnly}
+            />
+            <div className="reportActions">
+              <button className="btn btnSecondary" type="button" onClick={saveNotes} disabled={!selectedId || isReadOnly}>
+                Save notes
+              </button>
+              {notesStatus === "saved" && <span className="limitNote">Notes saved.</span>}
+              {notesStatus === "error" && <span className="limitNote">Save a report first.</span>}
+            </div>
+
+            <div className="hr" />
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Attachments</span>
+              <span className="muted">Images and documents stay local to this browser.</span>
+            </div>
+            <div className="reportActions">
+              <input
+                ref={fileAttachmentRef}
+                type="file"
+                multiple
+                accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  addAttachments(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                className="btn btnSecondary"
+                type="button"
+                onClick={() => fileAttachmentRef.current?.click()}
+                disabled={!selectedId || isReadOnly || attachmentStatus === "loading"}
+              >
+                {attachmentStatus === "loading" ? "Processing..." : "Upload attachments"}
+              </button>
+              {attachmentError && <span className="limitNote">{attachmentError}</span>}
+            </div>
+            {(selectedScenario?.attachments || []).length === 0 ? (
+              <div className="limitNote">No attachments yet.</div>
+            ) : (
+              <div className="attachmentGrid">
+                {(selectedScenario?.attachments || []).map((att) => {
+                  const ext = att.name?.split(".").pop()?.toUpperCase() || "FILE";
+                  return (
+                    <div key={att.id} className="attachmentCard">
+                      {att.kind === "image" ? (
+                        <img src={att.dataUrl} alt={att.name} className="attachmentThumb" loading="lazy" />
+                      ) : (
+                        <div className="attachmentThumb" style={{ display: "grid", placeItems: "center" }}>
+                          <span className="label">{ext}</span>
+                        </div>
+                      )}
+                      <div className="attachmentTitle">{att.name}</div>
+                      <div className="attachmentMeta">{formatBytes(att.size)}{att.optimized ? " • optimized" : ""}</div>
+                      <div className="reportActions">
+                        <a className="btn btnSecondary" href={att.dataUrl} download={att.name}>Download</a>
+                        <button className="ghostBtn" type="button" onClick={() => removeAttachment(att.id)} disabled={isReadOnly}>
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="hr" />
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Property timeline</span>
+              <span className="muted">Track key changes and actions.</span>
+            </div>
+            {selectedScenario?.timeline?.length ? (
+              <div className="timelineList">
+                {selectedScenario.timeline.slice(0, 5).map((entry) => (
+                  <div key={entry.id} className="timelineItem">
+                    <div className="timelineDot" />
+                    <div>
+                      <div className="timelineTitle">{timelineTitle(entry)}</div>
+                      <div className="timelineMeta">
+                        {formatDate(entry.at, { dateStyle: "medium", timeStyle: "short" })} • {entry.actor || "—"}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="limitNote">No timeline events yet.</div>
+            )}
+            <div className="reportActions" style={{ marginTop: 8 }}>
+              <button className="btn btnSecondary" type="button" onClick={() => setTimelineModal(selectedScenario?.id || null)} disabled={!selectedScenario}>
+                View full timeline
+              </button>
+              {selectedScenario?.deletedAt && (
+                <button className="btn btnSecondary" type="button" onClick={() => restoreScenarios([selectedScenario.id])}>
+                  Restore from trash
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+        {exportProgress && (
+          <div className="exportProgress">
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">{exportProgress.label}</span>
+              <span className="mono">{Math.round(exportProgress.pct)}%</span>
+            </div>
+            <div className="progressTrack">
+              <div className="progressFill" style={{ width: `${exportProgress.pct}%` }} />
+            </div>
+          </div>
+        )}
         <div className="saveBar">
           <div>
             <div className="saveStatus">{saveStatusLabel}</div>
@@ -6094,6 +7145,25 @@ export default function App() {
             <div className="limitNote">Export a report to start tracking changes.</div>
           )}
         </section>
+        {jobs.length > 0 && (
+          <section className="card" style={{ marginTop: 14 }}>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <span className="label">Background jobs</span>
+              <span className="muted">Long-running tasks and exports.</span>
+            </div>
+            <div className="jobList">
+              {jobs.map((job) => (
+                <div key={job.id} className="jobItem">
+                  <div>
+                    <div className="label">{job.label}</div>
+                    <div className="limitNote">{formatDate(job.startedAt, { timeStyle: "short" })}</div>
+                  </div>
+                  <span className={`jobStatus ${job.status}`}>{job.status}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         {showNpsPrompt && lastSavedAt && (
           <section className="npsBox">
             <div className="row" style={{ paddingTop: 0 }}>
@@ -6174,46 +7244,80 @@ export default function App() {
                   </div>
                 )}
               </div>
+              <div className="pagination">
+                <span className="label">Rows</span>
+                <select className="selectSm" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                </select>
+                <button className="btn btnSecondary" type="button" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}>
+                  Prev
+                </button>
+                <button className="btn btnSecondary" type="button" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>
+                  Next
+                </button>
+                <span className="pageInfo">Page {currentPage} of {totalPages}</span>
+              </div>
+              <div className="toggleRow" style={{ paddingTop: 0 }}>
+                <span className="label">Server sort</span>
+                <input type="checkbox" checked={serverSortEnabled} onChange={(e) => setServerSortEnabled(e.target.checked)} />
+              </div>
+              {serverSortStatus === "loading" && (
+                <span className="limitNote">Sorting with server...</span>
+              )}
             </div>
           </div>
+          {serverSortError && (
+            <div className="limitNote" style={{ marginTop: 6 }}>{serverSortError}</div>
+          )}
           <div className="reportActions" style={{ marginTop: 6 }}>
             <span className="label">{selectedIds.length} selected</span>
             <button className="btn btnSecondary" type="button" onClick={selectAll} disabled={portfolio.length === 0}>Select all</button>
             <button className="btn btnSecondary" type="button" onClick={clearSelected} disabled={selectedIds.length === 0}>Clear</button>
             <button className="btn btnSecondary" type="button" onClick={exportSelected} disabled={selectedIds.length === 0 || !canExport}>Export selected</button>
             <button className="btn btnSecondary" type="button" onClick={addTagToSelected} disabled={selectedIds.length === 0 || isReadOnly}>Add tag</button>
+            <button className="btn btnSecondary" type="button" onClick={openMergeModal} disabled={selectedIds.length !== 2 || isReadOnly}>Merge</button>
             <button className="btn btnDanger" type="button" onClick={deleteSelected} disabled={selectedIds.length === 0 || isReadOnly}>Delete selected</button>
+            <button className="btn btnSecondary" type="button" onClick={() => setTrashModal(true)}>
+              Trash {deletedScenariosForOrg.length ? `(${deletedScenariosForOrg.length})` : ""}
+            </button>
           </div>
-                    {chartData.length > 0 ? (
-            <div className="chartGrid">
-              <div className="chartCard">
-                <div className="chartTitle">Monthly Cash Flow</div>
-                <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={chartData}>
-                    <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
-                    <YAxis tick={{ fill: chartText, fontSize: 11 }} />
-                    <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
-                    <Bar dataKey="cashFlow" fill={chartBarA} radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="chartCard">
-                <div className="chartTitle">Cap Rate %</div>
-                <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={chartData}>
-                    <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
-                    <YAxis tick={{ fill: chartText, fontSize: 11 }} />
-                    <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
-                    <Bar dataKey="capRate" fill={chartBarB} radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          ) : (
-            <div className="chartEmpty">Add reports to see comparison charts.</div>
-          )}<div className="tableWrap tablePrimary">
+                    <div ref={chartRef}>
+                      {!chartsVisible ? (
+                        <div className="chartEmpty">Charts load when visible.</div>
+                      ) : chartData.length > 0 ? (
+                        <div className="chartGrid">
+                          <div className="chartCard">
+                            <div className="chartTitle">Monthly Cash Flow</div>
+                            <ResponsiveContainer width="100%" height={220}>
+                              <BarChart data={chartData}>
+                                <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                                <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
+                                <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                                <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                                <Bar dataKey="cashFlow" fill={chartBarA} radius={[6, 6, 0, 0]} />
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                          <div className="chartCard">
+                            <div className="chartTitle">Cap Rate %</div>
+                            <ResponsiveContainer width="100%" height={220}>
+                              <BarChart data={chartData}>
+                                <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                                <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
+                                <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                                <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                                <Bar dataKey="capRate" fill={chartBarB} radius={[6, 6, 0, 0]} />
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="chartEmpty">Add reports to see comparison charts.</div>
+                      )}
+                    </div>
+          <div className="tableWrap tablePrimary">
             <table>
               <thead>
                 <tr>
@@ -6248,7 +7352,7 @@ export default function App() {
                 </tr>
               </thead>
               <tbody>
-                {portfolio.map((r) => (
+                {pagedPortfolio.map((r) => (
                   <tr key={r.id}>
                     {columnVisibility.name && (
                       <td style={{ textAlign:"left" }}>
@@ -6313,6 +7417,7 @@ export default function App() {
                       <td>
                         <button className="btn btnSecondary" onClick={()=>loadScenario(r.id)} type="button">Load</button>{" "}
                         <button className="btn btnSecondary" onClick={()=>duplicateScenario(r.id)} type="button" disabled={isReadOnly}>Duplicate</button>{" "}
+                        <button className="btn btnSecondary" onClick={() => setTimelineModal(r.id)} type="button">Timeline</button>{" "}
                         {featureFlags.history && (
                           <button className="btn btnSecondary" onClick={() => setHistoryModal(r.id)} type="button">History</button>
                         )}{" "}
@@ -6349,7 +7454,7 @@ export default function App() {
             </table>
           </div>
           <div className="tableCards">
-            {portfolio.map((r) => (
+            {pagedPortfolio.map((r) => (
               <div key={r.id} className="tableCard">
                 {columnVisibility.name && (
                   <div className="tableCardRow">
@@ -6408,6 +7513,7 @@ export default function App() {
                 )}
                 <div className="reportActions" style={{ marginTop: 10 }}>
                   <button className="btn btnSecondary" type="button" onClick={() => loadScenario(r.id)}>Load</button>
+                  <button className="btn btnSecondary" type="button" onClick={() => setTimelineModal(r.id)}>Timeline</button>
                   {featureFlags.history && (
                     <button className="btn btnSecondary" type="button" onClick={() => setHistoryModal(r.id)}>History</button>
                   )}

@@ -12,8 +12,12 @@ test("core report flow saves and loads from reports", async ({ page }) => {
   await expect(page.locator(".saveStatus")).toContainText(/saved/i);
 
   await page.locator(".sideNav").getByRole("button", { name: "Reports" }).click();
-  await expect(page.getByText("E2E Property")).toBeVisible();
+  const reportCard = page
+    .locator(".homeCard")
+    .filter({ has: page.getByRole("heading", { name: "E2E Property" }) })
+    .first();
+  await expect(reportCard).toBeVisible();
 
-  await page.getByRole("button", { name: "Load Report" }).first().click();
+  await reportCard.getByRole("button", { name: "Load Report" }).click();
   await expect(page.getByTestId("report-name-input")).toHaveValue("E2E Property");
 });

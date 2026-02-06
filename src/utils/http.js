@@ -1,4 +1,5 @@
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+const REQUEST_CACHE = new Map();
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -54,6 +55,7 @@ export class ApiRequestError extends Error {
     this.requestId = opts.requestId || "";
     this.status = opts.status || 0;
     this.detail = opts.detail || "";
+    this.retryAfterMs = opts.retryAfterMs || 0;
   }
 }
 
@@ -93,7 +95,25 @@ export async function fetchWithBackoff(url, options = {}, config = {}) {
   throw new Error("Request failed.");
 }
 
+function getCacheKey(url, options, config) {
+  if (config.cacheKey) return String(config.cacheKey);
+  if (!config.cache) return null;
+  const method = String(options?.method || "GET").toUpperCase();
+  if (method !== "GET") return null;
+  return `${method}:${url}`;
+}
+
 export async function requestJson(url, options = {}, config = {}) {
+  const cacheKey = getCacheKey(url, options, config);
+  const ttlMs = Number.isFinite(config.cacheTtlMs) ? config.cacheTtlMs : 30000;
+  if (cacheKey) {
+    const cached = REQUEST_CACHE.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value;
+    }
+    if (cached) REQUEST_CACHE.delete(cacheKey);
+  }
+
   const response = await fetchWithBackoff(url, options, config);
   const data = await readJsonSafe(response);
   const responseRequestId = response.headers?.get?.("x-request-id") || "";
@@ -106,15 +126,27 @@ export async function requestJson(url, options = {}, config = {}) {
       requestId,
       status: response.status,
       detail: data?.detail || "",
+      retryAfterMs: parseRetryAfterMs(response) || 0,
     });
   }
 
-  return { data: data || {}, response, requestId };
+  const result = { data: data || {}, response, requestId };
+  if (cacheKey) {
+    REQUEST_CACHE.set(cacheKey, { value: result, expiresAt: Date.now() + ttlMs });
+  }
+  return result;
 }
 
 export function supportMessage(error, fallback = "Request failed.") {
   if (error instanceof ApiRequestError) {
+    const retrySeconds = error.retryAfterMs ? Math.ceil(error.retryAfterMs / 1000) : null;
+    const rateLimitNote = error.status === 429
+      ? `Rate limit exceeded. ${retrySeconds ? `Try again in ${retrySeconds}s.` : "Please wait a moment and try again."}`
+      : "";
     const bits = [error.message || fallback];
+    if (rateLimitNote && !bits[0]?.toLowerCase?.().includes("rate")) {
+      bits[0] = rateLimitNote;
+    }
     const meta = [];
     if (error.code) meta.push(`code: ${error.code}`);
     if (error.requestId) meta.push(`request: ${error.requestId}`);
@@ -136,4 +168,3 @@ export async function requestWithFallback(paths, options = {}, config = {}) {
   }
   throw lastError || new Error("Request failed.");
 }
-
