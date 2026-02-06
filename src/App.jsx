@@ -1747,6 +1747,10 @@ function AccountPage({
   onUpdateBranding,
   featureFlags,
   onUpdateFeatureFlag,
+  orgs,
+  activeOrgId,
+  onChangeOrg,
+  onAddOrg,
   auditLog,
   onClearAuditLog,
   activeApiToken,
@@ -1788,7 +1792,6 @@ function AccountPage({
   const billingDate = subscription?.current_period_end
     ? formatDate(new Date(subscription.current_period_end * 1000))
     : null;
-  const priceInfo = subscription?.price || null;
   const formattedStatus = subscription?.status
     ? subscription.status
         .toString()
@@ -1797,16 +1800,6 @@ function AccountPage({
         .join(" ")
     : "—";
   const hasOtherSessions = (activeSessions || []).some((session) => !session.current);
-  const formattedPrice = priceInfo?.unit_amount
-    ? `${(priceInfo.unit_amount / 100).toLocaleString(locale || undefined, {
-      style: "currency",
-      currency: (priceInfo.currency || "USD").toUpperCase(),
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    })}${priceInfo.interval ? `/${priceInfo.interval}` : ""}`
-    : isPro
-      ? "—"
-      : "Free";
   const now = new Date();
   const nextReset = formatDate(new Date(now.getFullYear(), now.getMonth() + 1, 1));
   const exportPct = !isPro && freeExportLimit ? Math.min(100, Math.round(((usage?.exports || 0) / freeExportLimit) * 100)) : 0;
@@ -1882,14 +1875,6 @@ function AccountPage({
                   <div className="label">Email</div>
                   <div className="skeleton" style={{ height: 18, width: "80%" }} />
                 </div>
-                <div className="accountField">
-                  <div className="label">Price</div>
-                  <div className="skeleton" style={{ height: 18, width: "60%" }} />
-                </div>
-                <div className="accountField">
-                  <div className="label">Next bill date</div>
-                  <div className="skeleton" style={{ height: 18, width: "70%" }} />
-                </div>
               </div>
             ) : billingError ? (
               <>
@@ -1909,14 +1894,6 @@ function AccountPage({
                   <div className="accountField">
                     <div className="label">Email</div>
                     <div className="accountValue">{user?.email || "—"}</div>
-                  </div>
-                  <div className="accountField">
-                    <div className="label">Price</div>
-                    <div className="accountValue">{formattedPrice}</div>
-                  </div>
-                  <div className="accountField">
-                    <div className="label">Next bill date</div>
-                    <div className="accountValue">{billingDate || "—"}</div>
                   </div>
                   <div className="accountField">
                     <div className="label">Status</div>
@@ -2157,6 +2134,25 @@ function AccountPage({
         </section>
       ) : (
         <section className="homeGrid" style={{ marginTop: 16 }}>
+          <article className="homeCard">
+            <h3 className="homeCardTitle">Organization</h3>
+            <div className="contactField">
+              <label className="label">Workspace</label>
+              <select
+                className="selectSm"
+                value={activeOrgId}
+                onChange={(e) => onChangeOrg(e.target.value)}
+              >
+                {(orgs || []).map((org) => (
+                  <option key={org.id} value={org.id}>{org.name}</option>
+                ))}
+              </select>
+            </div>
+            <button className="btn btnSecondary" type="button" onClick={onAddOrg}>
+              Add org
+            </button>
+          </article>
+
           <article className="homeCard">
             <h3 className="homeCardTitle">Branding</h3>
             <div className="contactField">
@@ -2461,7 +2457,7 @@ export default function App() {
   const [view, setView] = useState("home");
   const [rentmaxTab, setRentmaxTab] = useState("input");
   const [wealthTab, setWealthTab] = useState("crypto");
-  const [theme, setTheme] = useState(() => {
+  const [theme] = useState(() => {
     if (typeof window === "undefined") return "dark";
     const stored = window.localStorage.getItem("rentmax_theme");
     if (stored === "light" || stored === "dark") return stored;
@@ -2470,6 +2466,14 @@ export default function App() {
   const [locale, setLocale] = useState(() => getPref("rentmax_locale", "en-US"));
   const [currency, setCurrency] = useState(() => getPref("rentmax_currency", "USD"));
   const [unitSystem, setUnitSystem] = useState(() => getPref("rentmax_units", "sqft"));
+  const [orgs, setOrgs] = useState(() => {
+    if (typeof window === "undefined") return [{ id: "org_main", name: "Main" }];
+    try {
+      const stored = JSON.parse(window.localStorage.getItem("rentmax_orgs") || "null");
+      if (Array.isArray(stored) && stored.length) return stored;
+    } catch {}
+    return [{ id: "org_main", name: "Main" }];
+  });
   const [activeOrgId, setActiveOrgId] = useState(() => getPref("rentmax_active_org", "org_main"));
   const [brandingByOrg, setBrandingByOrg] = useState(() => {
     if (typeof window === "undefined") return {};
@@ -2640,18 +2644,20 @@ export default function App() {
       }
     }
   };
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("rentmax_theme", next);
-    }
-  };
   const updateBranding = (patch) => {
     setBrandingByOrg((prev) => {
       const current = prev[activeOrgId] || {};
       return { ...prev, [activeOrgId]: { ...current, ...patch } };
     });
+  };
+  const addOrg = () => {
+    const name = window.prompt("Organization name");
+    if (!name) return;
+    const id = `org_${Date.now()}`;
+    const next = [...orgs, { id, name: name.trim() }];
+    setOrgs(next);
+    setActiveOrgId(id);
+    logEvent("org.create", { id, name: name.trim() });
   };
   const updateFeatureFlag = (key, value) => {
     setFeatureFlags((prev) => ({ ...prev, [key]: value }));
@@ -2764,25 +2770,6 @@ export default function App() {
     setSavedSearches((prev) => prev.filter((x) => x !== q));
   };
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const updateTheme = () => {
-      const stored = window.localStorage.getItem("rentmax_theme");
-      if (stored === "light" || stored === "dark") {
-        setTheme(stored);
-        return;
-      }
-      setTheme(media.matches ? "dark" : "light");
-    };
-    updateTheme();
-    if (media.addEventListener) {
-      media.addEventListener("change", updateTheme);
-      return () => media.removeEventListener("change", updateTheme);
-    }
-    media.addListener(updateTheme);
-    return () => media.removeListener(updateTheme);
-  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2818,8 +2805,19 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    window.localStorage.setItem("rentmax_orgs", JSON.stringify(orgs));
+  }, [orgs]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     window.localStorage.setItem("rentmax_active_org", activeOrgId);
   }, [activeOrgId]);
+
+  useEffect(() => {
+    if (!orgs.find((org) => org.id === activeOrgId)) {
+      setActiveOrgId(orgs[0]?.id || "org_main");
+    }
+  }, [orgs, activeOrgId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -5586,9 +5584,6 @@ export default function App() {
                   )}
                 </div>
                 <div className="topActions">
-                  <button className="ghostBtn" type="button" onClick={toggleTheme}>
-                    {theme === "dark" ? "Light mode" : "Dark mode"}
-                  </button>
                   <button
                     className="avatarBtn"
                     type="button"
@@ -6247,6 +6242,10 @@ export default function App() {
             onUpdateBranding={updateBranding}
             featureFlags={featureFlags}
             onUpdateFeatureFlag={updateFeatureFlag}
+            orgs={orgs}
+            activeOrgId={activeOrgId}
+            onChangeOrg={setActiveOrgId}
+            onAddOrg={addOrg}
             auditLog={auditLogForOrg}
             onClearAuditLog={clearAuditLog}
             activeApiToken={activeApiToken}

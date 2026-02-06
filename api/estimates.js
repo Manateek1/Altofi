@@ -70,14 +70,83 @@ function pickFirst(list) {
   return list[0] || null;
 }
 
+function parseAddressParts(raw) {
+  const text = String(raw || "").trim();
+  const zipMatch = text.match(/\b\d{5}(?:-\d{4})?\b/);
+  const zip = zipMatch ? zipMatch[0] : "";
+  const stateZipMatch = text.match(/,\s*([A-Z]{2})\s*\d{5}(?:-\d{4})?\b/);
+  const stateMatch = stateZipMatch || text.match(/\b[A-Z]{2}\b/);
+  const stateRaw = stateMatch ? stateMatch[1] || stateMatch[0] : "";
+  const state = stateRaw ? stateRaw.toUpperCase() : "";
+  const cityMatch = text.split(",").map((part) => part.trim()).filter(Boolean);
+  const city = cityMatch.length >= 2 ? cityMatch[cityMatch.length - 2] : "";
+  const houseMatch = text.match(/^\s*(\d+)\s+/);
+  const house = houseMatch ? houseMatch[1] : "";
+  const streetRaw = text.replace(/^\s*\d+\s+/, "").split(",")[0] || "";
+  const street = streetRaw.trim();
+  return { house, street, city, state, zip, raw: text };
+}
+
+function getPropertyAddress(property) {
+  const address =
+    property?.address ||
+    property?.streetAddress ||
+    property?.property?.address ||
+    property?.hdpData?.homeInfo?.streetAddress ||
+    property?.hdpData?.homeInfo?.address ||
+    "";
+  const city =
+    property?.city ||
+    property?.property?.city ||
+    property?.hdpData?.homeInfo?.city ||
+    "";
+  const state =
+    property?.state ||
+    property?.property?.state ||
+    property?.hdpData?.homeInfo?.state ||
+    "";
+  const zip =
+    property?.zipcode ||
+    property?.zip ||
+    property?.property?.zipcode ||
+    property?.hdpData?.homeInfo?.zipcode ||
+    "";
+  const parts = [address, city, state, zip].filter(Boolean);
+  return parts.join(", ").trim();
+}
+
+function scoreMatch(target, candidateRaw) {
+  if (!candidateRaw) return 0;
+  const candidate = parseAddressParts(candidateRaw);
+  const targetNorm = normalizeAddress(target.raw);
+  const candidateNorm = normalizeAddress(candidate.raw);
+  if (candidateNorm === targetNorm) return 12;
+
+  let score = 0;
+  if (target.house && candidate.house && target.house === candidate.house) score += 5;
+  if (target.street && candidate.street && normalizeAddress(target.street) === normalizeAddress(candidate.street)) score += 3;
+  if (target.city && candidate.city && normalizeAddress(target.city) === normalizeAddress(candidate.city)) score += 2;
+  if (target.state && candidate.state && target.state.toUpperCase() === candidate.state.toUpperCase()) score += 1;
+  if (target.zip && candidate.zip && target.zip === candidate.zip) score += 3;
+  if (candidateNorm.startsWith(targetNorm) || targetNorm.startsWith(candidateNorm)) score += 2;
+  return score;
+}
+
 function pickBestMatch(list, address) {
   if (!Array.isArray(list) || !list.length) return null;
   if (!address) return list[0];
-  const target = normalizeAddress(address);
-  const exact = list.find((item) => normalizeAddress(item?.address) === target);
-  if (exact) return exact;
-  const starts = list.find((item) => normalizeAddress(item?.address).startsWith(target));
-  return starts || list[0];
+  const target = parseAddressParts(address);
+  let best = null;
+  let bestScore = -1;
+  for (const item of list) {
+    const candidateAddress = getPropertyAddress(item) || item?.address || "";
+    const score = scoreMatch(target, candidateAddress);
+    if (score > bestScore) {
+      bestScore = score;
+      best = item;
+    }
+  }
+  return bestScore >= 4 ? best : list[0];
 }
 
 function normalizeEstimate(property) {
@@ -167,23 +236,28 @@ export default async function handler(req, res) {
 
   let property = null;
   let props = [];
+  const fetchProps = async (location, statusType = "all") => {
+    const response = await axios.get(
+      `https://${ZILLOW_HOST}/propertyExtendedSearch`,
+      { params: { location, status_type: statusType }, headers }
+    );
+    return Array.isArray(response?.data?.props) ? response.data.props : [];
+  };
 
   try {
-    const searchResponse = await axios.get(
-      `https://${ZILLOW_HOST}/propertyExtendedSearch`,
-      { params: { location: address, status_type: "ForSale" }, headers }
-    );
-    props = Array.isArray(searchResponse?.data?.props) ? searchResponse.data.props : [];
+    props = await fetchProps(address, "all");
+    if (!props.length) {
+      props = await fetchProps(address, "ForSale");
+    }
     property = pickBestMatch(props, address) || pickFirst(props);
 
     if (!property) {
       const fallbackLocation = extractLocation(address);
       if (fallbackLocation && fallbackLocation !== address) {
-        const fallbackResponse = await axios.get(
-          `https://${ZILLOW_HOST}/propertyExtendedSearch`,
-          { params: { location: fallbackLocation, status_type: "ForSale" }, headers }
-        );
-        props = Array.isArray(fallbackResponse?.data?.props) ? fallbackResponse.data.props : [];
+        props = await fetchProps(fallbackLocation, "all");
+        if (!props.length) {
+          props = await fetchProps(fallbackLocation, "ForSale");
+        }
         property = pickBestMatch(props, address) || pickFirst(props);
       }
     }
