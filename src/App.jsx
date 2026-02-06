@@ -1263,9 +1263,64 @@ class ErrorBoundary extends React.Component {
 }
 
 /* ---------- Utilities ---------- */
+const getLocalStorage = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+const safeStorageGet = (key) => {
+  const storage = getLocalStorage();
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const safeStorageSet = (key, value) => {
+  const storage = getLocalStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(key, value);
+  } catch {}
+};
+const safeStorageRemove = (key) => {
+  const storage = getLocalStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(key);
+  } catch {}
+};
+const getSessionStorage = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
+const safeSessionGet = (key) => {
+  const storage = getSessionStorage();
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const safeSessionSet = (key, value) => {
+  const storage = getSessionStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(key, value);
+  } catch {}
+};
 const getPref = (key, fallback) => {
   if (typeof window === "undefined") return fallback;
-  return window.localStorage.getItem(key) || fallback;
+  return safeStorageGet(key) || fallback;
 };
 const getFormatPrefs = () => ({
   locale: (typeof window !== "undefined" && window.__rentmax_locale) || getPref("rentmax_locale", "en-US"),
@@ -1384,8 +1439,8 @@ function formatBytes(bytes) {
 
 /* ---------- Storage ---------- */
 const LS_KEY = "rentmax_scenarios_v1";
-const loadLS = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } };
-const saveLS = (arr) => { try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch {} };
+const loadLS = () => { try { return JSON.parse(safeStorageGet(LS_KEY)) || []; } catch { return []; } };
+const saveLS = (arr) => { try { safeStorageSet(LS_KEY, JSON.stringify(arr)); } catch {} };
 
 /* ---------- Defaults ---------- */
 const DEFAULTS = {
@@ -2698,7 +2753,7 @@ export default function App() {
   const [wealthTab, setWealthTab] = useState("crypto");
   const [theme] = useState(() => {
     if (typeof window === "undefined") return "dark";
-    const stored = window.localStorage.getItem("rentmax_theme");
+    const stored = safeStorageGet("rentmax_theme");
     if (stored === "light" || stored === "dark") return stored;
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
@@ -2708,7 +2763,7 @@ export default function App() {
   const [orgs, setOrgs] = useState(() => {
     if (typeof window === "undefined") return [{ id: "org_main", name: "Main" }];
     try {
-      const stored = JSON.parse(window.localStorage.getItem("rentmax_orgs") || "null");
+      const stored = JSON.parse(safeStorageGet("rentmax_orgs") || "null");
       if (Array.isArray(stored) && stored.length) return stored;
     } catch {}
     return [{ id: "org_main", name: "Main" }];
@@ -2717,7 +2772,7 @@ export default function App() {
   const [brandingByOrg, setBrandingByOrg] = useState(() => {
     if (typeof window === "undefined") return {};
     try {
-      return JSON.parse(window.localStorage.getItem("rentmax_branding") || "{}");
+      return JSON.parse(safeStorageGet("rentmax_branding") || "{}");
     } catch {
       return {};
     }
@@ -2725,7 +2780,7 @@ export default function App() {
   const [apiTokensByOrg, setApiTokensByOrg] = useState(() => {
     if (typeof window === "undefined") return {};
     try {
-      return JSON.parse(window.localStorage.getItem("rentmax_api_tokens") || "{}");
+      return JSON.parse(safeStorageGet("rentmax_api_tokens") || "{}");
     } catch {
       return {};
     }
@@ -2733,7 +2788,7 @@ export default function App() {
   const [orgUsersByOrg, setOrgUsersByOrg] = useState(() => {
     if (typeof window === "undefined") return {};
     try {
-      return JSON.parse(window.localStorage.getItem("rentmax_org_users") || "{}");
+      return JSON.parse(safeStorageGet("rentmax_org_users") || "{}");
     } catch {
       return {};
     }
@@ -2741,7 +2796,7 @@ export default function App() {
   const [auditLog, setAuditLog] = useState(() => {
     if (typeof window === "undefined") return [];
     try {
-      return JSON.parse(window.localStorage.getItem("rentmax_audit_log") || "[]");
+      return JSON.parse(safeStorageGet("rentmax_audit_log") || "[]");
     } catch {
       return [];
     }
@@ -2757,11 +2812,11 @@ export default function App() {
   const [quickAddForm, setQuickAddForm] = useState({ address: "", beds: "", baths: "", sqft: "", targetRent: "" });
   const [tourStep, setTourStep] = useState(() => {
     if (typeof window === "undefined") return 0;
-    return window.localStorage.getItem("rentmax_tour_done") === "1" ? -1 : 0;
+    return safeStorageGet("rentmax_tour_done") === "1" ? -1 : 0;
   });
   const [showNpsPrompt, setShowNpsPrompt] = useState(() => {
     if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("rentmax_nps_done") !== "1";
+    return safeStorageGet("rentmax_nps_done") !== "1";
   });
   const [npsScore, setNpsScore] = useState(null);
   const [npsComment, setNpsComment] = useState("");
@@ -2773,13 +2828,13 @@ export default function App() {
   const [undoToast, setUndoToast] = useState(null);
   const shouldShowNps = () => {
     if (typeof window === "undefined") return true;
-    return window.localStorage.getItem("rentmax_nps_done") !== "1";
+    return safeStorageGet("rentmax_nps_done") !== "1";
   };
   const [exportTemplate, setExportTemplate] = useState(() => getPref("rentmax_export_template", "lender"));
   const [shareTokens, setShareTokens] = useState(() => {
     if (typeof window === "undefined") return {};
     try {
-      return JSON.parse(window.localStorage.getItem("rentmax_share_tokens") || "{}");
+      return JSON.parse(safeStorageGet("rentmax_share_tokens") || "{}");
     } catch {
       return {};
     }
@@ -2788,12 +2843,12 @@ export default function App() {
   const [readOnlyNotice, setReadOnlyNotice] = useState("");
   const [globalSearch, setGlobalSearch] = useState(() => {
     if (typeof window === "undefined") return "";
-    return window.localStorage.getItem("rentmax_global_search") || "";
+    return safeStorageGet("rentmax_global_search") || "";
   });
   const [savedSearches, setSavedSearches] = useState(() => {
     if (typeof window === "undefined") return [];
     try {
-      return JSON.parse(window.localStorage.getItem("rentmax_saved_searches") || "[]");
+      return JSON.parse(safeStorageGet("rentmax_saved_searches") || "[]");
     } catch {
       return [];
     }
@@ -2989,39 +3044,39 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_saved_searches", JSON.stringify(savedSearches));
+    safeStorageSet("rentmax_saved_searches", JSON.stringify(savedSearches));
   }, [savedSearches]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_global_search", globalSearch);
+    safeStorageSet("rentmax_global_search", globalSearch);
   }, [globalSearch]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_locale", locale);
+    safeStorageSet("rentmax_locale", locale);
     window.__rentmax_locale = locale;
   }, [locale]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_currency", currency);
+    safeStorageSet("rentmax_currency", currency);
     window.__rentmax_currency = currency;
   }, [currency]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_units", unitSystem);
+    safeStorageSet("rentmax_units", unitSystem);
   }, [unitSystem]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_orgs", JSON.stringify(orgs));
+    safeStorageSet("rentmax_orgs", JSON.stringify(orgs));
   }, [orgs]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_active_org", activeOrgId);
+    safeStorageSet("rentmax_active_org", activeOrgId);
   }, [activeOrgId]);
 
   useEffect(() => {
@@ -3032,32 +3087,32 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_branding", JSON.stringify(brandingByOrg));
+    safeStorageSet("rentmax_branding", JSON.stringify(brandingByOrg));
   }, [brandingByOrg]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_api_tokens", JSON.stringify(apiTokensByOrg));
+    safeStorageSet("rentmax_api_tokens", JSON.stringify(apiTokensByOrg));
   }, [apiTokensByOrg]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_org_users", JSON.stringify(orgUsersByOrg));
+    safeStorageSet("rentmax_org_users", JSON.stringify(orgUsersByOrg));
   }, [orgUsersByOrg]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_audit_log", JSON.stringify(auditLog));
+    safeStorageSet("rentmax_audit_log", JSON.stringify(auditLog));
   }, [auditLog]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_export_template", exportTemplate);
+    safeStorageSet("rentmax_export_template", exportTemplate);
   }, [exportTemplate]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_share_tokens", JSON.stringify(shareTokens));
+    safeStorageSet("rentmax_share_tokens", JSON.stringify(shareTokens));
   }, [shareTokens]);
 
   useEffect(() => {
@@ -3204,22 +3259,22 @@ export default function App() {
   const [showPremiumBanner, setShowPremiumBanner] = useState(false);
   const [showChecklist, setShowChecklist] = useState(() => {
     if (typeof window === "undefined") return true;
-    return window.localStorage.getItem("rentmax_onboarding_dismissed") !== "1";
+    return safeStorageGet("rentmax_onboarding_dismissed") !== "1";
   });
   const [compareEver, setCompareEver] = useState(() => {
     if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("rentmax_compare_used") === "1";
+    return safeStorageGet("rentmax_compare_used") === "1";
   });
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!showChecklist) {
-      window.localStorage.setItem("rentmax_onboarding_dismissed", "1");
+      safeStorageSet("rentmax_onboarding_dismissed", "1");
     }
   }, [showChecklist]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (compareEver) {
-      window.localStorage.setItem("rentmax_compare_used", "1");
+      safeStorageSet("rentmax_compare_used", "1");
     }
   }, [compareEver]);
   const [usageTick, setUsageTick] = useState(0);
@@ -3244,22 +3299,22 @@ export default function App() {
   const [mfaCode, setMfaCode] = useState("");
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(() => {
     if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("rentmax_2fa_enabled") === "1";
+    return safeStorageGet("rentmax_2fa_enabled") === "1";
   });
   const [activeSessions, setActiveSessions] = useState(() => {
     if (typeof window === "undefined") return [];
     try {
-      return JSON.parse(window.localStorage.getItem("rentmax_active_sessions") || "[]");
+      return JSON.parse(safeStorageGet("rentmax_active_sessions") || "[]");
     } catch {
       return [];
     }
   });
   const getOrCreateSessionId = () => {
     if (typeof window === "undefined") return "";
-    const existing = window.localStorage.getItem("rentmax_session_id");
+    const existing = safeStorageGet("rentmax_session_id");
     if (existing) return existing;
     const next = `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-    window.localStorage.setItem("rentmax_session_id", next);
+    safeStorageSet("rentmax_session_id", next);
     return next;
   };
   const upsertCurrentSession = () => {
@@ -3301,7 +3356,7 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_active_sessions", JSON.stringify(activeSessions));
+    safeStorageSet("rentmax_active_sessions", JSON.stringify(activeSessions));
   }, [activeSessions]);
 
   useEffect(() => {
@@ -3330,13 +3385,13 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (twoFactorEnabled) window.localStorage.setItem("rentmax_2fa_enabled", "1");
-    else window.localStorage.removeItem("rentmax_2fa_enabled");
+    if (twoFactorEnabled) safeStorageSet("rentmax_2fa_enabled", "1");
+    else safeStorageRemove("rentmax_2fa_enabled");
   }, [twoFactorEnabled]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (tourStep === -1) window.localStorage.setItem("rentmax_tour_done", "1");
+    if (tourStep === -1) safeStorageSet("rentmax_tour_done", "1");
   }, [tourStep]);
 
   useEffect(() => {
@@ -3396,7 +3451,7 @@ export default function App() {
 
   const isEnterprise = useMemo(() => {
     if (typeof window !== "undefined") {
-      const localFlag = window.localStorage.getItem("rentmax_enterprise");
+      const localFlag = safeStorageGet("rentmax_enterprise");
       if (localFlag === "1") return true;
     }
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
@@ -3406,7 +3461,7 @@ export default function App() {
   const isPremier = useMemo(() => {
     if (isEnterprise) return false;
     if (typeof window !== "undefined") {
-      const localFlag = window.localStorage.getItem("rentmax_premier");
+      const localFlag = safeStorageGet("rentmax_premier");
       if (localFlag === "1") return true;
     }
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
@@ -3416,7 +3471,7 @@ export default function App() {
   const isPro = useMemo(() => {
     if (isEnterprise || isPremier) return false;
     if (typeof window !== "undefined") {
-      const localFlag = window.localStorage.getItem("rentmax_pro");
+      const localFlag = safeStorageGet("rentmax_pro");
       if (localFlag === "1") return true;
     }
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
@@ -3429,15 +3484,15 @@ export default function App() {
 
   const clearLocalPlans = () => {
     if (typeof window === "undefined") return;
-    window.localStorage.removeItem("rentmax_pro");
-    window.localStorage.removeItem("rentmax_premier");
-    window.localStorage.removeItem("rentmax_enterprise");
+    safeStorageRemove("rentmax_pro");
+    safeStorageRemove("rentmax_premier");
+    safeStorageRemove("rentmax_enterprise");
     setUsageTick((t) => t + 1);
   };
 
   const markPro = async () => {
     if (typeof window !== "undefined") {
-      window.localStorage.setItem("rentmax_pro", "1");
+      safeStorageSet("rentmax_pro", "1");
     }
     setUsageTick((t) => t + 1);
     setShowPremiumBanner(false);
@@ -3452,7 +3507,7 @@ export default function App() {
 
   const markPremier = async () => {
     if (typeof window !== "undefined") {
-      window.localStorage.setItem("rentmax_premier", "1");
+      safeStorageSet("rentmax_premier", "1");
     }
     setUsageTick((t) => t + 1);
     setShowPremiumBanner(false);
@@ -3467,7 +3522,7 @@ export default function App() {
 
   const markEnterprise = async () => {
     if (typeof window !== "undefined") {
-      window.localStorage.setItem("rentmax_enterprise", "1");
+      safeStorageSet("rentmax_enterprise", "1");
     }
     setUsageTick((t) => t + 1);
     setShowPremiumBanner(false);
@@ -3488,7 +3543,7 @@ export default function App() {
   const readUsage = () => {
     if (typeof window === "undefined") return { exports: 0, autofill: 0 };
     try {
-      const raw = window.localStorage.getItem(usageKey());
+      const raw = safeStorageGet(usageKey());
       const parsed = raw ? JSON.parse(raw) : {};
       return {
         exports: Number(parsed.exports) || 0,
@@ -3500,7 +3555,7 @@ export default function App() {
   };
   const writeUsage = (next) => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem(usageKey(), JSON.stringify(next));
+    safeStorageSet(usageKey(), JSON.stringify(next));
     setUsageTick((t) => t + 1);
   };
   const usage = useMemo(() => readUsage(), [usageTick]);
@@ -3573,10 +3628,10 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const dismissed = window.sessionStorage.getItem("rentmax_dismissed_login_prompt");
+    const dismissed = safeSessionGet("rentmax_dismissed_login_prompt");
     if (dismissed || user) return;
     const timer = window.setTimeout(() => {
-      const dismissedNow = window.sessionStorage.getItem("rentmax_dismissed_login_prompt");
+      const dismissedNow = safeSessionGet("rentmax_dismissed_login_prompt");
       if (!dismissedNow && !user) setShowAuthModal(true);
     }, 60000);
     return () => window.clearTimeout(timer);
@@ -3584,7 +3639,7 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const dismissed = window.sessionStorage.getItem("rentmax_dismissed_premium_banner");
+    const dismissed = safeSessionGet("rentmax_dismissed_premium_banner");
     if (dismissed || hasPremier) return;
     const timer = window.setTimeout(() => {
       if (!hasPremier && Math.random() < 0.55) setShowPremiumBanner(true);
@@ -3846,7 +3901,7 @@ export default function App() {
   const signOut = async () => {
     if (!supabase) return;
     const currentId =
-      typeof window !== "undefined" ? window.localStorage.getItem("rentmax_session_id") : null;
+      typeof window !== "undefined" ? safeStorageGet("rentmax_session_id") : null;
     await supabase.auth.signOut();
     if (currentId) {
       setActiveSessions((prev) => prev.filter((session) => session.id !== currentId));
@@ -3865,7 +3920,7 @@ export default function App() {
     const ok = window.confirm("Sign out all other sessions?");
     if (!ok) return;
     const currentId =
-      typeof window !== "undefined" ? window.localStorage.getItem("rentmax_session_id") : null;
+      typeof window !== "undefined" ? safeStorageGet("rentmax_session_id") : null;
     setActiveSessions((prev) => prev.filter((session) => session.id === currentId));
     const signOutFn = supabase?.auth?.signOut;
     if (typeof signOutFn === "function") {
@@ -4024,12 +4079,12 @@ export default function App() {
         }
       } else if (planFromStripe && supabase && user) {
         if (typeof window !== "undefined") {
-          window.localStorage.removeItem("rentmax_pro");
-          window.localStorage.removeItem("rentmax_premier");
-          window.localStorage.removeItem("rentmax_enterprise");
-          if (planFromStripe === "pro") window.localStorage.setItem("rentmax_pro", "1");
-          if (planFromStripe === "premier") window.localStorage.setItem("rentmax_premier", "1");
-          if (planFromStripe === "enterprise") window.localStorage.setItem("rentmax_enterprise", "1");
+          safeStorageRemove("rentmax_pro");
+          safeStorageRemove("rentmax_premier");
+          safeStorageRemove("rentmax_enterprise");
+          if (planFromStripe === "pro") safeStorageSet("rentmax_pro", "1");
+          if (planFromStripe === "premier") safeStorageSet("rentmax_premier", "1");
+          if (planFromStripe === "enterprise") safeStorageSet("rentmax_enterprise", "1");
         }
         await supabase.auth.updateUser({ data: { plan: planFromStripe } });
         setUsageTick((t) => t + 1);
@@ -5054,7 +5109,7 @@ export default function App() {
       return defaults;
     }
     try {
-      const stored = JSON.parse(window.localStorage.getItem("rentmax_report_columns") || "null");
+      const stored = JSON.parse(safeStorageGet("rentmax_report_columns") || "null");
       return { ...defaults, ...(stored || {}) };
     } catch {
       return defaults;
@@ -5063,30 +5118,30 @@ export default function App() {
   const [savedViews, setSavedViews] = useState(() => {
     if (typeof window === "undefined") return [];
     try {
-      return JSON.parse(window.localStorage.getItem("rentmax_saved_views") || "[]");
+      return JSON.parse(safeStorageGet("rentmax_saved_views") || "[]");
     } catch {
       return [];
     }
   });
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_report_columns", JSON.stringify(columnVisibility));
+    safeStorageSet("rentmax_report_columns", JSON.stringify(columnVisibility));
   }, [columnVisibility]);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_saved_views", JSON.stringify(savedViews));
+    safeStorageSet("rentmax_saved_views", JSON.stringify(savedViews));
   }, [savedViews]);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_report_page", String(currentPage));
+    safeStorageSet("rentmax_report_page", String(currentPage));
   }, [currentPage]);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_report_page_size", String(pageSize));
+    safeStorageSet("rentmax_report_page_size", String(pageSize));
   }, [pageSize]);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("rentmax_server_sort", serverSortEnabled ? "1" : "0");
+    safeStorageSet("rentmax_server_sort", serverSortEnabled ? "1" : "0");
   }, [serverSortEnabled]);
   const [inlineEdit, setInlineEdit] = useState(null);
   const columnDefs = [
@@ -5651,7 +5706,7 @@ export default function App() {
     setNpsStatus("loading");
     logEvent("feedback.nps.submit", { score: npsScore, comment: npsComment.trim() });
     if (typeof window !== "undefined") {
-      window.localStorage.setItem("rentmax_nps_done", "1");
+      safeStorageSet("rentmax_nps_done", "1");
     }
     setTimeout(() => {
       setNpsStatus("success");
@@ -5924,7 +5979,7 @@ export default function App() {
                   onClick={() => {
                     setShowAuthModal(false);
                     if (typeof window !== "undefined") {
-                      window.sessionStorage.setItem("rentmax_dismissed_login_prompt", "1");
+                      safeSessionSet("rentmax_dismissed_login_prompt", "1");
                     }
                   }}
                 >
@@ -6372,7 +6427,7 @@ export default function App() {
                 onClick={() => {
                   setShowPremiumBanner(false);
                   if (typeof window !== "undefined") {
-                    window.sessionStorage.setItem("rentmax_dismissed_premium_banner", "1");
+                    safeSessionSet("rentmax_dismissed_premium_banner", "1");
                   }
                 }}
               >
