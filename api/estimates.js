@@ -190,6 +190,15 @@ function parseAddressParts(raw) {
   return { house, street, city, state, zip, raw: text };
 }
 
+function addressFromUrl(url) {
+  const raw = String(url || "");
+  if (!raw) return "";
+  const match = raw.match(/\/homedetails\/([^/]+)\/\d+_zpid/i);
+  if (!match) return "";
+  const decoded = decodeURIComponent(match[1]).replace(/-/g, " ").trim();
+  return decoded;
+}
+
 function getPropertyAddress(property) {
   const address =
     property?.address ||
@@ -199,6 +208,8 @@ function getPropertyAddress(property) {
     property?.property?.address ||
     property?.hdpData?.homeInfo?.streetAddress ||
     property?.hdpData?.homeInfo?.address ||
+    addressFromUrl(property?.detailUrl) ||
+    addressFromUrl(property?.property_url) ||
     "";
   const city =
     property?.city ||
@@ -445,10 +456,13 @@ export default async function handler(req, res) {
 
   let property = null;
   let props = [];
-  const fetchProps = async (location, statusType = "all") => {
+  const fetchProps = async (location, statusType = "all", keywords) => {
     const params = { location };
     if (RAPIDAPI_SEARCH_PATH === "/propertyExtendedSearch") {
       params.status_type = statusType;
+    }
+    if (RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com" && keywords) {
+      params.keywords = keywords;
     }
     const response = await requestWithRetry(
       {
@@ -486,9 +500,16 @@ export default async function handler(req, res) {
   };
 
   try {
-    props = await fetchProps(address, "all");
+    const targetParts = parseAddressParts(address);
+    const hasStreet = Boolean(targetParts.house && targetParts.street);
+    const keywordHint = hasStreet ? `${targetParts.house} ${targetParts.street}`.trim() : "";
+    const locationHint = RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com"
+      ? extractLocation(address)
+      : address;
+
+    props = await fetchProps(locationHint || address, "all", keywordHint);
     if (!props.length) {
-      props = await fetchProps(address, "ForSale");
+      props = await fetchProps(locationHint || address, "ForSale", keywordHint);
     }
     property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
     const zpid = extractZpid(property);
@@ -498,9 +519,9 @@ export default async function handler(req, res) {
     if (!property) {
       const fallbackLocation = extractLocation(address);
       if (fallbackLocation && fallbackLocation !== address) {
-        props = await fetchProps(fallbackLocation, "all");
+        props = await fetchProps(fallbackLocation, "all", keywordHint);
         if (!props.length) {
-          props = await fetchProps(fallbackLocation, "ForSale");
+          props = await fetchProps(fallbackLocation, "ForSale", keywordHint);
         }
         property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
         const zpid = extractZpid(property);
