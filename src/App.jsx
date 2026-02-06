@@ -2075,6 +2075,8 @@ function AccountPage({
   isPro,
   isPremier,
   isEnterprise,
+  accountTab,
+  onAccountTabChange,
   billingInfo,
   billingStatus,
   billingError,
@@ -2135,7 +2137,6 @@ function AccountPage({
   onSignOutOthers,
   onSignOut,
 }) {
-  const [accountTab, setAccountTab] = useState("user");
   const isPaid = isPro || isPremier || isEnterprise;
   const hasPremier = isPremier || isEnterprise;
   const planLabel = isEnterprise ? "Enterprise" : isPremier ? "Premier" : isPro ? "Pro" : "Free";
@@ -2195,28 +2196,28 @@ function AccountPage({
         <button
           className={`homeTab ${accountTab === "user" ? "homeTabActive" : ""}`}
           type="button"
-          onClick={() => setAccountTab("user")}
+          onClick={() => onAccountTabChange("user")}
         >
           User info
         </button>
         <button
           className={`homeTab ${accountTab === "settings" ? "homeTabActive" : ""}`}
           type="button"
-          onClick={() => setAccountTab("settings")}
+          onClick={() => onAccountTabChange("settings")}
         >
           Settings
         </button>
         <button
           className={`homeTab ${accountTab === "security" ? "homeTabActive" : ""}`}
           type="button"
-          onClick={() => setAccountTab("security")}
+          onClick={() => onAccountTabChange("security")}
         >
           Security
         </button>
         <button
           className={`homeTab ${accountTab === "subscription" ? "homeTabActive" : ""}`}
           type="button"
-          onClick={() => setAccountTab("subscription")}
+          onClick={() => onAccountTabChange("subscription")}
         >
           Subscription
         </button>
@@ -2756,6 +2757,7 @@ function ContactPage() {
 /* ---------- App ---------- */
 export default function App() {
   const [view, setView] = useState("home");
+  const [accountTab, setAccountTab] = useState("user");
   const [rentmaxTab, setRentmaxTab] = useState("input");
   const [wealthTab, setWealthTab] = useState("crypto");
   const [theme] = useState(() => {
@@ -3418,8 +3420,9 @@ export default function App() {
       setMfaError("");
       return;
     }
+    if (view !== "account" || accountTab !== "security") return;
     refreshMfaState();
-  }, [user]);
+  }, [user, view, accountTab]);
 
   useEffect(() => {
     if (!showAuthModal) return;
@@ -3641,6 +3644,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (view === "account") {
+      setAccountTab("user");
+    }
+  }, [view]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("paid") !== "1") return;
@@ -3694,8 +3703,10 @@ export default function App() {
       setAuthError("Sign in to access your account.");
       return;
     }
+    if (accountTab !== "subscription") return;
+    if (billingStatus !== "idle" || billingInfo) return;
     loadBillingInfo();
-  }, [view, user]);
+  }, [view, user, accountTab, billingStatus, billingInfo]);
 
   useEffect(() => {
     if (isEnterprise && view === "pricing") {
@@ -6488,6 +6499,8 @@ export default function App() {
             isPro={isPro}
             isPremier={isPremier}
             isEnterprise={isEnterprise}
+            accountTab={accountTab}
+            onAccountTabChange={setAccountTab}
             billingInfo={billingInfo}
             billingStatus={billingStatus}
             billingError={billingError}
