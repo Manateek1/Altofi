@@ -5125,6 +5125,7 @@ export default function App() {
   };
 
   /* ----- Stripe Checkout (Go Pro) ----- */
+  const PRO_PAYMENT_LINK = "https://buy.stripe.com/3cI00j65z108g6h6a2ffy02";
   const PREMIER_PAYMENT_LINK = "https://buy.stripe.com/9B67sL65z38g3jv0PIffy01";
   async function startCheckout(tier = "pro") {
     if (!user) {
@@ -5140,16 +5141,17 @@ export default function App() {
       alert(isEnterprise ? "You're already Enterprise." : "You're already Premier.");
       return;
     }
-    if (tier === "premier") {
+    if (tier === "pro" || tier === "premier") {
+      const base = tier === "pro" ? PRO_PAYMENT_LINK : PREMIER_PAYMENT_LINK;
       try {
-        const url = new URL(PREMIER_PAYMENT_LINK);
+        const url = new URL(base);
         if (user?.email) {
           url.searchParams.set("prefilled_email", user.email);
         }
         window.location.href = url.toString();
         return;
       } catch {
-        window.location.href = PREMIER_PAYMENT_LINK;
+        window.location.href = base;
         return;
       }
     }
