@@ -2690,14 +2690,18 @@ function AccountPage({
                       <div className="label">{integration.name}</div>
                       <div className="limitNote">{integration.detail}</div>
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span className="label">{integrationToggles[integration.id] ? "On" : "Off"}</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(integrationToggles[integration.id])}
-                        onChange={() => toggleIntegration(integration.id)}
-                      />
-                    </div>
+                    {integration.status === "Coming soon" ? (
+                      <span className="label">Coming soon</span>
+                    ) : (
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span className="label">{integrationToggles[integration.id] ? "On" : "Off"}</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(integrationToggles[integration.id])}
+                          onChange={() => toggleIntegration(integration.id)}
+                        />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -5970,17 +5974,9 @@ export default function App() {
   };
   const activeApiToken = apiTokensByOrg[activeOrgId] || "";
   const integrationList = [
-    { id: "csv", name: "CSV import/export", status: "Active", detail: "Bulk import and export workflows." },
-    { id: "sheets", name: "Google Sheets", status: "Planned", detail: "Sync rent rolls and underwriting sheets." },
-    { id: "excel", name: "Microsoft Excel", status: "Planned", detail: "Push scenarios into Excel templates." },
-    { id: "slack", name: "Slack alerts", status: "Planned", detail: "Notify teams when reports update." },
-    { id: "notion", name: "Notion", status: "Planned", detail: "Publish reports to shared workspaces." },
-    { id: "airtable", name: "Airtable", status: "Planned", detail: "Sync underwriting data to bases." },
-    { id: "quickbooks", name: "QuickBooks", status: "Planned", detail: "Send rent roll snapshots to accounting." },
-    { id: "salesforce", name: "Salesforce", status: "Planned", detail: "Attach reports to pipeline records." },
-    { id: "hubspot", name: "HubSpot", status: "Planned", detail: "Connect investor outreach workflows." },
-    { id: "dropbox", name: "Dropbox", status: "Planned", detail: "Store exports in shared folders." },
-    { id: "box", name: "Box", status: "Planned", detail: "Archive investor packets for teams." },
+    { id: "sheets", name: "Google Sheets", status: "Coming soon", detail: "Sync rent rolls and underwriting sheets." },
+    { id: "excel", name: "Microsoft Excel", status: "Coming soon", detail: "Push scenarios into Excel templates." },
+    { id: "gmail", name: "Gmail", status: "Coming soon", detail: "Send reports and summaries by email." },
   ];
   const brandStyles = (activeBrand?.accent || activeBrand?.accent2)
     ? {
@@ -6805,9 +6801,6 @@ export default function App() {
                 <div className="summaryHeader">
                   <span className="pillTag">AI Summary</span>
                   <div className="summaryTitle">Property Summary</div>
-                  {autofillMeta?.source && (
-                    <span className="summaryMeta">Source: {autofillMeta.source}</span>
-                  )}
                 </div>
                 {autofillMeta?.matchedAddress && (
                   <div className="summaryMeta">Matched: {autofillMeta.matchedAddress}</div>
@@ -7341,9 +7334,6 @@ export default function App() {
               <span className="label">Address</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 {form.address || "-"}
-                {form.address && (
-                  <button className="iconBtn" type="button" aria-label="Copy address" onClick={() => copyToClipboard(form.address)}>Copy</button>
-                )}
               </span>
             </div>
             <div className="row breakdownWide"><span className="label">Beds / Baths / {areaLabelShort}</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
@@ -7361,7 +7351,6 @@ export default function App() {
               <span className="label">Suggested Rent (Mid / Target)</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 {fmtUSD(calc.rentMid)}
-                <button className="iconBtn" type="button" aria-label="Copy suggested rent" onClick={() => copyToClipboard(fmtUSD(calc.rentMid))}>Copy</button>
               </span>
             </div>
             <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
@@ -7382,7 +7371,6 @@ export default function App() {
               <span className="label">Monthly Cash Flow</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }} className={`mono ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>
                 {fmtUSD(calc.monthlyCashFlow)}
-                <button className="iconBtn" type="button" aria-label="Copy monthly cash flow" onClick={() => copyToClipboard(fmtUSD(calc.monthlyCashFlow))}>Copy</button>
               </span>
             </div>
             <div className="row">
@@ -7643,61 +7631,6 @@ export default function App() {
             </div>
 
             <div className="hr" />
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Attachments</span>
-              <span className="muted">Images and documents stay local to this browser.</span>
-            </div>
-            <div className="reportActions">
-              <input
-                ref={fileAttachmentRef}
-                type="file"
-                multiple
-                accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                style={{ display: "none" }}
-                onChange={(e) => {
-                  addAttachments(e.target.files);
-                  e.target.value = "";
-                }}
-              />
-              <button
-                className="btn btnSecondary"
-                type="button"
-                onClick={() => fileAttachmentRef.current?.click()}
-                disabled={!selectedId || isReadOnly || attachmentStatus === "loading"}
-              >
-                {attachmentStatus === "loading" ? "Processing..." : "Upload attachments"}
-              </button>
-              {attachmentError && <span className="limitNote">{attachmentError}</span>}
-            </div>
-            {(selectedScenario?.attachments || []).length === 0 ? (
-              <div className="limitNote">No attachments yet.</div>
-            ) : (
-              <div className="attachmentGrid">
-                {(selectedScenario?.attachments || []).map((att) => {
-                  const ext = att.name?.split(".").pop()?.toUpperCase() || "FILE";
-                  return (
-                    <div key={att.id} className="attachmentCard">
-                      {att.kind === "image" ? (
-                        <img src={att.dataUrl} alt={att.name} className="attachmentThumb" loading="lazy" />
-                      ) : (
-                        <div className="attachmentThumb" style={{ display: "grid", placeItems: "center" }}>
-                          <span className="label">{ext}</span>
-                        </div>
-                      )}
-                      <div className="attachmentTitle">{att.name}</div>
-                      <div className="attachmentMeta">{formatBytes(att.size)}{att.optimized ? " • optimized" : ""}</div>
-                      <div className="reportActions">
-                        <a className="btn btnSecondary" href={att.dataUrl} download={att.name}>Download</a>
-                        <button className="ghostBtn" type="button" onClick={() => removeAttachment(att.id)} disabled={isReadOnly}>
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
             {selectedScenario?.deletedAt && (
               <>
                 <div className="hr" />
@@ -7721,30 +7654,6 @@ export default function App() {
             </div>
           </div>
         )}
-        <section className="card" style={{ marginTop: 14 }}>
-          <div className="row" style={{ paddingTop: 0 }}>
-            <span className="label">What changed since last export</span>
-            <span className="mono">
-              {lastExportAt ? formatDate(lastExportAt, { dateStyle: "medium", timeStyle: "short" }) : "No export yet"}
-            </span>
-          </div>
-          {lastExportAt ? (
-            exportDiff.length === 0 ? (
-              <div className="limitNote">No changes since the last export.</div>
-            ) : (
-              <div style={{ display: "grid", gap: 8 }}>
-                {exportDiff.slice(0, 10).map((change) => (
-                  <div key={change.key} className="row" style={{ paddingTop: 0 }}>
-                    <span className="label">{change.label}</span>
-                    <span className="mono">{change.before || "—"} {"->"} {change.after || "—"}</span>
-                  </div>
-                ))}
-              </div>
-            )
-          ) : (
-            <div className="limitNote">Export a report to start tracking changes.</div>
-          )}
-        </section>
         {jobs.length > 0 && (
           <section className="card" style={{ marginTop: 14 }}>
             <div className="row" style={{ paddingTop: 0 }}>
@@ -8177,13 +8086,6 @@ export default function App() {
         )}
         <div className="footerNote">Registered to RentMaxAI</div>
           </div>
-          {autofillStatus === "loading" && (
-            <div className="rentmaxOverlay">
-              <div className="rentmaxOverlayCard">
-                Loading rent + comps...
-              </div>
-            </div>
-          )}
           </div>
         )}
           </div>
