@@ -5888,7 +5888,6 @@ export default function App() {
   const emailVerified = Boolean(user?.email_confirmed_at);
   const isActionBusy = [
     cloudStatus,
-    autofillStatus,
     billingStatus,
     portalStatus,
   ].includes("loading");
