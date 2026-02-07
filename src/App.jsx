@@ -1567,18 +1567,6 @@ const IMAGE_QUALITY = 0.82;
 function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
   return (
     <div>
-      {showChecklist && (
-        <section className="onboardingCard" style={{ marginBottom: 20 }}>
-          <div className="row" style={{ paddingTop: 0 }}>
-            <span className="label">Getting started</span>
-            <button className="ghostBtn" type="button" onClick={onDismissChecklist}>Dismiss</button>
-          </div>
-          {checklistItems.map((item) => (
-            <div key={item.id} className={`checkItem ${item.done ? "checkDone" : ""}`}>
-              <span>{item.done ? "✓" : "•"}</span>
-              <span>{item.label}</span>
-            </div>
-          ))}
           <div className="reportActions" style={{ marginTop: 8 }}>
             <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>Start in RentMax</button>
             <button className="btn btnSecondary" type="button" onClick={onLaunchWealthmax}>Explore WealthMax</button>
