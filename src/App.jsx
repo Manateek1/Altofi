@@ -1916,6 +1916,21 @@ function PricingPage({
       ],
     };
   })();
+  const primaryCta = (() => {
+    if (isEnterprise) {
+      return { label: "You're Enterprise", onClick: () => {}, disabled: true };
+    }
+    if (isPremier) {
+      return { label: "Upgrade to Enterprise", onClick: onContactSales, disabled: false };
+    }
+    if (isPro) {
+      return { label: "Upgrade to Premier", onClick: () => onStartPro("premier"), disabled: false };
+    }
+    if (!isSignedIn) {
+      return { label: "Sign in to upgrade", onClick: onRequireAuth, disabled: false };
+    }
+    return { label: "Upgrade to Pro", onClick: () => onStartPro("pro"), disabled: false };
+  })();
   return (
     <div>
       <section className="premiumHero">
@@ -1929,10 +1944,10 @@ function PricingPage({
           <button
             className="btn btnPrimary"
             type="button"
-            onClick={isSignedIn ? () => onStartPro("pro") : onRequireAuth}
-            disabled={isPaid}
+            onClick={primaryCta.onClick}
+            disabled={primaryCta.disabled}
           >
-            {isEnterprise ? "You're Enterprise" : (isPremier ? "You're Premier" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")))}
+            {primaryCta.label}
           </button>
           <button className="ghostBtn" type="button" onClick={onContactSales}>Contact sales</button>
         </div>
