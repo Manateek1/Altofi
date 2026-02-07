@@ -993,6 +993,15 @@ function Styles() {
         padding: 28px;
         box-shadow: 0 30px 60px -40px var(--shadow);
       }
+      .authModal.authModalAuth {
+        width: min(50vw, 860px);
+        padding: 32px;
+      }
+      @media (max-width: 900px) {
+        .authModal.authModalAuth {
+          width: min(92vw, 720px);
+        }
+      }
       .authModalHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 16px; }
       .authModalTitle { margin: 0; font-size: 20px; }
       .authModalSubtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
@@ -3316,7 +3325,7 @@ export default function App() {
   const [authLastName, setAuthLastName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
-  const [authConfirmPassword, setAuthConfirmPassword] = useState("");
+  const [showResendVerification, setShowResendVerification] = useState(false);
   const [authStatus, setAuthStatus] = useState("idle");
   const [authError, setAuthError] = useState("");
   const [authInfo, setAuthInfo] = useState("");
@@ -3519,7 +3528,14 @@ export default function App() {
     setAuthMode("signup");
     setAuthError("");
     setAuthInfo("");
+    setShowResendVerification(false);
   }, [showAuthModal]);
+
+  useEffect(() => {
+    if (authMode !== "signin") {
+      setShowResendVerification(false);
+    }
+  }, [authMode]);
 
   const isEnterprise = useMemo(() => {
     if (typeof window !== "undefined") {
@@ -3839,6 +3855,7 @@ export default function App() {
     setAuthStatus("loading");
     setAuthError("");
     setAuthInfo("");
+    setShowResendVerification(false);
     const { error } = await supabase.auth.signInWithOtp({
       email: authEmail.trim(),
       options: {
@@ -3852,6 +3869,7 @@ export default function App() {
       return;
     }
     setAuthInfo("Sign-in link sent. Check your inbox to continue.");
+    setShowResendVerification(true);
   };
 
   const signInWithSSO = async () => {
@@ -3907,10 +3925,6 @@ export default function App() {
     }
     if (authPassword.length < 8) {
       setAuthError("Password must be at least 8 characters.");
-      return;
-    }
-    if (authPassword !== authConfirmPassword) {
-      setAuthError("Passwords do not match.");
       return;
     }
     setAuthStatus("loading");
@@ -6113,7 +6127,7 @@ export default function App() {
             aria-modal="true"
             onClick={() => setShowAuthModal(false)}
           >
-            <div className="authModal" onClick={(e) => e.stopPropagation()}>
+            <div className="authModal authModalAuth" onClick={(e) => e.stopPropagation()}>
               <div className="authModalHeader">
                 <div>
                   <p className="authModalTitle">{authMode === "signup" ? "Create account" : "Sign in"}</p>
@@ -6142,11 +6156,6 @@ export default function App() {
                 <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
                 <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
               </div>
-              {authMode === "signup" && (
-                <div className="cloudRow" style={{ marginTop: 10 }}>
-                  <input className="inputSm cloudInput" type="password" placeholder="Confirm password" value={authConfirmPassword} onChange={(e)=>setAuthConfirmPassword(e.target.value)} />
-                </div>
-              )}
               <div className="cloudRow" style={{ marginTop: 10 }}>
                 {authMode === "signup" ? (
                   <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>
@@ -6163,7 +6172,7 @@ export default function App() {
                   </>
                 )}
               </div>
-              {authMode === "signin" && (
+              {authMode === "signin" && showResendVerification && (
                 <div className="cloudRow" style={{ marginTop: 10 }}>
                   <button className="ghostBtn" type="button" onClick={() => resendVerificationEmail(authEmail)}>
                     Resend verification email
