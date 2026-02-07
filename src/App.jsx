@@ -2011,6 +2011,7 @@ function PricingPage({
             <li><strong>Single Sign-On</strong> for secure team access.</li>
             <li><strong>Priority support</strong> for faster turnaround.</li>
             <li><strong>Unlimited exports</strong> in CSV, PDF, and JSON.</li>
+            <li><strong>Unlimited autofills</strong> across rent bands and market pricing.</li>
           </ul>
           <div className="reportActions">
             <button
@@ -2259,11 +2260,42 @@ function AccountPage({
   const autofillLeft = autofillLimit === Infinity ? null : Math.max(0, autofillLimit - (usage?.autofill || 0));
   const exportPct = exportLimit === Infinity ? 0 : Math.min(100, Math.round(((usage?.exports || 0) / exportLimit) * 100));
   const autofillPct = autofillLimit === Infinity ? 0 : Math.min(100, Math.round(((usage?.autofill || 0) / autofillLimit) * 100));
-  const integrationStatusClass = (status) => {
-    if (status === "Active") return "statusActive";
-    if (status === "Available") return "statusTrial";
-    if (status === "Locked") return "statusInactive";
-    return "statusInactive";
+  const integrationStorageKey = `rentmax_integration_toggles_${activeOrgId || "org_main"}`;
+  const buildIntegrationToggles = (stored, list) => {
+    const next = {};
+    (list || []).forEach((integration) => {
+      const storedValue = stored?.[integration.id];
+      next[integration.id] = typeof storedValue === "boolean" ? storedValue : integration.status === "Active";
+    });
+    return next;
+  };
+  const [integrationToggles, setIntegrationToggles] = useState(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = safeStorageGet(integrationStorageKey);
+      const stored = raw ? JSON.parse(raw) : {};
+      return buildIntegrationToggles(stored, integrations);
+    } catch {
+      return buildIntegrationToggles({}, integrations);
+    }
+  });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = safeStorageGet(integrationStorageKey);
+      const stored = raw ? JSON.parse(raw) : {};
+      setIntegrationToggles(buildIntegrationToggles(stored, integrations));
+    } catch {
+      setIntegrationToggles(buildIntegrationToggles({}, integrations));
+    }
+  }, [integrationStorageKey, integrations]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!hasPremier) return;
+    safeStorageSet(integrationStorageKey, JSON.stringify(integrationToggles));
+  }, [integrationStorageKey, integrationToggles, hasPremier]);
+  const toggleIntegration = (id) => {
+    setIntegrationToggles((prev) => ({ ...prev, [id]: !prev?.[id] }));
   };
   const apiLocked = !hasPremier;
   const brandingLocked = !hasPremier;
@@ -2649,20 +2681,29 @@ function AccountPage({
             </div>
           </article>
 
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Integrations</h3>
-            <div style={{ display: "grid", gap: 10 }}>
-              {(integrations || []).map((integration) => (
-                <div key={integration.id} className="row" style={{ paddingTop: 0 }}>
-                  <div>
-                    <div className="label">{integration.name}</div>
-                    <div className="limitNote">{integration.detail}</div>
+          {hasPremier && (
+            <article className="homeCard">
+              <h3 className="homeCardTitle">Integrations</h3>
+              <div style={{ display: "grid", gap: 10 }}>
+                {(integrations || []).map((integration) => (
+                  <div key={integration.id} className="toggleRow" style={{ paddingTop: 0 }}>
+                    <div>
+                      <div className="label">{integration.name}</div>
+                      <div className="limitNote">{integration.detail}</div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span className="label">{integrationToggles[integration.id] ? "On" : "Off"}</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(integrationToggles[integration.id])}
+                        onChange={() => toggleIntegration(integration.id)}
+                      />
+                    </div>
                   </div>
-                  <span className={`statusPill ${integrationStatusClass(integration.status)}`}>{integration.status}</span>
-                </div>
-              ))}
-            </div>
-          </article>
+                ))}
+              </div>
+            </article>
+          )}
 
           {hasPremier && (
             <article className="homeCard">
@@ -5916,17 +5957,16 @@ export default function App() {
   const activeApiToken = apiTokensByOrg[activeOrgId] || "";
   const integrationList = [
     { id: "csv", name: "CSV import/export", status: "Active", detail: "Bulk import and export workflows." },
-    { id: "zapier", name: "Zapier", status: "Planned", detail: "Trigger automations and CRM workflows." },
     { id: "sheets", name: "Google Sheets", status: "Planned", detail: "Sync rent rolls and underwriting sheets." },
-    { id: "webhooks", name: "Webhooks", status: "Planned", detail: "Push events to internal systems." },
-    ...(hasPremier
-      ? [{
-          id: "api",
-          name: "Public API",
-          status: activeApiToken ? "Active" : "Available",
-          detail: "Connect your internal tools securely.",
-        }]
-      : []),
+    { id: "excel", name: "Microsoft Excel", status: "Planned", detail: "Push scenarios into Excel templates." },
+    { id: "slack", name: "Slack alerts", status: "Planned", detail: "Notify teams when reports update." },
+    { id: "notion", name: "Notion", status: "Planned", detail: "Publish reports to shared workspaces." },
+    { id: "airtable", name: "Airtable", status: "Planned", detail: "Sync underwriting data to bases." },
+    { id: "quickbooks", name: "QuickBooks", status: "Planned", detail: "Send rent roll snapshots to accounting." },
+    { id: "salesforce", name: "Salesforce", status: "Planned", detail: "Attach reports to pipeline records." },
+    { id: "hubspot", name: "HubSpot", status: "Planned", detail: "Connect investor outreach workflows." },
+    { id: "dropbox", name: "Dropbox", status: "Planned", detail: "Store exports in shared folders." },
+    { id: "box", name: "Box", status: "Planned", detail: "Archive investor packets for teams." },
   ];
   const brandStyles = (activeBrand?.accent || activeBrand?.accent2)
     ? {
