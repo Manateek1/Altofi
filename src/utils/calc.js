@@ -68,6 +68,10 @@ export function runCalc(values) {
   const breakEvenRent = denom > 0 ? monthlyFixed / denom : null;
   const breakEvenOcc = rentMid > 0 ? Math.max(0, Math.min(1, (monthlyFixed / rentMid) + (mgmtPct / 100))) : null;
 
+  const opExAnnual = toNum(v.propertyTaxAnnual) + ((ins + hoa + maint) * 12);
+  const expenseRatio = rentMid > 0 ? (opExAnnual / (rentMid * 12)) * 100 : null;
+  const grossYield = purchasePrice > 0 ? ((rentMid * 12) / purchasePrice) * 100 : null;
+
   return {
     rentLow, rentMid, rentHigh,
     vacancy, mgmtFee, effectiveRentMid,
@@ -79,5 +83,6 @@ export function runCalc(values) {
     dscr, cashOnCash,
     breakEvenRent, breakEvenOcc,
     purchasePrice, loanAmount, downPct, ratePct, termYears, closingPct, pmiPct, capexAnnual,
+    annualDebt, cashInvested, opExAnnual, expenseRatio, grossYield,
   };
 }

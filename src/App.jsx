@@ -3,6 +3,7 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  Legend,
   XAxis,
   YAxis,
   Tooltip,
@@ -317,12 +318,14 @@ function Styles() {
         .tableWrap.tablePrimary { display: none; }
         .tableCards { display: grid; }
         .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .metricGridCompact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .financeGrid { grid-template-columns: 1fr; }
         .breakdownGrid { grid-template-columns: 1fr; }
         .underwritingSplit { grid-template-columns: 1fr; }
       }
       @media (max-width: 620px) {
         .metricGrid { grid-template-columns: 1fr; }
+        .metricGridCompact { grid-template-columns: 1fr; }
         .snapshotActions { justify-content: flex-start; }
       }
 
@@ -453,6 +456,8 @@ function Styles() {
       }
       .summaryHeader { display:flex; align-items:center; gap:10px; margin-bottom: 10px; flex-wrap: wrap; }
       .summaryTitle { font-size: 13px; color: var(--muted); margin: 0; letter-spacing: 0.12em; text-transform: uppercase; }
+      .summaryMeta { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+      .summaryHeader .summaryMeta { margin-left: auto; }
       .summaryBody { white-space: pre-wrap; font-size: 14px; color: var(--ink); line-height: 1.7; }
       .summaryDetailed { display: grid; gap: 12px; }
       .summaryLine { margin: 0; }
@@ -461,6 +466,10 @@ function Styles() {
       .summaryLabel { font-weight: 600; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
+      .summarySignals { display: grid; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+      .summarySignal { display:flex; align-items:center; justify-content:space-between; gap: 12px; font-size: 13px; }
+      .summarySignalLabel { color: var(--muted); }
+      .summarySignalValue { font-weight: 600; color: var(--ink); }
       .theme-dark .summaryBox { background: var(--card); border-color: var(--border); }
       .theme-dark .summaryTitle { color: var(--muted); }
       .theme-dark .summaryBody { color: var(--ink); }
@@ -493,6 +502,7 @@ function Styles() {
         background: var(--card);
         font-weight: 600;
         box-shadow: 0 16px 28px -22px var(--shadow);
+        text-align: center;
       }
       .rentmaxTabs { display:flex; gap:10px; flex-wrap:wrap; margin: 18px 0 6px; }
       .rentmaxTab {
@@ -831,11 +841,34 @@ function Styles() {
       .snapshotHeader { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
       .snapshotTitle { margin: 4px 0 0; font-size: 24px; font-weight: 700; }
       .snapshotActions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; }
+      .snapshotActionsCompact { justify-content: space-between; gap: 8px; }
+      .toolbarGroup { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+      .btnCompact { padding: 6px 10px; font-size: 12px; }
+      .inputCompact, .selectCompact { height: 34px; }
       .snapshotLabel { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
       .metricGrid { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+      .metricGridCompact { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
       .metricCard { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--card); }
       .metricValue { font-size: 18px; font-weight: 700; }
       .metricHint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+      .analysisCards { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+      .analysisCard { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--card); }
+      .analysisValue { font-size: 18px; font-weight: 700; }
+      .analysisHint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+      .analysisSplit { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+      .analysisPanel { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--card); }
+      .analysisPanelHeader { display:flex; align-items:center; justify-content:space-between; gap: 10px; margin-bottom: 8px; }
+      .analysisList { display:grid; gap: 6px; }
+      .analysisRow { display:flex; align-items:center; justify-content:space-between; gap: 12px; font-size: 13px; }
+      .mixBar { display:flex; height: 10px; border-radius: 999px; overflow:hidden; background: var(--border-soft); }
+      .mixSegment { height: 100%; }
+      .mixLegend { display:grid; gap: 6px; margin-top: 10px; }
+      .mixLegendItem { display:flex; align-items:center; justify-content:space-between; gap: 10px; font-size: 12px; }
+      .mixDot { width: 8px; height: 8px; border-radius: 999px; display:inline-block; }
+      .gaugeTrack { height: 10px; border-radius: 999px; background: var(--border-soft); overflow:hidden; }
+      .gaugeFill { height: 100%; background: var(--accent); }
+      .flagList { display:flex; flex-wrap:wrap; gap: 6px; margin-top: 8px; }
+      .flagChip { border: 1px solid var(--border); border-radius: 999px; padding: 4px 8px; font-size: 11px; background: rgba(219,165,91,0.15); }
       .breakdownGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
       .breakdownGrid .hr { grid-column: 1 / -1; }
       .breakdownGrid .row { padding: 6px 0; }
@@ -1350,6 +1383,68 @@ const formatDate = (value, options = { dateStyle: "medium" }) => {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(locale, options).format(date);
+};
+
+const extractAutofillMeta = (payload) => {
+  if (!payload || typeof payload !== "object") return null;
+  const property = payload.property || payload.propertyDetails || payload.data?.property || payload.home || null;
+  const addressObj = property?.address && typeof property.address === "object" ? property.address : null;
+  const address =
+    payload.matchedAddress ||
+    addressObj?.streetAddress ||
+    addressObj?.street ||
+    property?.streetAddress ||
+    property?.address ||
+    "";
+  const city = addressObj?.city || property?.city || "";
+  const state = addressObj?.state || property?.state || "";
+  const zipcode = addressObj?.zipcode || property?.zipcode || property?.zip || "";
+  const status =
+    property?.listingStatus ||
+    property?.homeStatus ||
+    property?.status ||
+    property?.listingStatusType ||
+    "";
+  const homeType =
+    property?.homeType ||
+    property?.propertyType ||
+    property?.propertyTypeDimension ||
+    "";
+  const daysOn =
+    property?.daysOnZillow ||
+    property?.timeOnZillow ||
+    property?.daysOnMarket ||
+    null;
+  const yearBuilt = property?.yearBuilt || property?.resoFacts?.yearBuilt || null;
+  const price = property?.price ?? payload.price ?? payload.homeValue ?? payload.propertyValue ?? null;
+  const zestimate = property?.zestimate ?? payload.zestimate ?? null;
+  const rentZestimate = property?.rentZestimate ?? payload.estRent ?? payload.rentEstimate ?? null;
+  const livingArea = property?.livingArea || property?.livingAreaValue || payload.sqft || null;
+  const lotArea = property?.lotAreaValue || property?.lotSize || null;
+  const lotUnit = property?.lotAreaUnit || property?.lotAreaUnits || "";
+  const zpid = property?.zpid || payload.zpid || null;
+  const detailUrl = property?.detailUrl || property?.hdpUrl || payload.zillowURL || "";
+  return {
+    source: payload.source || "",
+    matchedAddress: payload.matchedAddress || "",
+    address,
+    city,
+    state,
+    zipcode,
+    status,
+    homeType,
+    daysOn,
+    yearBuilt,
+    price,
+    zestimate,
+    rentZestimate,
+    livingArea,
+    lotArea,
+    lotUnit,
+    compsCount: payload.compsCount,
+    zpid,
+    detailUrl,
+  };
 };
 
 const getSessionLabel = () => {
@@ -2866,6 +2961,7 @@ export default function App() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiSummary, setAiSummary] = useState("");
   const [aiSummaryError, setAiSummaryError] = useState("");
+  const [autofillMeta, setAutofillMeta] = useState(null);
   const [user, setUser] = useState(null);
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
@@ -3235,6 +3331,7 @@ export default function App() {
   const [cloudStatus, setCloudStatus] = useState("idle");
   const [cloudError, setCloudError] = useState("");
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [reportActionsMenuOpen, setReportActionsMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [importMenuOpen, setImportMenuOpen] = useState(false);
   const [showPremiumBanner, setShowPremiumBanner] = useState(false);
@@ -4276,6 +4373,7 @@ export default function App() {
           cacheTtlMs: 1000 * 60 * 20,
         }
       );
+      setAutofillMeta(extractAutofillMeta(json));
 
       if (json?.beds) setFieldExternal("beds", String(json.beds));
       if (json?.baths) setFieldExternal("baths", String(json.baths));
@@ -4317,6 +4415,7 @@ export default function App() {
       const message = supportMessage(err, "Autofill failed.");
       setAutofillError(message);
       setAiSummary("");
+      setAutofillMeta(null);
       logEvent("autofill.error", { address, error: message });
     }
   };
@@ -5348,6 +5447,74 @@ export default function App() {
     }));
   }, [portfolio]);
 
+  const analysisChartData = useMemo(() => {
+    return portfolio.slice(0, 8).map((row) => ({
+      name: row.name.length > 12 ? `${row.name.slice(0, 12)}...` : row.name,
+      rent: Math.round(row.rent || 0),
+      cashFlow: Math.round(row.cf || 0),
+      capRate: row.cap == null ? null : Math.round(row.cap * 100) / 100,
+      dscr: row.dscr == null ? null : Math.round(row.dscr * 100) / 100,
+      coc: row.coc == null ? null : Math.round(row.coc * 100) / 100,
+    }));
+  }, [portfolio]);
+
+  const comparisonRows = useMemo(() => {
+    const byId = new Map(scenariosForOrg.map((s) => [s.id, s]));
+    const baseIds = compareIds.length ? compareIds : selectedId ? [selectedId] : [];
+    const rows = baseIds
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((s) => {
+        const k = runCalc(s.values || {});
+        return {
+          id: s.id,
+          name: s.name,
+          address: s.values?.address || "",
+          rent: toNum(s.values?.targetRent),
+          cf: k.monthlyCashFlow,
+          cap: k.capRate,
+          dscr: k.dscr,
+          coc: k.cashOnCash,
+          updatedAt: s.updatedAt || s.createdAt,
+        };
+      });
+    if (rows.length < 2) {
+      const existing = new Set(rows.map((row) => row.id));
+      portfolio.forEach((row) => {
+        if (rows.length >= 3) return;
+        if (existing.has(row.id)) return;
+        rows.push({
+          id: row.id,
+          name: row.name,
+          address: row.address || "",
+          rent: row.rent,
+          cf: row.cf,
+          cap: row.cap,
+          dscr: row.dscr,
+          coc: row.coc,
+          updatedAt: row.updatedAt,
+        });
+      });
+    }
+    return rows.slice(0, 4);
+  }, [compareIds, selectedId, scenariosForOrg, portfolio]);
+
+  const expenseMix = useMemo(() => {
+    const items = [
+      { label: "Debt service", value: calc.monthlyPI, color: "#1f3e44" },
+      { label: "Taxes", value: calc.taxMonthly, color: "#b08b5b" },
+      { label: "Ops + PMI", value: calc.otherFixed, color: "#2c6c61" },
+    ];
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    return {
+      total,
+      items: items.map((item) => ({
+        ...item,
+        pct: total > 0 ? (item.value / total) * 100 : 0,
+      })),
+    };
+  }, [calc]);
+
   useEffect(() => {
     if (chartsVisible) return;
     if (typeof window === "undefined") return;
@@ -5548,6 +5715,41 @@ export default function App() {
       .filter(Boolean)
       .map((line) => line.replace(/\*\*/g, ""));
   }, [aiSummary]);
+  const summarySignals = useMemo(() => {
+    const signals = [];
+    if (Number.isFinite(calc.monthlyCashFlow)) {
+      const label = calc.monthlyCashFlow >= 0 ? "Positive cash flow" : "Negative cash flow";
+      signals.push({ label, value: `${fmtUSD(calc.monthlyCashFlow)} / mo` });
+    }
+    if (calc.dscr != null) {
+      const dscrLabel = calc.dscr >= 1.2 ? "DSCR healthy" : "DSCR below 1.2";
+      signals.push({ label: dscrLabel, value: (Math.round(calc.dscr * 100) / 100).toFixed(2) });
+    }
+    if (calc.breakEvenRent != null) {
+      signals.push({ label: "Break-even rent", value: fmtUSD(calc.breakEvenRent) });
+    }
+    if (calc.breakEvenOcc != null) {
+      signals.push({ label: "Break-even occupancy", value: fmtPct(calc.breakEvenOcc * 100) });
+    }
+    if (calc.cashOnCash != null) {
+      signals.push({ label: "Cash-on-cash", value: fmtPct(calc.cashOnCash) });
+    }
+    if (autofillMeta?.compsCount != null) {
+      signals.push({ label: "Comps matched", value: String(autofillMeta.compsCount) });
+    }
+    if (autofillMeta?.status) {
+      signals.push({ label: "Listing status", value: String(autofillMeta.status) });
+    }
+    return signals.slice(0, 7);
+  }, [autofillMeta, calc]);
+  const riskFlags = useMemo(() => {
+    const flags = [];
+    if (calc.monthlyCashFlow < 0) flags.push("Negative cash flow");
+    if (calc.dscr != null && calc.dscr < 1.1) flags.push("DSCR under 1.10");
+    if (calc.breakEvenOcc != null && calc.breakEvenOcc > 0.9) flags.push("Break-even occupancy above 90%");
+    if (calc.expenseRatio != null && calc.expenseRatio > 50) flags.push("OpEx ratio above 50%");
+    return flags;
+  }, [calc]);
 
   const renderSummaryLine = (line, idx) => {
     const isBullet = line.startsWith("-") || line.startsWith("•");
@@ -6606,6 +6808,14 @@ export default function App() {
             >
               Performance
             </button>
+            <button
+              className={`rentmaxTab ${rentmaxTab === "analysis" ? "rentmaxTabActive" : ""}`}
+              type="button"
+              data-testid="rentmax-tab-analysis"
+              onClick={() => setRentmaxTab("analysis")}
+            >
+              Analytics
+            </button>
           </div>
           {rentmaxTab === "output" && (
             <div className="summaryCenterWrap">
@@ -6613,13 +6823,29 @@ export default function App() {
                 <div className="summaryHeader">
                   <span className="pillTag">AI Summary</span>
                   <div className="summaryTitle">Property Summary</div>
+                  {autofillMeta?.source && (
+                    <span className="summaryMeta">Source: {autofillMeta.source}</span>
+                  )}
                 </div>
+                {autofillMeta?.matchedAddress && (
+                  <div className="summaryMeta">Matched: {autofillMeta.matchedAddress}</div>
+                )}
                 {aiSummary ? (
                   <div className="summaryBody summaryDetailed">
                     {summaryLines.map(renderSummaryLine)}
                   </div>
                 ) : (
                   <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
+                )}
+                {summarySignals.length > 0 && (
+                  <div className="summarySignals">
+                    {summarySignals.map((signal, idx) => (
+                      <div key={`${signal.label}-${idx}`} className="summarySignal">
+                        <span className="summarySignalLabel">{signal.label}</span>
+                        <span className="summarySignalValue">{signal.value}</span>
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
               </div>
@@ -6865,128 +7091,153 @@ export default function App() {
               </div>
             </div>
             <div className="barSticky">
-              <div className="bar snapshotActions">
-                <input
-                  className="inputSm"
-                  data-testid="report-name-input"
-                  type="text"
-                  value={scenarioName}
-                  onChange={(e) => setScenarioName(e.target.value)}
-                  placeholder="Report name"
-                  disabled={isReadOnly}
-                />
-                <button className="btn btnPrimary" data-testid="save-report-button" type="button" onClick={updateCurrentScenario} disabled={isReadOnly}>
-                  {selectedId ? "Save report" : "Save"}
-                </button>
-                {selectedId && (
-                  <button className="btn btnSecondary" type="button" onClick={saveScenario} disabled={isReadOnly}>Save copy</button>
-                )}
-                <button className="btn btnSecondary" type="button" onClick={revertToLastSaved} disabled={!isDirty || isReadOnly}>Revert</button>
-                <select className="selectSm" ref={selectRef} value={selectedId} onChange={(e)=>setSelectedId(e.target.value)}>
-                  <option value="">Load report...</option>
-                  {scenariosForOrg.map((s)=>(
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-                <button className="btn btnSecondary" type="button" onClick={() => selectedId && loadScenario(selectedId)} disabled={!selectedId}>Load</button>
-                <button className="btn btnSecondary" type="button" onClick={renameScenario} disabled={!selectedId || isReadOnly}>Rename Report</button>
-                <button className="btn btnSecondary" type="button" onClick={() => selectedId && duplicateScenario(selectedId)} disabled={!selectedId || isReadOnly}>Duplicate Report</button>
-                <button className="btn btnDanger" type="button" onClick={deleteScenario} disabled={!selectedId || isReadOnly}>Delete Report</button>
-
-                {/* NEW: Go Pro (Stripe Checkout) */}
-                <div className="menuWrap">
-                  <button
-                    className="btn btnSecondary"
-                    type="button"
-                    onClick={() => {
-                      setExportMenuOpen((o) => !o);
-                      setImportMenuOpen(false);
-                    }}
-                    disabled={!canExport}
-                  >
-                    Export
+              <div className="bar snapshotActions snapshotActionsCompact">
+                <div className="toolbarGroup">
+                  <input
+                    className="inputSm inputCompact"
+                    data-testid="report-name-input"
+                    type="text"
+                    value={scenarioName}
+                    onChange={(e) => setScenarioName(e.target.value)}
+                    placeholder="Report name"
+                    disabled={isReadOnly}
+                  />
+                  <button className="btn btnPrimary btnCompact" data-testid="save-report-button" type="button" onClick={updateCurrentScenario} disabled={isReadOnly}>
+                    {selectedId ? "Save report" : "Save"}
                   </button>
-                  {exportMenuOpen && (
-                    <div className="menuList">
-                      {!canExport && (
-                        <div className="limitNote">Viewer role cannot export reports.</div>
-                      )}
-                      <button className="btn" type="button" onClick={downloadCSV} disabled={!canExport}>
-                        Export Report CSV
-                      </button>
-                      <button className="btn" type="button" onClick={() => setPdfPreviewOpen(true)} disabled={!canExport}>
-                        Preview PDF
-                      </button>
-                      <button className="btn" type="button" onClick={printPDF} disabled={!canExport}>
-                        Print/PDF
-                      </button>
-                      <div className="limitNote">Template</div>
-                      <select
-                        className="selectSm"
-                        value={exportTemplate}
-                        onChange={(e) => setExportTemplate(e.target.value)}
-                        style={{ width: "100%" }}
-                        disabled={!canExport}
-                      >
-                        <option value="lender">Lender</option>
-                        <option value="investor">Investor</option>
-                        <option value="internal">Internal</option>
-                      </select>
-                      <button className="btn" type="button" onClick={exportJSON} disabled={!isPaid || !canExport}>
-                        Export Reports JSON {isPaid ? "" : "(Pro+)"}
-                      </button>
-                      {exportLimit !== Infinity && (
-                        <div className="limitNote">
-                          {isPro ? "Pro plan" : "Free plan"} exports left this month: {exportsLeft}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <div className="menuWrap">
+                    <button
+                      className="btn btnSecondary btnCompact"
+                      type="button"
+                      onClick={() => {
+                        setReportActionsMenuOpen((o) => !o);
+                        setExportMenuOpen(false);
+                        setImportMenuOpen(false);
+                      }}
+                    >
+                      Report actions
+                    </button>
+                    {reportActionsMenuOpen && (
+                      <div className="menuList">
+                        {selectedId && (
+                          <button className="btn" type="button" onClick={saveScenario} disabled={isReadOnly}>Save copy</button>
+                        )}
+                        <button className="btn" type="button" onClick={revertToLastSaved} disabled={!isDirty || isReadOnly}>Revert</button>
+                        <button className="btn" type="button" onClick={renameScenario} disabled={!selectedId || isReadOnly}>Rename Report</button>
+                        <button className="btn" type="button" onClick={() => selectedId && duplicateScenario(selectedId)} disabled={!selectedId || isReadOnly}>Duplicate Report</button>
+                        <button className="btn btnDanger" type="button" onClick={deleteScenario} disabled={!selectedId || isReadOnly}>Delete Report</button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="menuWrap">
-                  <button
-                    className="btn btnSecondary"
-                    type="button"
-                    onClick={() => {
-                      if (isReadOnly) return;
-                      setImportMenuOpen((o) => !o);
-                      setExportMenuOpen(false);
-                    }}
-                    disabled={isReadOnly}
-                  >
-                    Import
-                  </button>
-                  {importMenuOpen && (
-                    <div className="menuList">
-                      <input
-                        ref={fileJsonRef}
-                        type="file"
-                        accept="application/json"
-                        style={{ display: "none" }}
-                        onChange={(e) => {
-                          importJSON(e.target.files?.[0]);
-                          e.target.value = "";
-                        }}
-                      />
-                      <button className="btn" type="button" onClick={()=>fileJsonRef.current?.click()}>
-                        Import Reports JSON
-                      </button>
-                      <input
-                        ref={fileCsvRef}
-                        type="file"
-                        accept=".csv,text/csv"
-                        style={{ display: "none" }}
-                        onChange={(e) => {
-                          onImportCSV(e.target.files?.[0]);
-                          e.target.value = "";
-                        }}
-                      />
-                      <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()}>
-                        Import CSV
-                      </button>
-                    </div>
-                  )}
+                <div className="toolbarGroup">
+                  <select className="selectSm selectCompact" ref={selectRef} value={selectedId} onChange={(e)=>setSelectedId(e.target.value)}>
+                    <option value="">Load report...</option>
+                    {scenariosForOrg.map((s)=>(
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                  <button className="btn btnSecondary btnCompact" type="button" onClick={() => selectedId && loadScenario(selectedId)} disabled={!selectedId}>Load</button>
+                </div>
+
+                <div className="toolbarGroup">
+                  <div className="menuWrap">
+                    <button
+                      className="btn btnSecondary btnCompact"
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen((o) => !o);
+                        setImportMenuOpen(false);
+                        setReportActionsMenuOpen(false);
+                      }}
+                      disabled={!canExport}
+                    >
+                      Export
+                    </button>
+                    {exportMenuOpen && (
+                      <div className="menuList">
+                        {!canExport && (
+                          <div className="limitNote">Viewer role cannot export reports.</div>
+                        )}
+                        <button className="btn" type="button" onClick={downloadCSV} disabled={!canExport}>
+                          Export Report CSV
+                        </button>
+                        <button className="btn" type="button" onClick={() => setPdfPreviewOpen(true)} disabled={!canExport}>
+                          Preview PDF
+                        </button>
+                        <button className="btn" type="button" onClick={printPDF} disabled={!canExport}>
+                          Print/PDF
+                        </button>
+                        <div className="limitNote">Template</div>
+                        <select
+                          className="selectSm"
+                          value={exportTemplate}
+                          onChange={(e) => setExportTemplate(e.target.value)}
+                          style={{ width: "100%" }}
+                          disabled={!canExport}
+                        >
+                          <option value="lender">Lender</option>
+                          <option value="investor">Investor</option>
+                          <option value="internal">Internal</option>
+                        </select>
+                        <button className="btn" type="button" onClick={exportJSON} disabled={!isPaid || !canExport}>
+                          Export Reports JSON {isPaid ? "" : "(Pro+)"}
+                        </button>
+                        {exportLimit !== Infinity && (
+                          <div className="limitNote">
+                            {isPro ? "Pro plan" : "Free plan"} exports left this month: {exportsLeft}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="menuWrap">
+                    <button
+                      className="btn btnSecondary btnCompact"
+                      type="button"
+                      onClick={() => {
+                        if (isReadOnly) return;
+                        setImportMenuOpen((o) => !o);
+                        setExportMenuOpen(false);
+                        setReportActionsMenuOpen(false);
+                      }}
+                      disabled={isReadOnly}
+                    >
+                      Import
+                    </button>
+                    {importMenuOpen && (
+                      <div className="menuList">
+                        <input
+                          ref={fileJsonRef}
+                          type="file"
+                          accept="application/json"
+                          style={{ display: "none" }}
+                          onChange={(e) => {
+                            importJSON(e.target.files?.[0]);
+                            e.target.value = "";
+                          }}
+                        />
+                        <button className="btn" type="button" onClick={()=>fileJsonRef.current?.click()}>
+                          Import Reports JSON
+                        </button>
+                        <input
+                          ref={fileCsvRef}
+                          type="file"
+                          accept=".csv,text/csv"
+                          style={{ display: "none" }}
+                          onChange={(e) => {
+                            onImportCSV(e.target.files?.[0]);
+                            e.target.value = "";
+                          }}
+                        />
+                        <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()}>
+                          Import CSV
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -7056,6 +7307,39 @@ export default function App() {
               </div>
             </div>
 
+            <div className="metricGrid metricGridCompact">
+              <div className="metricCard">
+                <div className="label">Loan amount</div>
+                <div className="metricValue">{fmtUSD(calc.loanAmount)}</div>
+                <div className="metricHint">{calc.downPct}% down</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Debt service (annual)</div>
+                <div className="metricValue">{fmtUSD(calc.annualDebt)}</div>
+                <div className="metricHint">P&I x 12</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Cash invested</div>
+                <div className="metricValue">{fmtUSD(calc.cashInvested)}</div>
+                <div className="metricHint">Down + closing</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Gross yield</div>
+                <div className="metricValue">{calc.grossYield == null ? "-" : fmtPct(calc.grossYield)}</div>
+                <div className="metricHint">Rent / price</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">OpEx ratio</div>
+                <div className="metricValue">{calc.expenseRatio == null ? "-" : fmtPct(calc.expenseRatio)}</div>
+                <div className="metricHint">Taxes + ops</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Break-even occupancy</div>
+                <div className="metricValue">{calc.breakEvenOcc == null ? "-" : fmtPct(calc.breakEvenOcc * 100)}</div>
+                <div className="metricHint">Required occupancy</div>
+              </div>
+            </div>
+
             <div className="sectionRule" />
             <div className="sectionEyebrow">Rent positioning</div>
 
@@ -7099,6 +7383,7 @@ export default function App() {
               </span>
             </div>
             <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
+            <div className="row"><span className="label">Break-even Rent</span><span>{calc.breakEvenRent == null ? "-" : fmtUSD(calc.breakEvenRent)}</span></div>
             <div className="hr" />
             <details className="breakdownWide">
               <summary className="label">Advanced cash flow breakdown</summary>
@@ -7156,6 +7441,200 @@ export default function App() {
           </section>
           )}
         </div>
+        {rentmaxTab === "analysis" && (
+          <section className="card" style={{ marginTop: 14 }}>
+            <div className="sectionEyebrow">Analytics studio</div>
+            <h3 className="sectionTitle">Property Analytics</h3>
+            <div className="sectionSub">Visualize performance signals, expense structure, and property context.</div>
+
+            <div className="analysisCards">
+              <div className="analysisCard">
+                <div className="label">Effective rent</div>
+                <div className="analysisValue">{fmtUSD(calc.effectiveRentMid)}</div>
+                <div className="analysisHint">After vacancy + management</div>
+              </div>
+              <div className="analysisCard">
+                <div className="label">NOI (annual)</div>
+                <div className="analysisValue">{fmtUSD(calc.noi)}</div>
+                <div className="analysisHint">Operating income</div>
+              </div>
+              <div className="analysisCard">
+                <div className="label">Break-even rent</div>
+                <div className="analysisValue">{calc.breakEvenRent == null ? "-" : fmtUSD(calc.breakEvenRent)}</div>
+                <div className="analysisHint">Monthly threshold</div>
+              </div>
+              <div className="analysisCard">
+                <div className="label">Cash-on-cash</div>
+                <div className="analysisValue">{calc.cashOnCash == null ? "-" : fmtPct(calc.cashOnCash)}</div>
+                <div className="analysisHint">Annual ROI on cash</div>
+              </div>
+            </div>
+
+            <div className="analysisSplit">
+              <div className="analysisPanel">
+                <div className="analysisPanelHeader">
+                  <span className="label">Expense mix</span>
+                  <span className="mono">{expenseMix.total > 0 ? fmtUSD(expenseMix.total) : "—"}</span>
+                </div>
+                {expenseMix.total > 0 ? (
+                  <>
+                    <div className="mixBar">
+                      {expenseMix.items.map((item) => (
+                        <div
+                          key={item.label}
+                          className="mixSegment"
+                          style={{ width: `${item.pct}%`, background: item.color }}
+                          title={`${item.label}: ${fmtUSD(item.value)}`}
+                        />
+                      ))}
+                    </div>
+                    <div className="mixLegend">
+                      {expenseMix.items.map((item) => (
+                        <div key={item.label} className="mixLegendItem">
+                          <span className="mixDot" style={{ background: item.color }} />
+                          <span className="label">{item.label}</span>
+                          <span className="mono">{fmtUSD(item.value)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="limitNote">Add expenses to see the mix.</div>
+                )}
+              </div>
+              <div className="analysisPanel">
+                <div className="analysisPanelHeader">
+                  <span className="label">Break-even gauge</span>
+                  <span className="mono">{calc.breakEvenOcc == null ? "-" : fmtPct(calc.breakEvenOcc * 100)}</span>
+                </div>
+                <div className="gaugeTrack">
+                  <div
+                    className="gaugeFill"
+                    style={{ width: `${calc.breakEvenOcc == null ? 0 : Math.min(100, Math.max(0, calc.breakEvenOcc * 100))}%` }}
+                  />
+                </div>
+                <div className="analysisHint">
+                  Break-even rent: {calc.breakEvenRent == null ? "—" : fmtUSD(calc.breakEvenRent)}
+                </div>
+                {riskFlags.length ? (
+                  <div className="flagList">
+                    {riskFlags.map((flag) => (
+                      <span key={flag} className="flagChip">{flag}</span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="limitNote">No major risk flags detected.</div>
+                )}
+              </div>
+            </div>
+
+            <div className="analysisPanel" style={{ marginTop: 16 }}>
+              <div className="analysisPanelHeader">
+                <span className="label">Property signals</span>
+                <span className="mono">{autofillMeta?.source ? autofillMeta.source : "Autofill required"}</span>
+              </div>
+              {autofillMeta ? (
+                <div className="analysisList">
+                  <div className="analysisRow"><span className="label">Status</span><span>{autofillMeta.status || "—"}</span></div>
+                  <div className="analysisRow"><span className="label">Type</span><span>{autofillMeta.homeType || "—"}</span></div>
+                  <div className="analysisRow"><span className="label">Year built</span><span>{autofillMeta.yearBuilt || "—"}</span></div>
+                  <div className="analysisRow"><span className="label">Comps count</span><span>{autofillMeta.compsCount ?? "—"}</span></div>
+                  <div className="analysisRow">
+                    <span className="label">Rent Zestimate</span>
+                    <span>{Number.isFinite(Number(autofillMeta.rentZestimate)) ? fmtUSD(Number(autofillMeta.rentZestimate)) : "—"}</span>
+                  </div>
+                  <div className="analysisRow">
+                    <span className="label">Zestimate</span>
+                    <span>{Number.isFinite(Number(autofillMeta.zestimate)) ? fmtUSD(Number(autofillMeta.zestimate)) : "—"}</span>
+                  </div>
+                  <div className="analysisRow"><span className="label">Days on Zillow</span><span>{autofillMeta.daysOn || "—"}</span></div>
+                </div>
+              ) : (
+                <div className="limitNote">Run autofill to populate property signals.</div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {rentmaxTab === "analysis" && (
+          <section className="card" style={{ marginTop: 14 }}>
+            <div className="sectionEyebrow">Comparisons</div>
+            <h3 className="sectionTitle">Portfolio Comparisons</h3>
+            <div className="sectionSub">Compare saved reports or review a single property against your portfolio.</div>
+
+            {analysisChartData.length > 0 ? (
+              <div className="chartGrid" style={{ marginTop: 16 }}>
+                <div className="chartCard">
+                  <div className="chartTitle">Rent vs Cash Flow</div>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <BarChart data={analysisChartData}>
+                      <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                      <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
+                      <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                      <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                      <Legend wrapperStyle={{ color: chartText, fontSize: 11 }} />
+                      <Bar dataKey="rent" name="Rent" fill={chartBarA} radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="cashFlow" name="Cash Flow" fill={chartBarB} radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="chartCard">
+                  <div className="chartTitle">Cap Rate vs CoC %</div>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <BarChart data={analysisChartData}>
+                      <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                      <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
+                      <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                      <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                      <Legend wrapperStyle={{ color: chartText, fontSize: 11 }} />
+                      <Bar dataKey="capRate" name="Cap Rate" fill={chartBarB} radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="coc" name="CoC" fill={chartBarA} radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            ) : (
+              <div className="chartEmpty" style={{ marginTop: 16 }}>Save reports to unlock portfolio charts.</div>
+            )}
+
+            <div className="tableWrap" style={{ marginTop: 16 }}>
+              {comparisonRows.length > 0 ? (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Report</th>
+                      <th>Rent</th>
+                      <th>Cash Flow</th>
+                      <th>Cap %</th>
+                      <th>DSCR</th>
+                      <th>CoC %</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparisonRows.map((row) => (
+                      <tr key={row.id}>
+                        <td style={{ textAlign: "left" }}>
+                          <div style={{ fontWeight: 600 }}>{row.name}</div>
+                          <div className="limitNote">{row.address || "—"}</div>
+                        </td>
+                        <td className="mono">{fmtUSD(row.rent)}</td>
+                        <td className={`mono ${row.cf >= 0 ? "pos" : "neg"}`}>{fmtUSD(row.cf)}</td>
+                        <td className="mono">{row.cap == null ? "-" : fmtPct(Math.round(row.cap * 100) / 100)}</td>
+                        <td className="mono">{row.dscr == null ? "-" : (Math.round(row.dscr * 100) / 100).toFixed(2)}</td>
+                        <td className="mono">{row.coc == null ? "-" : fmtPct(Math.round(row.coc * 100) / 100)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="limitNote">Select reports to compare or save a report first.</div>
+              )}
+            </div>
+            <div className="limitNote" style={{ marginTop: 10 }}>
+              Tip: use the Compare toggle in the Reports table to control which reports appear here.
+            </div>
+          </section>
+        )}
         {rentmaxTab === "output" && (
           <section className="card" style={{ marginTop: 14 }}>
             <div className="row" style={{ paddingTop: 0 }}>
@@ -7743,7 +8222,6 @@ export default function App() {
           {autofillStatus === "loading" && (
             <div className="rentmaxOverlay">
               <div className="rentmaxOverlayCard">
-                <span className="spinner" />
                 Loading rent + comps...
               </div>
             </div>
