@@ -1987,9 +1987,11 @@ function PricingPage({
               onClick={isSignedIn ? () => onStartPro("pro") : onRequireAuth}
               disabled={isPaid}
             >
-              {isEnterprise ? "You're Enterprise" : (isPremier ? "You're Premier" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")))}
+              {isEnterprise ? "You're Enterprise" : (isPremier ? "Premier included" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")))}
             </button>
-            <button className="btn btnSecondary" type="button" onClick={onViewReports}>View sample reports</button>
+            {!isPremier && !isEnterprise && (
+              <button className="btn btnSecondary" type="button" onClick={onViewReports}>View sample reports</button>
+            )}
           </div>
         </article>
         <article className="homeCard premiumCard pricingCard">
