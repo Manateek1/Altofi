@@ -1194,12 +1194,6 @@ function Styles() {
       .attachmentMeta { font-size:12px; color: var(--muted); }
       .attachmentTitle { font-weight:600; font-size:13px; }
 
-      .timelineList { display:grid; gap:12px; }
-      .timelineItem { display:grid; grid-template-columns: 10px 1fr; gap:10px; align-items:flex-start; }
-      .timelineDot { width:10px; height:10px; border-radius:50%; background: var(--accent); margin-top: 4px; }
-      .timelineTitle { font-weight:600; font-size:13px; }
-      .timelineMeta { font-size:12px; color: var(--muted); }
-
       .progressTrack { height: 8px; border-radius: 999px; background: rgba(95, 102, 110, 0.18); overflow: hidden; }
       .progressFill { height: 100%; background: var(--accent); transition: width 220ms ease; }
       .exportProgress { display:grid; gap:6px; margin-top: 8px; }
@@ -2900,7 +2894,6 @@ export default function App() {
   const [isOnline, setIsOnline] = useState(() => (typeof window === "undefined" ? true : window.navigator.onLine));
   const [shareModal, setShareModal] = useState(null);
   const [historyModal, setHistoryModal] = useState(null);
-  const [timelineModal, setTimelineModal] = useState(null);
   const [mergeModal, setMergeModal] = useState(null);
   const [trashModal, setTrashModal] = useState(false);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
@@ -5815,37 +5808,6 @@ export default function App() {
   const areaLabel = unitSystem === "sqm" ? "Square meters" : "Square feet";
   const areaLabelShort = unitSystem === "sqm" ? "Sq M" : "Sq Ft";
   const exportTemplateLabel = exportTemplate === "investor" ? "Investor" : exportTemplate === "internal" ? "Internal" : "Lender";
-  const timelineTitle = (entry) => {
-    const detail = entry?.detail || {};
-    switch (entry?.type) {
-      case "create":
-        return `Created ${detail.name ? `"${detail.name}"` : "report"}`;
-      case "update":
-        return detail.count ? `Updated ${detail.count} fields` : "Updated report";
-      case "rename":
-        return detail.to ? `Renamed to "${detail.to}"` : "Renamed report";
-      case "notes.update":
-        return "Notes updated";
-      case "attachments.add":
-        return `${detail.count || 1} attachment${detail.count === 1 ? "" : "s"} added`;
-      case "attachments.remove":
-        return "Attachment removed";
-      case "export":
-        return `Exported ${detail.kind || "report"}`;
-      case "import_csv":
-        return "Imported from CSV";
-      case "duplicate":
-        return `Duplicated from ${detail.name || "report"}`;
-      case "delete":
-        return "Moved to trash";
-      case "restore":
-        return "Restored report";
-      case "merge":
-        return `Merged ${detail.fromName || "report"}`;
-      default:
-        return entry?.type || "Update";
-    }
-  };
   const checklistItems = [
     { id: "autofill", label: "Run autofill on an address", done: usage.autofill > 0 },
     { id: "save", label: "Save your first report", done: scenarios.length > 0 },
@@ -6312,49 +6274,6 @@ export default function App() {
                           </div>
                         ))
                       )}
-                    </div>
-                  );
-                })()}
-              </div>
-            </aside>
-          </>
-        )}
-
-        {timelineModal && (
-          <>
-            <div className="sidePanelOverlay" onClick={() => setTimelineModal(null)} />
-            <aside className="sidePanel" role="dialog" aria-modal="true">
-              <div className="sidePanelHeader">
-                <div>
-                  <h3 className="sidePanelTitle">Property timeline</h3>
-                  <p className="sidePanelSub">Every key change for this report.</p>
-                </div>
-                <button className="ghostBtn" type="button" onClick={() => setTimelineModal(null)}>Close</button>
-              </div>
-              <div className="sidePanelBody">
-                {(() => {
-                  const scenario = scenarios.find((s) => s.id === timelineModal);
-                  const timeline = Array.isArray(scenario?.timeline) ? scenario.timeline : [];
-                  if (!scenario) {
-                    return <div className="limitNote">Report not found.</div>;
-                  }
-                  return (
-                    <div className="timelineList">
-                      {timeline.length === 0 && <div className="limitNote">No timeline events yet.</div>}
-                      {timeline.map((entry) => (
-                        <div key={entry.id} className="timelineItem">
-                          <div className="timelineDot" />
-                          <div>
-                            <div className="timelineTitle">{timelineTitle(entry)}</div>
-                            <div className="timelineMeta">
-                              {formatDate(entry.at, { dateStyle: "medium", timeStyle: "short" })} • {entry.actor || "—"}
-                            </div>
-                            {entry.detail?.changes?.length ? (
-                              <div className="limitNote">Changed: {entry.detail.changes.map((c) => c.label).join(", ")}</div>
-                            ) : null}
-                          </div>
-                        </div>
-                      ))}
                     </div>
                   );
                 })()}
@@ -7716,38 +7635,16 @@ export default function App() {
               </div>
             )}
 
-            <div className="hr" />
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Property timeline</span>
-              <span className="muted">Track key changes and actions.</span>
-            </div>
-            {selectedScenario?.timeline?.length ? (
-              <div className="timelineList">
-                {selectedScenario.timeline.slice(0, 5).map((entry) => (
-                  <div key={entry.id} className="timelineItem">
-                    <div className="timelineDot" />
-                    <div>
-                      <div className="timelineTitle">{timelineTitle(entry)}</div>
-                      <div className="timelineMeta">
-                        {formatDate(entry.at, { dateStyle: "medium", timeStyle: "short" })} • {entry.actor || "—"}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="limitNote">No timeline events yet.</div>
+            {selectedScenario?.deletedAt && (
+              <>
+                <div className="hr" />
+                <div className="reportActions" style={{ marginTop: 8 }}>
+                  <button className="btn btnSecondary" type="button" onClick={() => restoreScenarios([selectedScenario.id])}>
+                    Restore from trash
+                  </button>
+                </div>
+              </>
             )}
-            <div className="reportActions" style={{ marginTop: 8 }}>
-              <button className="btn btnSecondary" type="button" onClick={() => setTimelineModal(selectedScenario?.id || null)} disabled={!selectedScenario}>
-                View full timeline
-              </button>
-              {selectedScenario?.deletedAt && (
-                <button className="btn btnSecondary" type="button" onClick={() => restoreScenarios([selectedScenario.id])}>
-                  Restore from trash
-                </button>
-              )}
-            </div>
           </section>
         )}
         {exportProgress && (
@@ -8057,7 +7954,6 @@ export default function App() {
                       <td>
                         <button className="btn btnSecondary" onClick={()=>loadScenario(r.id)} type="button">Load</button>{" "}
                         <button className="btn btnSecondary" onClick={()=>duplicateScenario(r.id)} type="button" disabled={isReadOnly}>Duplicate</button>{" "}
-                        <button className="btn btnSecondary" onClick={() => setTimelineModal(r.id)} type="button">Timeline</button>{" "}
                         <button className="btn btnSecondary" onClick={() => setHistoryModal(r.id)} type="button">History</button>{" "}
                         <button className="btn btnSecondary" onClick={() => openShare(r.id)} type="button">Share</button>{" "}
                         <button className="btn btnDanger" onClick={()=>deleteReportById(r.id)} type="button" disabled={isReadOnly}>Delete</button>
@@ -8149,7 +8045,6 @@ export default function App() {
                 )}
                 <div className="reportActions" style={{ marginTop: 10 }}>
                   <button className="btn btnSecondary" type="button" onClick={() => loadScenario(r.id)}>Load</button>
-                  <button className="btn btnSecondary" type="button" onClick={() => setTimelineModal(r.id)}>Timeline</button>
                   <button className="btn btnSecondary" type="button" onClick={() => setHistoryModal(r.id)}>History</button>
                   <button className="btn btnSecondary" type="button" onClick={() => openShare(r.id)}>Share</button>
                   <button className="btn btnDanger" type="button" onClick={() => deleteReportById(r.id)} disabled={isReadOnly}>Delete</button>
