@@ -1567,12 +1567,6 @@ const IMAGE_QUALITY = 0.82;
 function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
   return (
     <div>
-          <div className="reportActions" style={{ marginTop: 8 }}>
-            <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>Start in RentMax</button>
-            <button className="btn btnSecondary" type="button" onClick={onLaunchWealthmax}>Explore WealthMax</button>
-          </div>
-        </section>
-      )}
       <section className="heroMega">
         <div className="homeEyebrow">RentMax platform</div>
         <h2 className="heroMegaTitle">Underwrite faster. Price smarter. Seal the deal.</h2>
