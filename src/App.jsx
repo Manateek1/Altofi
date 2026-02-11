@@ -28,26 +28,26 @@ function Styles() {
       @import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
       :root {
-        --bg: #f4f3ef;
-        --bg-2: #ecebea;
-        --ink: #1d1f22;
-        --muted: #5f666e;
-        --card: #fbfbfa;
-        --border: #ddd8cf;
-        --border-soft: rgba(221, 216, 207, 0.6);
-        --input-bg: #ffffff;
-        --accent: #2c6c61;
-        --accent-2: #1f3e44;
-        --shadow: rgba(20, 24, 32, 0.1);
+        --bg: #07090f;
+        --bg-2: #0b0f17;
+        --ink: #f8fafc;
+        --muted: #c5cfdd;
+        --card: #111826;
+        --border: #233247;
+        --border-soft: rgba(35, 50, 71, 0.65);
+        --input-bg: #0f1826;
+        --accent: #7cc4ff;
+        --accent-2: #3a6ea7;
+        --shadow: rgba(3, 6, 10, 0.75);
       }
       .theme-dark {
-        --bg: #0a0f15;
-        --bg-2: #0c1118;
+        --bg: #07090f;
+        --bg-2: #0b0f17;
         --ink: #f8fafc;
-        --muted: #c7d2e2;
-        --card: #121a26;
-        --border: #2a3a52;
-        --border-soft: rgba(42, 58, 82, 0.65);
+        --muted: #c5cfdd;
+        --card: #111826;
+        --border: #233247;
+        --border-soft: rgba(35, 50, 71, 0.65);
         --input-bg: #0f1826;
         --accent: #7cc4ff;
         --accent-2: #3a6ea7;
@@ -62,8 +62,8 @@ function Styles() {
         color: var(--ink);
         font: 16px/1.6 "Space Grotesk", ui-sans-serif, system-ui;
         background:
-          radial-gradient(1100px 520px at 6% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
-          radial-gradient(900px 520px at 100% 0%, #efece6 0%, rgba(240,235,225,0) 65%),
+          radial-gradient(900px 520px at 12% -12%, rgba(52, 93, 140, 0.35) 0%, rgba(12,18,26,0) 60%),
+          radial-gradient(820px 520px at 100% 0%, rgba(16, 26, 40, 0.9) 0%, rgba(12,18,26,0) 65%),
           linear-gradient(180deg, var(--bg), var(--bg-2));
       }
       .theme-dark body {
@@ -195,7 +195,7 @@ function Styles() {
       .searchChips { display: flex; flex-wrap: wrap; gap: 6px; }
       .searchChip {
         border: 1px solid var(--border);
-        background: rgba(255,255,255,0.7);
+        background: var(--card);
         color: var(--ink);
         border-radius: 999px;
         padding: 4px 10px;
@@ -220,7 +220,7 @@ function Styles() {
       }
       .saveStatus { font-size: 13px; color: var(--muted); }
 
-      .btnSecondary { background: #ffffff; border-color: var(--border); color: var(--ink); }
+      .btnSecondary { background: var(--card); border-color: var(--border); color: var(--ink); }
       .theme-dark .btnSecondary { background: #142033; border-color: var(--border); color: var(--ink); }
 
       .iconBtn {
@@ -364,9 +364,9 @@ function Styles() {
       }
       .bar { display:flex; gap:10px; align-items:center; flex-wrap: wrap; justify-content:flex-end; }
       .btn {
-        background: #f1eee7;
+        background: var(--card);
         color: var(--ink);
-        border: 1px solid #d8d1c6;
+        border: 1px solid var(--border);
         border-radius: 10px;
         padding: 8px 12px;
         cursor: pointer;
@@ -385,7 +385,7 @@ function Styles() {
         padding: 6px 10px;
         border: 1px solid var(--border);
         border-radius: 10px;
-        background: #fff;
+        background: var(--input-bg);
         color: var(--ink);
         outline: none;
       }
@@ -401,7 +401,7 @@ function Styles() {
         top: 40px;
         left: 0;
         right: 0;
-        background: #fff;
+        background: var(--card);
         border: 1px solid var(--border);
         border-radius: 12px;
         z-index: 20;
@@ -419,7 +419,7 @@ function Styles() {
         padding: 10px 12px;
         cursor: pointer;
       }
-      .autoItem:hover { background: #f6f2ea; }
+      .autoItem:hover { background: rgba(124,196,255,0.12); }
       .theme-dark .autoItem:hover { background: rgba(124,196,255,0.12); }
       .spinner { width: 14px; height: 14px; border: 2px solid #d6d1c8; border-top-color: var(--accent); border-radius: 50%; display: inline-block; animation: spin 0.8s linear infinite; }
       .errorInline { color: #b5473c; font-size: 12px; margin-top: 6px; }
@@ -427,7 +427,7 @@ function Styles() {
       .chips { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 6px 0; }
       .chip {
         border: 1px solid var(--border);
-        background: #fff;
+        background: var(--card);
         color: var(--ink);
         border-radius: 999px;
         padding: 6px 10px;
@@ -447,11 +447,11 @@ function Styles() {
       .hint { font-size: 12px; color: #9a7b2e; }
       .summaryBox {
         margin-top: 14px;
-        border: 1px solid #e6dccd;
+        border: 1px solid var(--border);
         border-left: 4px solid var(--accent);
         border-radius: 14px;
         padding: 14px 16px;
-        background: #fffdfa;
+        background: var(--card);
         box-shadow: 0 16px 26px -22px var(--shadow);
       }
       .summaryHeader { display:flex; align-items:center; gap:10px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -507,7 +507,7 @@ function Styles() {
       .rentmaxTabs { display:flex; gap:10px; flex-wrap:wrap; margin: 18px 0 6px; }
       .rentmaxTab {
         border: 1px solid var(--border);
-        background: rgba(255,255,255,0.7);
+        background: rgba(18,26,40,0.9);
         color: var(--ink);
         padding: 8px 16px;
         border-radius: 999px;
@@ -559,7 +559,7 @@ function Styles() {
         padding: 6px;
         border-radius: 999px;
         border: 1px solid var(--border);
-        background: rgba(255,255,255,0.65);
+        background: rgba(10,15,22,0.9);
         box-shadow: 0 12px 24px -20px var(--shadow);
       }
       .theme-dark .navTabs { background: rgba(10,15,22,0.9); box-shadow: none; }
@@ -602,7 +602,7 @@ function Styles() {
         cursor: pointer;
         font-weight: 600;
       }
-      .navMenuItem:hover { background: #f1eee7; }
+      .navMenuItem:hover { background: rgba(124,196,255,0.12); }
       .theme-dark .navMenuItem:hover { background: rgba(124,196,255,0.12); }
       .topActions { display:flex; align-items:center; gap:8px; }
       .ghostBtn {
@@ -694,8 +694,7 @@ function Styles() {
         border-radius: 24px;
         padding: 28px;
         background:
-          linear-gradient(135deg, rgba(44,108,97,0.18) 0%, rgba(44,108,97,0.06) 40%, rgba(255,255,255,0) 70%),
-          linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.4));
+          linear-gradient(135deg, rgba(124,196,255,0.22) 0%, rgba(28,62,96,0.65) 55%, rgba(9,14,20,0.98) 100%);
         display: grid;
         gap: 24px;
       }
@@ -723,7 +722,7 @@ function Styles() {
       .homeTabs { display:flex; gap:10px; flex-wrap:wrap; margin-top: 18px; }
       .homeTab {
         border: 1px solid var(--border);
-        background: rgba(255,255,255,0.7);
+        background: rgba(18,26,40,0.9);
         color: var(--ink);
         padding: 8px 16px;
         border-radius: 999px;
@@ -737,14 +736,14 @@ function Styles() {
       .homeTab:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 10px 18px -18px var(--shadow); }
       .theme-dark .homeTab:hover { border-color: var(--accent); }
       .homeTabActive { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 12px 20px -18px var(--shadow); }
-      .theme-dark .homeTabActive { color: #03111a; }
+      .theme-dark .homeTabActive { color: #fff; }
       .accountInfoGrid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 4px; }
       .accountField { display:grid; gap:6px; }
       .accountValue { font-size: 18px; font-weight: 700; margin-top: 0; word-break: break-word; }
       .subTabs { display:flex; gap:8px; flex-wrap:wrap; }
       .subTab {
         border: 1px solid var(--border);
-        background: rgba(255,255,255,0.6);
+        background: rgba(18,26,40,0.8);
         color: var(--ink);
         padding: 6px 12px;
         border-radius: 999px;
@@ -770,8 +769,8 @@ function Styles() {
         border-radius: 26px;
         padding: 36px;
         background:
-          radial-gradient(420px 240px at 12% 0%, rgba(124,196,255,0.3) 0%, rgba(12,16,24,0) 70%),
-          linear-gradient(135deg, rgba(44,108,97,0.18) 0%, rgba(255,255,255,0) 60%);
+          radial-gradient(520px 320px at 10% 0%, rgba(124,196,255,0.35) 0%, rgba(12,16,24,0) 70%),
+          linear-gradient(135deg, rgba(58,92,140,0.4) 0%, rgba(10,15,22,0.98) 60%);
         display: grid;
         gap: 22px;
       }
@@ -1142,7 +1141,7 @@ function Styles() {
         .topBar { flex-direction: column; align-items:flex-start; }
         .topLinks { width: 100%; justify-content: space-between; }
       }
-      .iframeWrap { border: 1px solid var(--border); border-radius: 16px; overflow:hidden; background:#fff; }
+      .iframeWrap { border: 1px solid var(--border); border-radius: 16px; overflow:hidden; background: var(--card); }
       .theme-dark .iframeWrap { background: var(--card); }
       .iframe { width:100%; height: calc(100vh - 220px); border:0; }
 
@@ -1152,7 +1151,7 @@ function Styles() {
       .dense .btn, .dense .inputSm, .dense .selectSm { padding: 6px 10px; height: 34px; }
 
       /* table */
-      .tableWrap { overflow:auto; border:1px solid var(--border); border-radius:12px; background: #fff; }
+      .tableWrap { overflow:auto; border:1px solid var(--border); border-radius:12px; background: var(--card); }
       .theme-dark .tableWrap { background: var(--card); border-color: var(--border); }
       table { border-collapse: collapse; width: 100%; min-width: 880px; }
       th, td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: right; }
@@ -1199,7 +1198,7 @@ function Styles() {
 
       .attachmentGrid { display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
       .attachmentCard { border:1px solid var(--border); border-radius:12px; padding:10px; background: var(--card); display:grid; gap:8px; }
-      .attachmentThumb { width:100%; height:120px; object-fit:cover; border-radius:8px; border:1px solid var(--border-soft); background:#fff; }
+      .attachmentThumb { width:100%; height:120px; object-fit:cover; border-radius:8px; border:1px solid var(--border-soft); background: var(--card); }
       .attachmentMeta { font-size:12px; color: var(--muted); }
       .attachmentTitle { font-weight:600; font-size:13px; }
 
@@ -6125,7 +6124,7 @@ export default function App() {
   if (toNum(form.propertyTaxAnnual) < 0) hints.push("Property Tax can't be negative (treated as 0).");
   if (toNum(form.purchasePrice) && calc.noi < 0) hints.push("NOI is negative - cap rate not meaningful.");
 
-  const isDark = theme === "dark";
+  const isDark = true;
   const chartText = isDark ? "#f8fafc" : "#1d1f22";
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
   const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
