@@ -489,7 +489,7 @@ function Styles() {
         background: rgba(244, 243, 239, 0.6);
         z-index: 2;
         border-radius: 24px;
-        backdrop-filter: blur(6px);
+        backdrop-filter: none;
       }
       .theme-dark .rentmaxOverlay { background: rgba(10, 15, 22, 0.7); }
       .rentmaxOverlayCard {
@@ -1700,16 +1700,69 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
 }
 
 function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSearch, onStartReport, loading }) {
-  const filteredReports = reports.filter((report) => {
+  const [reportsTab, setReportsTab] = useState("library");
+  const filteredReports = useMemo(() => {
     const terms = String(globalSearch || "")
       .trim()
       .toLowerCase()
       .split(/\s+/)
       .filter(Boolean);
-    if (!terms.length) return true;
-    const hay = [report.name, report.address, ...(report.tags || [])].map(x => String(x || "")).join(" ").toLowerCase();
-    return terms.every((t) => hay.includes(t));
-  });
+    if (!terms.length) return reports;
+    return reports.filter((report) => {
+      const hay = [report.name, report.address, ...(report.tags || [])].map(x => String(x || "")).join(" ").toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+  }, [reports, globalSearch]);
+  const reportStats = useMemo(() => {
+    const rents = [];
+    const cashFlows = [];
+    const caps = [];
+    const cocs = [];
+    const dscrs = [];
+    let positiveCf = 0;
+    reports.forEach((report) => {
+      if (Number.isFinite(report.rent)) rents.push(report.rent);
+      if (Number.isFinite(report.cf)) {
+        cashFlows.push(report.cf);
+        if (report.cf >= 0) positiveCf += 1;
+      }
+      if (Number.isFinite(report.cap)) caps.push(report.cap);
+      if (Number.isFinite(report.coc)) cocs.push(report.coc);
+      if (Number.isFinite(report.dscr)) dscrs.push(report.dscr);
+    });
+    const avg = (arr) => (arr.length ? arr.reduce((sum, v) => sum + v, 0) / arr.length : null);
+    const median = (arr) => {
+      if (!arr.length) return null;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+    };
+    return {
+      avgRent: avg(rents),
+      avgCashFlow: avg(cashFlows),
+      medianCap: median(caps),
+      avgCoc: avg(cocs),
+      avgDscr: avg(dscrs),
+      positiveCfPct: reports.length ? (positiveCf / reports.length) * 100 : 0,
+    };
+  }, [reports]);
+  const comparisonChartData = useMemo(() => {
+    const sorted = [...reports].sort((a, b) => (b.rent || 0) - (a.rent || 0));
+    return sorted.slice(0, 10).map((report) => {
+      const safeName = report.name || "Report";
+      return {
+        name: safeName.length > 14 ? `${safeName.slice(0, 14)}...` : safeName,
+        rent: Math.round(report.rent || 0),
+        cashFlow: Math.round(report.cf || 0),
+        capRate: report.cap == null ? null : Math.round(report.cap * 100) / 100,
+        coc: report.coc == null ? null : Math.round(report.coc * 100) / 100,
+        noi: Math.round(report.noi || 0),
+        dscr: report.dscr == null ? null : Math.round(report.dscr * 100) / 100,
+      };
+    });
+  }, [reports]);
+  const tooltipStyle = { background: "var(--card)", borderColor: "var(--border)", color: "var(--ink)" };
+  const tickStyle = { fill: "var(--ink)", fontSize: 11 };
   if (loading) {
     return (
       <section className="homeGrid" style={{ marginTop: 24 }}>
@@ -1758,7 +1811,164 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
         </div>
       </section>
 
-      {reports.length === 0 ? (
+      <div className="homeTabs">
+        <button
+          className={`homeTab ${reportsTab === "library" ? "homeTabActive" : ""}`}
+          type="button"
+          onClick={() => setReportsTab("library")}
+        >
+          Library
+        </button>
+        <button
+          className={`homeTab ${reportsTab === "insights" ? "homeTabActive" : ""}`}
+          type="button"
+          onClick={() => setReportsTab("insights")}
+        >
+          Portfolio Insights
+        </button>
+      </div>
+
+      {reportsTab === "insights" ? (
+        <section className="card" style={{ marginTop: 18 }}>
+          <div className="sectionEyebrow">Portfolio insights</div>
+          <h3 className="sectionTitle">Comparisons across your properties</h3>
+          <div className="sectionSub">A roll-up view of rent, cash flow, and performance benchmarks.</div>
+
+          {reports.length === 0 ? (
+            <div className="limitNote" style={{ marginTop: 12 }}>
+              Save a report to unlock portfolio comparisons.
+            </div>
+          ) : (
+            <>
+              <div className="analysisCards">
+                <div className="analysisCard">
+                  <div className="label">Average rent</div>
+                  <div className="analysisValue">{reportStats.avgRent == null ? "-" : fmtUSD(reportStats.avgRent)}</div>
+                  <div className="analysisHint">Across {reports.length} properties</div>
+                </div>
+                <div className="analysisCard">
+                  <div className="label">Average cash flow</div>
+                  <div className="analysisValue">{reportStats.avgCashFlow == null ? "-" : fmtUSD(reportStats.avgCashFlow)}</div>
+                  <div className="analysisHint">Monthly average</div>
+                </div>
+                <div className="analysisCard">
+                  <div className="label">Median cap rate</div>
+                  <div className="analysisValue">{reportStats.medianCap == null ? "-" : fmtPct(Math.round(reportStats.medianCap * 100) / 100)}</div>
+                  <div className="analysisHint">Portfolio midpoint</div>
+                </div>
+                <div className="analysisCard">
+                  <div className="label">Positive cash flow</div>
+                  <div className="analysisValue">{reports.length ? `${Math.round(reportStats.positiveCfPct)}%` : "-"}</div>
+                  <div className="analysisHint">Share of properties</div>
+                </div>
+                <div className="analysisCard">
+                  <div className="label">Average CoC</div>
+                  <div className="analysisValue">{reportStats.avgCoc == null ? "-" : fmtPct(Math.round(reportStats.avgCoc * 100) / 100)}</div>
+                  <div className="analysisHint">Annual cash-on-cash</div>
+                </div>
+              </div>
+
+              {comparisonChartData.length > 0 ? (
+                <>
+                  <div className="chartGrid" style={{ marginTop: 16 }}>
+                    <div className="chartCard">
+                      <div className="chartTitle">Rent vs Cash Flow</div>
+                      <ResponsiveContainer width="100%" height={220}>
+                        <BarChart data={comparisonChartData}>
+                          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                          <XAxis dataKey="name" tick={tickStyle} />
+                          <YAxis tick={tickStyle} />
+                          <Tooltip contentStyle={tooltipStyle} />
+                          <Legend wrapperStyle={{ color: "var(--ink)", fontSize: 11 }} />
+                          <Bar dataKey="rent" name="Rent" fill="var(--accent)" radius={[6, 6, 0, 0]} />
+                          <Bar dataKey="cashFlow" name="Cash Flow" fill="var(--accent-2)" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="chartCard">
+                      <div className="chartTitle">Cap Rate vs CoC %</div>
+                      <ResponsiveContainer width="100%" height={220}>
+                        <BarChart data={comparisonChartData}>
+                          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                          <XAxis dataKey="name" tick={tickStyle} />
+                          <YAxis tick={tickStyle} />
+                          <Tooltip contentStyle={tooltipStyle} />
+                          <Legend wrapperStyle={{ color: "var(--ink)", fontSize: 11 }} />
+                          <Bar dataKey="capRate" name="Cap Rate" fill="var(--accent-2)" radius={[6, 6, 0, 0]} />
+                          <Bar dataKey="coc" name="CoC" fill="var(--accent)" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                  <div className="chartGrid" style={{ marginTop: 16 }}>
+                    <div className="chartCard">
+                      <div className="chartTitle">NOI vs Cash Flow</div>
+                      <ResponsiveContainer width="100%" height={220}>
+                        <BarChart data={comparisonChartData}>
+                          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                          <XAxis dataKey="name" tick={tickStyle} />
+                          <YAxis tick={tickStyle} />
+                          <Tooltip contentStyle={tooltipStyle} />
+                          <Legend wrapperStyle={{ color: "var(--ink)", fontSize: 11 }} />
+                          <Bar dataKey="noi" name="NOI" fill="var(--accent)" radius={[6, 6, 0, 0]} />
+                          <Bar dataKey="cashFlow" name="Cash Flow" fill="var(--accent-2)" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="chartCard">
+                      <div className="chartTitle">DSCR by Report</div>
+                      <ResponsiveContainer width="100%" height={220}>
+                        <BarChart data={comparisonChartData}>
+                          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                          <XAxis dataKey="name" tick={tickStyle} />
+                          <YAxis tick={tickStyle} />
+                          <Tooltip contentStyle={tooltipStyle} />
+                          <Bar dataKey="dscr" name="DSCR" fill="var(--accent-2)" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                  <div className="limitNote" style={{ marginTop: 8 }}>
+                    Showing the top 10 reports by rent for charts.
+                  </div>
+                </>
+              ) : (
+                <div className="chartEmpty" style={{ marginTop: 16 }}>Add reports to see portfolio charts.</div>
+              )}
+
+              <div className="tableWrap" style={{ marginTop: 18 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Report</th>
+                      <th>Rent</th>
+                      <th>Cash Flow</th>
+                      <th>Cap %</th>
+                      <th>DSCR</th>
+                      <th>CoC %</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reports.map((report) => (
+                      <tr key={report.id}>
+                        <td style={{ textAlign: "left" }}>
+                          <div style={{ fontWeight: 600 }}>{report.name}</div>
+                          <div className="limitNote">{report.address || "—"}</div>
+                        </td>
+                        <td className="mono">{fmtUSD(report.rent)}</td>
+                        <td className={`mono ${report.cf >= 0 ? "pos" : "neg"}`}>{fmtUSD(report.cf)}</td>
+                        <td className="mono">{report.cap == null ? "-" : fmtPct(Math.round(report.cap * 100) / 100)}</td>
+                        <td className="mono">{report.dscr == null ? "-" : (Math.round(report.dscr * 100) / 100).toFixed(2)}</td>
+                        <td className="mono">{report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      ) : reports.length === 0 ? (
         <section className="card" style={{ marginTop: 24 }}>
           <div className="row" style={{ paddingTop: 0 }}>
             <span className="label">No reports yet</span>
@@ -2196,6 +2406,9 @@ function AccountPage({
   onLocaleChange,
   onCurrencyChange,
   onUnitSystemChange,
+  theme,
+  onThemeChange,
+  onShowAuth,
   branding,
   onUpdateBranding,
   orgs,
@@ -2238,6 +2451,7 @@ function AccountPage({
   const isPaid = isPro || isPremier || isEnterprise;
   const hasPremier = isPremier || isEnterprise;
   const planLabel = isEnterprise ? "Enterprise" : isPremier ? "Premier" : isPro ? "Pro" : "Free";
+  const isGuest = !user;
   const card = billingInfo?.paymentMethod;
   const subscription = billingInfo?.subscription;
   const billingDate = subscription?.current_period_end
@@ -2352,7 +2566,24 @@ function AccountPage({
         </button>
       </div>
 
-      {accountTab === "subscription" ? (
+      {isGuest && accountTab !== "settings" ? (
+        <section className="card" style={{ marginTop: 16 }}>
+          <div className="row" style={{ paddingTop: 0 }}>
+            <span className="label">Sign in required</span>
+            <span className="muted">Log in to create an account and unlock this section.</span>
+          </div>
+          <div className="limitNote" style={{ marginTop: 8 }}>
+            You can still update appearance in Settings.
+          </div>
+          {onShowAuth && (
+            <div className="reportActions" style={{ marginTop: 12 }}>
+              <button className="btn btnPrimary" type="button" onClick={onShowAuth}>
+                Sign in / Create account
+              </button>
+            </div>
+          )}
+        </section>
+      ) : accountTab === "subscription" ? (
         <section className="homeGrid" style={{ marginTop: 16 }}>
           <article className="homeCard">
             <h3 className="homeCardTitle">Subscription</h3>
@@ -2623,36 +2854,13 @@ function AccountPage({
         </section>
       ) : (
         <section className="homeGrid" style={{ marginTop: 16 }}>
-          {hasPremier && (
-            <article className="homeCard">
-              <h3 className="homeCardTitle">Branding</h3>
-              <div className="contactField">
-                <label className="label">Brand name</label>
-                <input
-                  className="inputSm"
-                  type="text"
-                  value={branding?.name || ""}
-                  onChange={(e) => onUpdateBranding({ name: e.target.value })}
-                  placeholder="Brand name"
-                  disabled={brandingLocked}
-                />
-              </div>
-              <div className="contactField">
-                <label className="label">Tagline</label>
-                <input
-                  className="inputSm"
-                  type="text"
-                  value={branding?.tag || ""}
-                  onChange={(e) => onUpdateBranding({ tag: e.target.value })}
-                  placeholder="Tagline"
-                  disabled={brandingLocked}
-                />
-              </div>
-            </article>
-          )}
-
           <article className="homeCard">
             <h3 className="homeCardTitle">Preferences</h3>
+            {isGuest && (
+              <div className="limitNote" style={{ marginBottom: 10 }}>
+                Guest mode: settings stay on this device. Sign in to sync.
+              </div>
+            )}
             <div className="contactField">
               <label className="label">Locale</label>
               <select className="selectSm" value={locale} onChange={(e) => onLocaleChange(e.target.value)}>
@@ -2677,6 +2885,14 @@ function AccountPage({
                 <option value="sqft">Square feet</option>
                 <option value="sqm">Square meters</option>
               </select>
+            </div>
+            <div className="toggleRow">
+              <span className="label">Dark mode</span>
+              <input
+                type="checkbox"
+                checked={theme === "dark"}
+                onChange={(e) => onThemeChange(e.target.checked ? "dark" : "light")}
+              />
             </div>
           </article>
 
@@ -2902,7 +3118,7 @@ export default function App() {
   const [accountTab, setAccountTab] = useState("user");
   const [rentmaxTab, setRentmaxTab] = useState("input");
   const [wealthTab, setWealthTab] = useState("crypto");
-  const [theme] = useState(() => {
+  const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "dark";
     const stored = safeStorageGet("rentmax_theme");
     if (stored === "light" || stored === "dark") return stored;
@@ -3196,6 +3412,11 @@ export default function App() {
     if (typeof window === "undefined") return;
     safeStorageSet("rentmax_units", unitSystem);
   }, [unitSystem]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    safeStorageSet("rentmax_theme", theme);
+  }, [theme]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3794,10 +4015,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (view === "account") {
-      setAccountTab("user");
-    }
-  }, [view]);
+    if (view !== "account") return;
+    setAccountTab(user ? "user" : "settings");
+  }, [view, user]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -3848,11 +4068,7 @@ export default function App() {
 
   useEffect(() => {
     if (view !== "account") return;
-    if (!user) {
-      setShowAuthModal(true);
-      setAuthError("Sign in to access your account.");
-      return;
-    }
+    if (!user) return;
     if (accountTab !== "subscription") return;
     if (billingStatus !== "idle" || billingInfo) return;
     loadBillingInfo();
@@ -5514,58 +5730,6 @@ export default function App() {
     }));
   }, [portfolio]);
 
-  const analysisChartData = useMemo(() => {
-    return portfolio.slice(0, 8).map((row) => ({
-      name: row.name.length > 12 ? `${row.name.slice(0, 12)}...` : row.name,
-      rent: Math.round(row.rent || 0),
-      cashFlow: Math.round(row.cf || 0),
-      capRate: row.cap == null ? null : Math.round(row.cap * 100) / 100,
-      dscr: row.dscr == null ? null : Math.round(row.dscr * 100) / 100,
-      coc: row.coc == null ? null : Math.round(row.coc * 100) / 100,
-    }));
-  }, [portfolio]);
-
-  const comparisonRows = useMemo(() => {
-    const byId = new Map(scenariosForOrg.map((s) => [s.id, s]));
-    const baseIds = compareIds.length ? compareIds : selectedId ? [selectedId] : [];
-    const rows = baseIds
-      .map((id) => byId.get(id))
-      .filter(Boolean)
-      .map((s) => {
-        const k = runCalc(s.values || {});
-        return {
-          id: s.id,
-          name: s.name,
-          address: s.values?.address || "",
-          rent: toNum(s.values?.targetRent),
-          cf: k.monthlyCashFlow,
-          cap: k.capRate,
-          dscr: k.dscr,
-          coc: k.cashOnCash,
-          updatedAt: s.updatedAt || s.createdAt,
-        };
-      });
-    if (rows.length < 2) {
-      const existing = new Set(rows.map((row) => row.id));
-      portfolio.forEach((row) => {
-        if (rows.length >= 3) return;
-        if (existing.has(row.id)) return;
-        rows.push({
-          id: row.id,
-          name: row.name,
-          address: row.address || "",
-          rent: row.rent,
-          cf: row.cf,
-          cap: row.cap,
-          dscr: row.dscr,
-          coc: row.coc,
-          updatedAt: row.updatedAt,
-        });
-      });
-    }
-    return rows.slice(0, 4);
-  }, [compareIds, selectedId, scenariosForOrg, portfolio]);
-
   const expenseMix = useMemo(() => {
     const items = [
       { label: "Debt service", value: calc.monthlyPI, color: "#1f3e44" },
@@ -5852,6 +6016,97 @@ export default function App() {
     return JSON.stringify(form);
   }, [form]);
   const isDirty = lastSavedSnapshot && currentSnapshot !== lastSavedSnapshot;
+  const hasCurrentInput = useMemo(() => {
+    const formChanged = Object.keys(DEFAULTS).some(
+      (key) => String(form[key] ?? "") !== String(DEFAULTS[key] ?? "")
+    );
+    return formChanged || Boolean(autofillMeta);
+  }, [form, autofillMeta]);
+  const showCurrentInCompare = hasCurrentInput && (!selectedId || isDirty);
+  const currentComparison = useMemo(() => {
+    if (!showCurrentInCompare) return null;
+    const k = runCalc(form);
+    const name = (scenarioName || "").trim() || "Current property";
+    const address = String(form.address || "").trim();
+    return {
+      id: "current",
+      name,
+      address,
+      rent: toNum(form.targetRent),
+      cf: k.monthlyCashFlow,
+      cap: k.capRate,
+      dscr: k.dscr,
+      coc: k.cashOnCash,
+      updatedAt: null,
+    };
+  }, [showCurrentInCompare, form, scenarioName]);
+  const comparisonPortfolio = useMemo(() => {
+    const rows = [];
+    if (currentComparison) rows.push(currentComparison);
+    portfolio.forEach((row) => {
+      if (rows.length >= 8) return;
+      rows.push(row);
+    });
+    return rows;
+  }, [portfolio, currentComparison]);
+  const analysisChartData = useMemo(() => {
+    return comparisonPortfolio.map((row) => ({
+      name: row.name.length > 12 ? `${row.name.slice(0, 12)}...` : row.name,
+      rent: Math.round(row.rent || 0),
+      cashFlow: Math.round(row.cf || 0),
+      capRate: row.cap == null ? null : Math.round(row.cap * 100) / 100,
+      dscr: row.dscr == null ? null : Math.round(row.dscr * 100) / 100,
+      coc: row.coc == null ? null : Math.round(row.coc * 100) / 100,
+    }));
+  }, [comparisonPortfolio]);
+  const comparisonRows = useMemo(() => {
+    const byId = new Map(scenariosForOrg.map((s) => [s.id, s]));
+    const rows = [];
+    if (currentComparison) rows.push(currentComparison);
+    const baseIds = compareIds.length
+      ? compareIds
+      : currentComparison
+        ? []
+        : selectedId
+          ? [selectedId]
+          : [];
+    baseIds
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .forEach((s) => {
+        const k = runCalc(s.values || {});
+        rows.push({
+          id: s.id,
+          name: s.name,
+          address: s.values?.address || "",
+          rent: toNum(s.values?.targetRent),
+          cf: k.monthlyCashFlow,
+          cap: k.capRate,
+          dscr: k.dscr,
+          coc: k.cashOnCash,
+          updatedAt: s.updatedAt || s.createdAt,
+        });
+      });
+    if (rows.length < 2) {
+      const existing = new Set(rows.map((row) => row.id));
+      portfolio.forEach((row) => {
+        if (rows.length >= 3) return;
+        if (existing.has(row.id)) return;
+        rows.push({
+          id: row.id,
+          name: row.name,
+          address: row.address || "",
+          rent: row.rent,
+          cf: row.cf,
+          cap: row.cap,
+          dscr: row.dscr,
+          coc: row.coc,
+          updatedAt: row.updatedAt,
+        });
+      });
+    }
+    return rows.slice(0, 4);
+  }, [compareIds, selectedId, scenariosForOrg, portfolio, currentComparison]);
   const revertToLastSaved = () => {
     if (!lastSavedSnapshot) return;
     if (guardReadOnly()) return;
@@ -6091,10 +6346,10 @@ export default function App() {
                   className="avatarBtn"
                   type="button"
                   onClick={() => {
-                    if (user) setPage("account");
-                    else setShowAuthModal(true);
+                    setAccountTab(user ? "user" : "settings");
+                    setPage("account");
                   }}
-                  aria-label={user ? "Account" : "Sign in"}
+                  aria-label={user ? "Account" : "Settings"}
                 >
                   <svg className="avatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <circle cx="12" cy="8" r="4" />
@@ -6701,6 +6956,12 @@ export default function App() {
             onLocaleChange={setLocale}
             onCurrencyChange={setCurrency}
             onUnitSystemChange={setUnitSystem}
+            theme={theme}
+            onThemeChange={setTheme}
+            onShowAuth={() => {
+              setAuthError("");
+              setShowAuthModal(true);
+            }}
             branding={activeBrand}
             onUpdateBranding={updateBranding}
             orgs={orgs}
@@ -6944,7 +7205,6 @@ export default function App() {
             onFocus={unmaskOnFocus("purchasePrice")}
             onBlur={maskOnBlur("purchasePrice")}
             onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
-            placeholder="Auto from comps"
             disabled={isReadOnly}
           />
         </label>
@@ -7033,22 +7293,6 @@ export default function App() {
     </div>
   </div>
 
-  <div className="sectionRule" />
-  <div className="sectionEyebrow">Assumptions</div>
-            <div className="chips">
-              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","3"); setFieldExternal("mgmtFeePct","0"); setFieldExternal("maintenance","200"); }} type="button" disabled={isReadOnly}>Optimistic</button>
-              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","5"); setFieldExternal("mgmtFeePct","5"); setFieldExternal("maintenance","300"); }} type="button" disabled={isReadOnly}>Base</button>
-              <button className="chip" onClick={() => { setFieldExternal("vacancyRatePct","8"); setFieldExternal("mgmtFeePct","8"); setFieldExternal("maintenance","400"); }} type="button" disabled={isReadOnly}>Conservative</button>
-            </div>
-            <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">Assumptions</span>
-              <span className="mono">{calc.vacPct}% vac / {calc.mgmtPct}% mgmt / Maint ${Math.max(0, toNum(form.maintenance))}</span>
-            </div>
-            {hints.length > 0 && (
-              <div className="hintWrap">
-                {hints.map((h, i) => (<div key={i} className="hint">- {h}</div>))}
-              </div>
-            )}
           </section>
           )}
 
@@ -8086,6 +8330,11 @@ export default function App() {
         )}
         <div className="footerNote">Registered to RentMaxAI</div>
           </div>
+          {autofillStatus === "loading" && (
+            <div className="rentmaxOverlay">
+              <div className="rentmaxOverlayCard">Loading</div>
+            </div>
+          )}
           </div>
         )}
           </div>
