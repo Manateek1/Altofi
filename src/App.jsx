@@ -3423,6 +3423,16 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    root.classList.remove("theme-dark", "theme-light");
+    root.classList.add(resolvedTheme === "dark" ? "theme-dark" : "theme-light");
+    return () => {
+      root.classList.remove("theme-dark", "theme-light");
+    };
+  }, [resolvedTheme]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const updateSystemTheme = () => setSystemTheme(media.matches ? "dark" : "light");
