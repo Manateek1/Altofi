@@ -507,7 +507,7 @@ function Styles() {
       .rentmaxTabs { display:flex; gap:10px; flex-wrap:wrap; margin: 18px 0 6px; }
       .rentmaxTab {
         border: 1px solid var(--border);
-        background: rgba(18,26,40,0.9);
+        background: rgba(255,255,255,0.92);
         color: var(--ink);
         padding: 8px 16px;
         border-radius: 999px;
@@ -559,7 +559,7 @@ function Styles() {
         padding: 6px;
         border-radius: 999px;
         border: 1px solid var(--border);
-        background: rgba(10,15,22,0.9);
+        background: rgba(255,255,255,0.82);
         box-shadow: 0 12px 24px -20px var(--shadow);
       }
       .theme-dark .navTabs { background: rgba(10,15,22,0.9); box-shadow: none; }
@@ -694,7 +694,7 @@ function Styles() {
         border-radius: 24px;
         padding: 28px;
         background:
-          linear-gradient(135deg, rgba(124,196,255,0.22) 0%, rgba(28,62,96,0.65) 55%, rgba(9,14,20,0.98) 100%);
+          linear-gradient(135deg, rgba(124,196,255,0.22) 0%, rgba(199,222,245,0.9) 56%, rgba(255,255,255,0.98) 100%);
         display: grid;
         gap: 24px;
       }
@@ -722,7 +722,7 @@ function Styles() {
       .homeTabs { display:flex; gap:10px; flex-wrap:wrap; margin-top: 18px; }
       .homeTab {
         border: 1px solid var(--border);
-        background: rgba(18,26,40,0.9);
+        background: rgba(255,255,255,0.92);
         color: var(--ink);
         padding: 8px 16px;
         border-radius: 999px;
@@ -743,7 +743,7 @@ function Styles() {
       .subTabs { display:flex; gap:8px; flex-wrap:wrap; }
       .subTab {
         border: 1px solid var(--border);
-        background: rgba(18,26,40,0.8);
+        background: rgba(255,255,255,0.88);
         color: var(--ink);
         padding: 6px 12px;
         border-radius: 999px;
@@ -769,8 +769,8 @@ function Styles() {
         border-radius: 26px;
         padding: 36px;
         background:
-          radial-gradient(520px 320px at 10% 0%, rgba(124,196,255,0.35) 0%, rgba(12,16,24,0) 70%),
-          linear-gradient(135deg, rgba(58,92,140,0.4) 0%, rgba(10,15,22,0.98) 60%);
+          radial-gradient(520px 320px at 10% 0%, rgba(124,196,255,0.26) 0%, rgba(255,255,255,0) 70%),
+          linear-gradient(135deg, rgba(191,211,236,0.64) 0%, rgba(255,255,255,0.98) 60%);
         display: grid;
         gap: 22px;
       }
