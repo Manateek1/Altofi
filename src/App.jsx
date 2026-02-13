@@ -28,17 +28,17 @@ function Styles() {
       @import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
       :root {
-        --bg: #07090f;
-        --bg-2: #0b0f17;
-        --ink: #f8fafc;
-        --muted: #c5cfdd;
-        --card: #111826;
-        --border: #233247;
-        --border-soft: rgba(35, 50, 71, 0.65);
-        --input-bg: #0f1826;
-        --accent: #7cc4ff;
-        --accent-2: #3a6ea7;
-        --shadow: rgba(3, 6, 10, 0.75);
+        --bg: #f4f3ef;
+        --bg-2: #ebe7df;
+        --ink: #1d1f22;
+        --muted: #5f666e;
+        --card: #ffffff;
+        --border: #dcd6cb;
+        --border-soft: rgba(206, 199, 188, 0.7);
+        --input-bg: #ffffff;
+        --accent: #2c6c61;
+        --accent-2: #1f3e44;
+        --shadow: rgba(40, 34, 25, 0.18);
       }
       .theme-dark {
         --bg: #07090f;
@@ -62,8 +62,8 @@ function Styles() {
         color: var(--ink);
         font: 16px/1.6 "Space Grotesk", ui-sans-serif, system-ui;
         background:
-          radial-gradient(900px 520px at 12% -12%, rgba(52, 93, 140, 0.35) 0%, rgba(12,18,26,0) 60%),
-          radial-gradient(820px 520px at 100% 0%, rgba(16, 26, 40, 0.9) 0%, rgba(12,18,26,0) 65%),
+          radial-gradient(900px 520px at 12% -12%, rgba(233, 216, 183, 0.35) 0%, rgba(244,243,239,0) 60%),
+          radial-gradient(820px 520px at 100% 0%, rgba(229, 236, 244, 0.85) 0%, rgba(244,243,239,0) 65%),
           linear-gradient(180deg, var(--bg), var(--bg-2));
       }
       .theme-dark body {
@@ -2886,12 +2886,12 @@ function AccountPage({
               </select>
             </div>
             <div className="toggleRow">
-              <span className="label">Dark mode</span>
-              <input
-                type="checkbox"
-                checked={theme === "dark"}
-                onChange={(e) => onThemeChange(e.target.checked ? "dark" : "light")}
-              />
+              <span className="label">Theme</span>
+              <select className="selectSm" value={theme} onChange={(e) => onThemeChange(e.target.value)}>
+                <option value="device">Device</option>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
             </div>
           </article>
 
@@ -3113,16 +3113,21 @@ function ContactPage() {
 
 /* ---------- App ---------- */
 export default function App() {
+  const normalizeThemePreference = (value) => (value === "dark" || value === "light" || value === "device" ? value : "device");
   const [view, setView] = useState("home");
   const [accountTab, setAccountTab] = useState("user");
   const [rentmaxTab, setRentmaxTab] = useState("input");
   const [wealthTab, setWealthTab] = useState("crypto");
   const [theme, setTheme] = useState(() => {
-    if (typeof window === "undefined") return "dark";
+    if (typeof window === "undefined") return "device";
     const stored = safeStorageGet("rentmax_theme");
-    if (stored === "light" || stored === "dark") return stored;
+    return normalizeThemePreference(stored);
+  });
+  const [systemTheme, setSystemTheme] = useState(() => {
+    if (typeof window === "undefined") return "light";
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
+  const resolvedTheme = theme === "device" ? systemTheme : theme;
   const [locale, setLocale] = useState(() => getPref("rentmax_locale", "en-US"));
   const [currency, setCurrency] = useState(() => getPref("rentmax_currency", "USD"));
   const [unitSystem, setUnitSystem] = useState(() => getPref("rentmax_units", "sqft"));
@@ -3416,6 +3421,15 @@ export default function App() {
     if (typeof window === "undefined") return;
     safeStorageSet("rentmax_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const updateSystemTheme = () => setSystemTheme(media.matches ? "dark" : "light");
+    updateSystemTheme();
+    media.addEventListener("change", updateSystemTheme);
+    return () => media.removeEventListener("change", updateSystemTheme);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -6124,7 +6138,7 @@ export default function App() {
   if (toNum(form.propertyTaxAnnual) < 0) hints.push("Property Tax can't be negative (treated as 0).");
   if (toNum(form.purchasePrice) && calc.noi < 0) hints.push("NOI is negative - cap rate not meaningful.");
 
-  const isDark = true;
+  const isDark = resolvedTheme === "dark";
   const chartText = isDark ? "#f8fafc" : "#1d1f22";
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
   const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
@@ -6194,7 +6208,7 @@ export default function App() {
 
   if (typeof window !== "undefined" && window.location.pathname === "/auth/callback") {
     return (
-      <div className={`appShell ${theme === "dark" ? "theme-dark" : ""}`}>
+      <div className={`appShell ${resolvedTheme === "dark" ? "theme-dark" : ""}`}>
         <div className="wrap">
           <div className="card">
             <div className="row" style={{ paddingTop: 0 }}>
@@ -6244,7 +6258,7 @@ export default function App() {
       <Styles />
       <Analytics />
       <ErrorBoundary>
-      <div className={`appShell ${theme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
+      <div className={`appShell ${resolvedTheme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
       {isActionBusy && <div className="busyGuard" />}
       <div className="wrap">
         <div className="appLayout">
