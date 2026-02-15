@@ -799,6 +799,15 @@ function Styles() {
       .contactWide { grid-column: span 2; }
       @media (max-width: 960px) { .contactWide { grid-column: span 1; } }
       .contactField { display:grid; gap:6px; }
+      .preferencesList { display:grid; gap:10px; }
+      .preferenceBox {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 12px;
+        background: var(--card);
+      }
+      .preferenceBox .label { margin-bottom: 4px; }
+      .preferenceBox .selectSm { width: 100%; }
       .premiumBanner {
         border-radius: 18px;
         border: 1px solid rgba(124,196,255,0.45);
@@ -2860,7 +2869,8 @@ function AccountPage({
                 Guest mode: settings stay on this device. Sign in to sync.
               </div>
             )}
-            <div className="contactField">
+            <div className="preferencesList">
+              <div className="preferenceBox contactField">
               <label className="label">Locale</label>
               <select className="selectSm" value={locale} onChange={(e) => onLocaleChange(e.target.value)}>
                 <option value="en-US">English (US)</option>
@@ -2871,27 +2881,28 @@ function AccountPage({
                 <option value="it-IT">Italiano</option>
               </select>
             </div>
-            <div className="contactField">
+              <div className="preferenceBox contactField">
               <label className="label">Currency</label>
               <select className="selectSm" value={currency} onChange={(e) => onCurrencyChange(e.target.value)}>
                 <option value="USD">USD</option>
                 <option value="CAD">CAD</option>
               </select>
             </div>
-            <div className="contactField">
+              <div className="preferenceBox contactField">
               <label className="label">Area units</label>
               <select className="selectSm" value={unitSystem} onChange={(e) => onUnitSystemChange(e.target.value)}>
                 <option value="sqft">Square feet</option>
                 <option value="sqm">Square meters</option>
               </select>
             </div>
-            <div className="toggleRow">
+              <div className="preferenceBox contactField">
               <span className="label">Theme</span>
               <select className="selectSm" value={theme} onChange={(e) => onThemeChange(e.target.value)}>
                 <option value="device">Device</option>
                 <option value="dark">Dark</option>
                 <option value="light">Light</option>
               </select>
+            </div>
             </div>
           </article>
 
