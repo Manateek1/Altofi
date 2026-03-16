@@ -438,7 +438,7 @@ function WealthmaxStyles() {
         border-radius: 999px;
         border: 1px solid var(--border);
         background: rgba(17,24,38,0.72);
-        color: var(--ink);
+        color: #f7fbff;
         font-size: 12px;
       }
       .wealthSummaryGrid {
@@ -505,13 +505,22 @@ function WealthmaxStyles() {
       .wealthFilterBtn {
         border: 1px solid var(--border);
         background: rgba(17,24,38,0.82);
-        color: var(--ink);
+        color: #f7fbff;
         border-radius: 999px;
         padding: 8px 12px;
         font-size: 12px;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         cursor: pointer;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+      }
+      .wealthFilterBtn:hover {
+        background: rgba(11, 17, 28, 0.9);
+        border-color: rgba(17,24,38,0.92);
+      }
+      .wealthFilterBtn:focus-visible {
+        outline: 2px solid rgba(124,196,255,0.85);
+        outline-offset: 2px;
       }
       .wealthFilterBtn.active {
         background: var(--accent-2);
@@ -575,7 +584,7 @@ function WealthmaxStyles() {
         font-size: 11px;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: var(--ink);
+        color: #f7fbff;
         background: rgba(17,24,38,0.76);
       }
       .wealthBadgeDot {
