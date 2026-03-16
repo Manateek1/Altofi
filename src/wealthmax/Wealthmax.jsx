@@ -1,1101 +1,1862 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { runCalc, toNum } from "../utils/calc.js";
+import { requestWithFallback, supportMessage } from "../utils/http.js";
 
-const LOCAL_API_BASE =
-  typeof window !== "undefined" && window.location.origin.includes("localhost")
-    ? ""
-    : "";
 const REMOTE_API_BASE = "https://rentmaxai.vercel.app";
-
-const COINS = [
-  { id: "bitcoin", name: "Bitcoin", symbol: "BTC" },
-  { id: "ethereum", name: "Ethereum", symbol: "ETH" },
-  { id: "solana", name: "Solana", symbol: "SOL" },
-  { id: "ripple", name: "XRP", symbol: "XRP" },
+const DASHBOARD_TABS = [
+  { id: "overview", label: "Dashboard" },
+  { id: "holdings", label: "Holdings" },
+  { id: "properties", label: "Properties" },
 ];
-
-const METALS = [
-  { symbol: "XAU", name: "Gold" },
-  { symbol: "XAG", name: "Silver" },
-  { symbol: "XPT", name: "Platinum" },
+const ASSET_FILTERS = [
+  { id: "all", label: "All assets" },
+  { id: "equity", label: "Equities" },
+  { id: "crypto", label: "Crypto" },
+  { id: "bond", label: "Bonds" },
+  { id: "metal", label: "Metals" },
+  { id: "real_estate", label: "Real estate" },
 ];
+const HOLDING_TYPES = [
+  { id: "equity", label: "Equity" },
+  { id: "crypto", label: "Crypto" },
+  { id: "bond", label: "Bond" },
+  { id: "metal", label: "Metal" },
+];
+const TYPE_META = {
+  equity: { label: "Equity", plural: "Equities", color: "#7cc4ff", badge: "Live" },
+  crypto: { label: "Crypto", plural: "Crypto", color: "#58d8b2", badge: "Live" },
+  bond: { label: "Bond", plural: "Bonds", color: "#d3b36a", badge: "Manual" },
+  metal: { label: "Metal", plural: "Metals", color: "#f0cf78", badge: "Live" },
+  real_estate: { label: "Real estate", plural: "Real estate", color: "#59a97d", badge: "RentMax" },
+};
+const CRYPTO_REGISTRY = [
+  { id: "bitcoin", symbol: "BTC", name: "Bitcoin" },
+  { id: "ethereum", symbol: "ETH", name: "Ethereum" },
+  { id: "solana", symbol: "SOL", name: "Solana" },
+  { id: "ripple", symbol: "XRP", name: "XRP" },
+  { id: "cardano", symbol: "ADA", name: "Cardano" },
+  { id: "dogecoin", symbol: "DOGE", name: "Dogecoin" },
+  { id: "chainlink", symbol: "LINK", name: "Chainlink" },
+  { id: "litecoin", symbol: "LTC", name: "Litecoin" },
+  { id: "avalanche-2", symbol: "AVAX", name: "Avalanche" },
+  { id: "binancecoin", symbol: "BNB", name: "BNB" },
+];
+const METAL_LABELS = {
+  XAU: "Gold",
+  XAG: "Silver",
+  XPT: "Platinum",
+  XPD: "Palladium",
+};
 
-const CRYPTO_API_URL =
-  "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,ripple&vs_currencies=usd";
+const CRYPTO_BY_SYMBOL = Object.fromEntries(
+  CRYPTO_REGISTRY.map((asset) => [asset.symbol.toLowerCase(), asset]),
+);
+const CRYPTO_BY_ID = Object.fromEntries(
+  CRYPTO_REGISTRY.map((asset) => [asset.id.toLowerCase(), asset]),
+);
 
-const downloadReport = (fileName, payload) => {
-  if (typeof window === "undefined") return;
-  const blob = new Blob([JSON.stringify(payload, null, 2)], {
-    type: "application/json",
+function getTodayInputValue() {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60_000;
+  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+}
+
+function makeEmptyForm() {
+  return {
+    name: "",
+    type: "equity",
+    symbol: "",
+    quantity: "",
+    purchaseDate: getTodayInputValue(),
+    purchasePrice: "",
+    currentPrice: "",
+  };
+}
+
+function makeId(prefix = "wm") {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function normalizeSymbol(value) {
+  return String(value || "").trim().toUpperCase();
+}
+
+function toFixedString(value) {
+  if (!Number.isFinite(value) || value <= 0) {return "";}
+  return String(value);
+}
+
+function parseDate(value) {
+  if (!value) {return null;}
+  const next = new Date(value);
+  if (Number.isNaN(next.getTime())) {return null;}
+  return next;
+}
+
+function formatDate(value, locale) {
+  if (!value) {return "-";}
+  const next = parseDate(value);
+  if (!next) {return "-";}
+  return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric" }).format(next);
+}
+
+function formatShortMonth(value, locale) {
+  return new Intl.DateTimeFormat(locale, { month: "short" }).format(value);
+}
+
+function formatCurrency(value, locale, currency, compact = false) {
+  const amount = Number.isFinite(value) ? value : 0;
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    notation: compact ? "compact" : "standard",
+    maximumFractionDigits: compact ? 1 : 0,
+  }).format(amount);
+}
+
+function formatPercent(value) {
+  if (!Number.isFinite(value)) {return "-";}
+  const rounded = Math.round(value * 10) / 10;
+  return `${rounded >= 0 ? "+" : ""}${rounded.toFixed(1)}%`;
+}
+
+function formatQuantity(value) {
+  if (!Number.isFinite(value)) {return "0";}
+  if (Number.isInteger(value)) {return value.toLocaleString();}
+  return value.toLocaleString(undefined, { maximumFractionDigits: 4 });
+}
+
+function readStoredHoldings(key) {
+  if (typeof window === "undefined") {return [];}
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) {return [];}
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredHoldings(key, value) {
+  if (typeof window === "undefined") {return;}
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
+function normalizeHolding(item) {
+  const type = HOLDING_TYPES.some((entry) => entry.id === item?.type) ? item.type : "equity";
+  const quantity = toNum(item?.quantity);
+  const purchasePrice = toNum(item?.purchasePrice);
+  const currentPrice = toNum(item?.currentPrice);
+  return {
+    id: String(item?.id || makeId("wmh")),
+    name: String(item?.name || "").trim(),
+    type,
+    symbol: normalizeSymbol(item?.symbol),
+    quantity: quantity > 0 ? String(quantity) : "",
+    purchaseDate: String(item?.purchaseDate || getTodayInputValue()).slice(0, 10),
+    purchasePrice: purchasePrice > 0 ? String(purchasePrice) : "",
+    currentPrice: currentPrice > 0 ? String(currentPrice) : "",
+    createdAt: item?.createdAt || new Date().toISOString(),
+    updatedAt: item?.updatedAt || item?.createdAt || new Date().toISOString(),
+  };
+}
+
+function resolveCryptoAsset(input) {
+  const raw = String(input || "").trim().toLowerCase();
+  if (!raw) {return null;}
+  return CRYPTO_BY_SYMBOL[raw] || CRYPTO_BY_ID[raw] || CRYPTO_REGISTRY.find((asset) => asset.name.toLowerCase() === raw) || null;
+}
+
+function getQuoteKey(type, symbol) {
+  return `${type}:${normalizeSymbol(symbol)}`;
+}
+
+function getRequestPaths(path) {
+  if (typeof window !== "undefined" && window.location.origin.includes("localhost")) {
+    return [path, `${REMOTE_API_BASE}${path}`];
+  }
+  return [path];
+}
+
+function easeInOut(progress) {
+  if (progress <= 0) {return 0;}
+  if (progress >= 1) {return 1;}
+  return progress < 0.5
+    ? 4 * progress * progress * progress
+    : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+}
+
+function buildTimelinePoints({ purchaseDate, costBasis, currentValue, locale }) {
+  const now = new Date();
+  const startWindow = new Date(now);
+  startWindow.setMonth(startWindow.getMonth() - 11);
+  const acquiredAt = parseDate(purchaseDate) || startWindow;
+  const clampedStart = acquiredAt > now ? now : acquiredAt;
+  const rangeMs = Math.max(1, now.getTime() - clampedStart.getTime());
+  const windowMs = Math.max(1, now.getTime() - startWindow.getTime());
+
+  return Array.from({ length: 12 }, (_, index) => {
+    const ratio = index / 11;
+    const pointDate = new Date(startWindow.getTime() + windowMs * ratio);
+    let value = 0;
+    if (pointDate >= clampedStart) {
+      const progress = Math.min(1, Math.max(0, (pointDate.getTime() - clampedStart.getTime()) / rangeMs));
+      value = costBasis + (currentValue - costBasis) * easeInOut(progress);
+    }
+    return {
+      label: formatShortMonth(pointDate, locale),
+      value: Math.max(0, Math.round(value * 100) / 100),
+    };
   });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(link.href);
-};
+}
 
-const getSummaryKey = (item) => {
-  if (!item) return "";
-  return `${item.type}:${item.symbol || item.code || item.id || item.name}`;
-};
+function buildPortfolioTimeline(assets, locale) {
+  const now = new Date();
+  const startWindow = new Date(now);
+  startWindow.setMonth(startWindow.getMonth() - 11);
+  const totalWindowMs = Math.max(1, now.getTime() - startWindow.getTime());
+
+  return Array.from({ length: 12 }, (_, index) => {
+    const ratio = index / 11;
+    const pointDate = new Date(startWindow.getTime() + totalWindowMs * ratio);
+    const value = assets.reduce((sum, asset) => {
+      const acquiredAt = parseDate(asset.purchaseDate) || startWindow;
+      const clampedStart = acquiredAt > now ? now : acquiredAt;
+      if (pointDate < clampedStart) {return sum;}
+      const rangeMs = Math.max(1, now.getTime() - clampedStart.getTime());
+      const progress = Math.min(1, Math.max(0, (pointDate.getTime() - clampedStart.getTime()) / rangeMs));
+      const pointValue = asset.costBasis + (asset.currentValue - asset.costBasis) * easeInOut(progress);
+      return sum + Math.max(0, pointValue);
+    }, 0);
+
+    return {
+      label: formatShortMonth(pointDate, locale),
+      value: Math.round(value * 100) / 100,
+    };
+  });
+}
+
+function buildManualAssets(holdings, quoteMap, locale) {
+  return holdings.map((holding) => {
+    const quantity = Math.max(0, toNum(holding.quantity));
+    const purchasePrice = Math.max(0, toNum(holding.purchasePrice));
+    const manualCurrentPrice = Math.max(0, toNum(holding.currentPrice));
+    const liveQuote = quoteMap[getQuoteKey(holding.type, holding.symbol)] || null;
+    const fallbackCrypto = holding.type === "crypto" ? resolveCryptoAsset(holding.symbol || holding.name) : null;
+    const typeMeta = TYPE_META[holding.type] || TYPE_META.equity;
+    const currentPrice = manualCurrentPrice || liveQuote?.price || purchasePrice;
+    const costBasis = purchasePrice * quantity;
+    const currentValue = currentPrice * quantity;
+    const gain = currentValue - costBasis;
+    const returnPct = costBasis > 0 ? (gain / costBasis) * 100 : 0;
+    const displayName =
+      holding.name ||
+      liveQuote?.name ||
+      fallbackCrypto?.name ||
+      METAL_LABELS[holding.symbol] ||
+      holding.symbol ||
+      typeMeta.label;
+
+    let priceSource = "Entry price";
+    if (manualCurrentPrice) {priceSource = "Manual current price";}
+    else if (liveQuote?.sourceLabel) {priceSource = liveQuote.sourceLabel;}
+
+    return {
+      id: holding.id,
+      recordId: holding.id,
+      source: "manual",
+      type: holding.type,
+      name: displayName,
+      subtitle: holding.symbol || typeMeta.label,
+      symbol: holding.symbol,
+      purchaseDate: holding.purchaseDate,
+      quantity,
+      purchasePrice,
+      currentPrice,
+      costBasis,
+      currentValue,
+      gain,
+      returnPct,
+      dayPct: liveQuote?.dayPct ?? null,
+      priceSource,
+      priceSourceBadge: manualCurrentPrice ? "Manual" : typeMeta.badge,
+      timeline: buildTimelinePoints({
+        purchaseDate: holding.purchaseDate,
+        costBasis,
+        currentValue,
+        locale,
+      }),
+      typeMeta,
+      createdAt: holding.createdAt,
+      updatedAt: holding.updatedAt,
+    };
+  });
+}
+
+function buildPropertyAssets(propertyReports, locale) {
+  return propertyReports.map((report) => {
+    const values = report?.values || {};
+    const propertyMeta = report?.propertyMeta || null;
+    const calc = runCalc(values);
+    const purchasePrice = Math.max(0, toNum(values.purchasePrice));
+    const estimatedValue = [
+      toNum(propertyMeta?.zestimate),
+      toNum(propertyMeta?.price),
+      purchasePrice,
+    ].find((value) => Number.isFinite(value) && value > 0) || 0;
+    const currentValue = estimatedValue;
+    const costBasis = purchasePrice > 0 ? purchasePrice : currentValue;
+    const gain = currentValue - costBasis;
+    const returnPct = costBasis > 0 ? (gain / costBasis) * 100 : 0;
+    const address = values.address || propertyMeta?.matchedAddress || "Saved property";
+
+    return {
+      id: `property-${report.id}`,
+      recordId: report.id,
+      source: "property",
+      type: "real_estate",
+      name: report.name || address,
+      subtitle: address,
+      symbol: "RM",
+      purchaseDate: report.createdAt || report.updatedAt || new Date().toISOString(),
+      quantity: 1,
+      purchasePrice: costBasis,
+      currentPrice: currentValue,
+      costBasis,
+      currentValue,
+      gain,
+      returnPct,
+      dayPct: null,
+      priceSource: propertyMeta?.zestimate ? "RentMax market estimate" : "Saved purchase price",
+      priceSourceBadge: "RentMax",
+      timeline: buildTimelinePoints({
+        purchaseDate: report.createdAt || report.updatedAt || new Date().toISOString(),
+        costBasis,
+        currentValue,
+        locale,
+      }),
+      typeMeta: TYPE_META.real_estate,
+      monthlyRent: Math.max(0, toNum(values.targetRent)),
+      monthlyCashFlow: calc.monthlyCashFlow,
+      capRate: calc.capRate,
+      dscr: calc.dscr,
+      propertyMeta,
+      createdAt: report.createdAt,
+      updatedAt: report.updatedAt,
+    };
+  });
+}
 
 function WealthmaxStyles() {
   return (
     <style>{`
-      .wealthmax {
-        background: linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(240,236,230,0.9) 100%);
-        border-radius: 22px;
-        padding: 12px;
-        border: 1px solid var(--border);
-      }
-      .theme-dark .wealthmax {
-        background: linear-gradient(180deg, rgba(15,25,38,0.9) 0%, rgba(10,15,22,0.95) 100%);
-        border-color: var(--border);
-      }
-
-      .wealthmax .app {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 3rem 1.5rem 4rem;
-        color: var(--ink);
-        font-family: "Space Grotesk", ui-sans-serif, system-ui;
-      }
-      .theme-dark .wealthmax .app { color: var(--ink); }
-
-      .wealthmax .topbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1.5rem;
-        margin-bottom: 2.5rem;
-      }
-
-      .wealthmax .brand {
-        display: flex;
-        align-items: center;
-        gap: 0.9rem;
-      }
-
-      .wealthmax .brand-mark {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-        background: var(--accent-2);
-        color: #f8f6f2;
+      .wealthmaxPage {
         display: grid;
-        place-items: center;
-        font-weight: 700;
-        font-size: 1.2rem;
+        gap: 18px;
       }
-      .theme-dark .wealthmax .brand-mark { background: var(--accent-2); }
-
-      .wealthmax .brand-name {
-        margin: 0;
-        font-weight: 700;
-        font-size: 1.1rem;
+      .wealthHero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 24px;
+        border: 1px solid var(--border-soft);
+        background:
+          radial-gradient(620px 220px at 85% -10%, rgba(124,196,255,0.18), transparent 60%),
+          linear-gradient(135deg, rgba(58,110,167,0.18), rgba(17,24,38,0.94));
       }
-
-      .wealthmax .brand-tag {
-        margin: 0;
-        color: var(--muted);
-        font-size: 0.85rem;
-      }
-
-      .wealthmax .nav {
-        display: flex;
-        gap: 0.75rem;
-        background: rgba(255, 255, 255, 0.75);
+      .wealthHero::after {
+        content: "";
+        position: absolute;
+        inset: auto -60px -70px auto;
+        width: 220px;
+        height: 220px;
         border-radius: 999px;
-        padding: 0.35rem;
-        box-shadow: 0 12px 22px -18px rgba(18, 20, 22, 0.45);
-        border: 1px solid var(--border);
+        background: rgba(89,169,125,0.08);
+        filter: blur(4px);
       }
-      .theme-dark .wealthmax .nav {
-        background: rgba(10, 15, 22, 0.7);
-        box-shadow: none;
-      }
-
-      .wealthmax .page {
-        display: block;
-      }
-
-      .wealthmax .hero {
+      .wealthHeroInner {
+        position: relative;
+        z-index: 1;
         display: grid;
-        gap: 0.75rem;
-        margin-bottom: 2.5rem;
-        border: 1px solid var(--border);
-        border-radius: 22px;
-        padding: 1.75rem;
-        background:
-          linear-gradient(135deg, rgba(44,108,97,0.16) 0%, rgba(44,108,97,0.05) 45%, rgba(255,255,255,0) 75%),
-          linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.4));
+        gap: 18px;
       }
-      .theme-dark .wealthmax .hero {
-        background:
-          linear-gradient(135deg, rgba(120,183,255,0.2) 0%, rgba(22,58,94,0.5) 55%, rgba(10,15,22,0.95) 100%);
-      }
-
-      .wealthmax .ticker-form {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        align-items: center;
-      }
-
-      .wealthmax .ticker-form input {
-        flex: 1;
-        min-width: 220px;
-        border-radius: 999px;
-        border: 1px solid var(--border);
-        padding: 0.7rem 1rem;
-        font-family: inherit;
-        font-size: 0.95rem;
-        background: rgba(255, 255, 255, 0.85);
-      }
-      .theme-dark .wealthmax .ticker-form input {
-        border-color: var(--border);
-        background: var(--input-bg);
-        color: var(--ink);
-      }
-
-      .wealthmax .ticker-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-      }
-
-      .wealthmax .ticker-pill {
-        background: #f0eee9;
-        color: #3d4248;
-        border: none;
-        padding: 0.35rem 0.85rem;
-        border-radius: 999px;
-        font-size: 0.8rem;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .theme-dark .wealthmax .ticker-pill {
-        background: #1a2638;
-        color: var(--ink);
-      }
-
-      .wealthmax .eyebrow {
+      .wealthEyebrow {
+        margin: 0 0 8px;
+        font-size: 12px;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
-        letter-spacing: 0.2em;
-        font-size: 0.75rem;
-        font-weight: 600;
         color: var(--muted);
       }
-      .theme-dark .wealthmax .eyebrow { color: var(--muted); }
-
-      .wealthmax .hero h1 {
-        font-size: clamp(2.3rem, 4.6vw, 3.4rem);
-        margin: 0;
-      }
-
-      .wealthmax .subtitle {
-        font-size: 1.05rem;
-        margin: 0;
-        color: var(--muted);
-      }
-      .theme-dark .wealthmax .subtitle { color: var(--muted); }
-
-      .wealthmax .actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 1rem;
-        margin-top: 0.5rem;
-      }
-
-      .wealthmax button {
-        background: #121416;
-        color: #f8f6f2;
-        border: none;
-        padding: 0.7rem 1.6rem;
-        border-radius: 999px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        box-shadow: 0 12px 24px -16px rgba(18, 20, 22, 0.8);
-      }
-      .theme-dark .wealthmax button {
-        background: #23334a;
-        color: var(--ink);
-        box-shadow: none;
-      }
-
-      .wealthmax button:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 16px 28px -18px rgba(18, 20, 22, 0.7);
-      }
-
-      .wealthmax button:disabled {
-        cursor: wait;
-        opacity: 0.7;
-        transform: none;
-      }
-
-      .wealthmax .nav button {
-        padding: 0.5rem 1rem;
-        border-radius: 999px;
-        font-weight: 600;
-        color: var(--muted);
-        transition: background 0.2s ease, color 0.2s ease;
-        background: transparent;
-        border: 0;
-        box-shadow: none;
-      }
-
-      .wealthmax .nav button.active {
-        background: var(--accent-2);
-        color: #f8f6f2;
-      }
-      .theme-dark .wealthmax .nav button {
-        color: var(--muted);
-      }
-      .theme-dark .wealthmax .nav button.active {
-        background: var(--accent-2);
-        color: #f3f7ff;
-      }
-
-      .wealthmax .timestamp {
-        font-size: 0.9rem;
-        color: var(--muted);
-      }
-
-      .wealthmax .error {
-        color: #9b2d2d;
-        background: #ffe3e3;
-        padding: 0.75rem 1rem;
-        border-radius: 12px;
-        margin-top: 0.5rem;
-      }
-      .theme-dark .wealthmax .error {
-        color: #ffd1d1;
-        background: #2b1418;
-      }
-      .wealthmaxLimitError {
-        margin-top: 1rem;
-        color: #9b2d2d;
-        font-size: 0.95rem;
-      }
-      .theme-dark .wealthmaxLimitError { color: #ffd1d1; }
-
-      .wealthmax .grid {
-        display: grid;
-        gap: 1.5rem;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      }
-
-      .wealthmax .card {
-        padding: 1.5rem;
-        border-radius: 18px;
-        background: var(--card);
-        box-shadow: 0 20px 40px -30px rgba(23, 25, 30, 0.45);
-        backdrop-filter: blur(10px);
-        border: 1px solid var(--border);
-      }
-      .theme-dark .wealthmax .card {
-        background: var(--card);
-        box-shadow: none;
-      }
-      .wealthmax .card.clickable {
-        cursor: pointer;
-        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-      }
-      .wealthmax .card.clickable:hover {
-        transform: translateY(-2px);
-        border-color: rgba(44,108,97,0.6);
-        box-shadow: 0 18px 30px -26px rgba(15, 23, 42, 0.35);
-      }
-      .theme-dark .wealthmax .card.clickable:hover { border-color: rgba(124,196,255,0.6); }
-
-      .wealthmax .card-head {
+      .wealthHeroTop {
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
-        margin-bottom: 1.5rem;
+        gap: 18px;
       }
-
-      .wealthmax .card h2 {
+      .wealthHeroTitle {
         margin: 0;
-        font-size: 1.4rem;
+        font-family: "DM Serif Display", "Space Grotesk", serif;
+        font-size: clamp(2rem, 4vw, 3rem);
+        font-weight: 400;
+        line-height: 1.05;
       }
-
-      .wealthmax .symbol {
-        margin: 0.2rem 0 0;
+      .wealthHeroSub {
+        margin: 10px 0 0;
+        max-width: 760px;
         color: var(--muted);
-        font-weight: 600;
-        letter-spacing: 0.05em;
+        font-size: 15px;
       }
-      .theme-dark .wealthmax .symbol { color: var(--muted); }
-
-      .wealthmax .pill {
-        background: #f1ede5;
-        color: #363b42;
-        padding: 0.25rem 0.75rem;
+      .wealthHeroActions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .wealthMetaRow {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .wealthMetaPill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
         border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 700;
-      }
-      .theme-dark .wealthmax .pill {
-        background: var(--accent-2);
-        color: #f3f7ff;
-      }
-
-      .wealthmax .price {
-        font-size: 2rem;
-        margin: 0;
-        font-weight: 700;
-      }
-
-      .wealthmax .change {
-        margin: 0.3rem 0 0;
-        color: var(--muted);
-        font-weight: 600;
-      }
-      .theme-dark .wealthmax .change { color: var(--muted); }
-
-      .wealthmax .note {
-        margin: 0.4rem 0 0;
-        font-size: 0.85rem;
-        color: var(--muted);
-      }
-      .theme-dark .wealthmax .note { color: var(--muted); }
-      .wealthmax .summaryPanel {
-        margin: 1.5rem 0;
-        padding: 1.25rem 1.5rem;
-        border-radius: 18px;
         border: 1px solid var(--border);
-        background: rgba(255, 255, 255, 0.85);
-        box-shadow: 0 16px 30px -28px rgba(15, 23, 42, 0.25);
+        background: rgba(17,24,38,0.72);
+        color: var(--ink);
+        font-size: 12px;
       }
-      .theme-dark .wealthmax .summaryPanel { background: rgba(17, 26, 39, 0.92); }
-      .wealthmax .summaryTitle {
-        margin: 0 0 0.35rem;
-        font-size: 0.75rem;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: var(--muted);
+      .wealthSummaryGrid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
       }
-      .wealthmax .summaryHeading {
-        font-size: 1.1rem;
-        margin: 0 0 0.4rem;
-        font-weight: 700;
+      .wealthStatCard {
+        display: grid;
+        gap: 10px;
       }
-      .wealthmax .summaryText { margin: 0; line-height: 1.6; }
-      .wealthmax .summaryMeta { display:flex; align-items:center; gap: 10px; flex-wrap: wrap; margin-top: 0.65rem; }
-      .wealthmax .summaryPill {
-        border-radius: 999px;
-        padding: 4px 10px;
-        font-size: 0.7rem;
-        text-transform: uppercase;
+      .wealthStatLabel {
+        font-size: 12px;
         letter-spacing: 0.12em;
-        border: 1px solid var(--border);
+        text-transform: uppercase;
         color: var(--muted);
-        background: rgba(255,255,255,0.7);
       }
-      .theme-dark .wealthmax .summaryPill { background: rgba(15,23,42,0.9); }
-      .wealthmax .summaryHint { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.85rem; }
-
+      .wealthStatValue {
+        font-size: clamp(1.6rem, 3vw, 2.15rem);
+        font-weight: 700;
+        line-height: 1.05;
+      }
+      .wealthStatMeta {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .wealthChartGrid,
+      .wealthSplit {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.9fr);
+        gap: 16px;
+      }
+      .wealthSplit {
+        grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.08fr);
+      }
+      .wealthPanel {
+        display: grid;
+        gap: 16px;
+      }
+      .wealthPanelHead {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .wealthPanelTitle {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .wealthPanelSub {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .wealthChartWrap {
+        height: 280px;
+      }
+      .wealthFilterRow {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .wealthFilterBtn {
+        border: 1px solid var(--border);
+        background: rgba(17,24,38,0.82);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 12px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .wealthFilterBtn.active {
+        background: var(--accent-2);
+        border-color: var(--accent-2);
+        color: #f8fbff;
+      }
+      .wealthAssetGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+      }
+      .wealthAssetCard {
+        display: grid;
+        gap: 14px;
+        cursor: pointer;
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .wealthAssetCard:hover {
+        transform: translateY(-2px);
+        border-color: rgba(124,196,255,0.55);
+      }
+      .wealthAssetCard.selected {
+        border-color: rgba(124,196,255,0.85);
+        box-shadow: 0 18px 28px -24px var(--shadow);
+      }
+      .wealthAssetTop,
+      .wealthValueRow,
+      .wealthCardActions,
+      .wealthAllocationTop,
+      .wealthCallout {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .wealthAssetTop {
+        align-items: flex-start;
+      }
+      .wealthAssetName {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .wealthAssetSub {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .wealthBadgeRow {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .wealthBadge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink);
+        background: rgba(17,24,38,0.76);
+      }
+      .wealthBadgeDot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        flex: 0 0 auto;
+      }
+      .wealthValue {
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .wealthValueMeta {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .wealthChange {
+        font-weight: 700;
+      }
+      .wealthChange.pos { color: #82e1b7; }
+      .wealthChange.neg { color: #f08a80; }
+      .wealthMiniGrid,
+      .wealthKeyStats,
+      .wealthPropertyGrid,
+      .wealthFormGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .wealthMiniItem,
+      .wealthKeyStat {
+        border: 1px solid var(--border-soft);
+        border-radius: 14px;
+        padding: 12px;
+        background: rgba(255,255,255,0.02);
+      }
+      .wealthMiniLabel,
+      .wealthKeyStatLabel,
+      .wealthFieldLabel {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .wealthMiniValue,
+      .wealthKeyStatValue {
+        margin-top: 5px;
+        font-weight: 700;
+      }
+      .wealthSpark {
+        height: 64px;
+      }
+      .wealthAllocationList {
+        display: grid;
+        gap: 14px;
+      }
+      .wealthAllocationBar {
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(124,196,255,0.1);
+        overflow: hidden;
+      }
+      .wealthAllocationFill {
+        height: 100%;
+        border-radius: inherit;
+      }
+      .wealthDetailHeader {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .wealthDetailTitle {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .wealthDetailMeta {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .wealthDetailChart {
+        height: 260px;
+      }
+      .wealthForm {
+        display: grid;
+        gap: 14px;
+      }
+      .wealthField {
+        display: grid;
+        gap: 6px;
+      }
+      .wealthField .inputSm,
+      .wealthField .selectSm {
+        width: 100%;
+      }
+      .wealthFormHint,
+      .wealthNote,
+      .wealthEmptyText {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .wealthError {
+        border: 1px solid rgba(181,71,60,0.45);
+        background: rgba(70,19,24,0.86);
+        color: #ffd4cf;
+        border-radius: 14px;
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+      .wealthEmpty {
+        display: grid;
+        gap: 10px;
+        padding: 8px 0;
+      }
+      .wealthEmptyTitle {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .wealthPropertyGrid {
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      }
+      .wealthMuted {
+        color: var(--muted);
+      }
+      .wealthInlineBtn {
+        padding: 7px 11px;
+        font-size: 12px;
+      }
+      @media (max-width: 1080px) {
+        .wealthSummaryGrid,
+        .wealthChartGrid,
+        .wealthSplit {
+          grid-template-columns: 1fr;
+        }
+      }
       @media (max-width: 720px) {
-        .wealthmax .topbar {
+        .wealthHeroTop,
+        .wealthPanelHead,
+        .wealthAssetTop,
+        .wealthValueRow,
+        .wealthCallout,
+        .wealthDetailHeader {
           flex-direction: column;
           align-items: flex-start;
         }
-
-        .wealthmax .actions {
-          align-items: flex-start;
+        .wealthSummaryGrid,
+        .wealthMiniGrid,
+        .wealthKeyStats,
+        .wealthFormGrid {
+          grid-template-columns: 1fr;
+        }
+        .wealthHeroActions {
+          justify-content: flex-start;
         }
       }
     `}</style>
   );
 }
 
-function SummaryPanel({ item, status, text, error, isPro, limitNote, onUpgrade, onDownload }) {
-  const heading = item
-    ? `${item.name}${item.symbol ? ` (${item.symbol})` : ""}`
-    : "Click a card to generate an AI summary.";
+function StatCard({ label, value, meta }) {
+  return (
+    <article className="card wealthStatCard">
+      <div className="wealthStatLabel">{label}</div>
+      <div className="wealthStatValue">{value}</div>
+      <div className="wealthStatMeta">{meta}</div>
+    </article>
+  );
+}
+
+function Sparkline({ data, color, height = 64 }) {
+  return (
+    <div className="wealthSpark" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data}>
+          <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2.2} dot={false} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function AllocationPanel({ allocation, locale, currency }) {
+  if (allocation.length === 0) {
+    return (
+      <article className="card wealthPanel">
+        <div className="wealthPanelHead">
+          <div>
+            <h3 className="wealthPanelTitle">Allocation</h3>
+            <p className="wealthPanelSub">Portfolio distribution appears once positions are added.</p>
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <div className="summaryPanel">
-      <div className="summaryTitle">AI Summary</div>
-      <div className="summaryHeading">{heading}</div>
-      {status === "loading" && <p className="summaryText">Generating summary...</p>}
-      {status === "error" && error && <p className="error">{error}</p>}
-      {status === "success" && text && <p className="summaryText">{text}</p>}
-      {status === "idle" && item && !text && <p className="summaryText">Select another asset to refresh the summary.</p>}
-      <div className="summaryMeta">
-        {item?.type && <span className="summaryPill">{item.type}</span>}
-        {!isPro && limitNote && <span className="summaryPill">{limitNote}</span>}
-        {text && (
-          <button type="button" onClick={onDownload}>
-            Download e-report
-          </button>
-        )}
-        {!isPro && onUpgrade && (
-          <button type="button" onClick={onUpgrade}>
-            Upgrade to Pro
+    <article className="card wealthPanel">
+      <div className="wealthPanelHead">
+        <div>
+          <h3 className="wealthPanelTitle">Allocation</h3>
+          <p className="wealthPanelSub">Value split across every asset class tracked in WealthMax.</p>
+        </div>
+      </div>
+      <div className="wealthAllocationList">
+        {allocation.map((entry) => (
+          <div key={entry.type} className="wealthAllocationRow">
+            <div className="wealthAllocationTop">
+              <span>{entry.label}</span>
+              <span>{formatCurrency(entry.value, locale, currency, true)}</span>
+            </div>
+            <div className="wealthAllocationBar">
+              <div
+                className="wealthAllocationFill"
+                style={{
+                  width: `${Math.max(6, entry.pct)}%`,
+                  background: entry.color,
+                }}
+              />
+            </div>
+            <div className="wealthValueMeta">{formatPercent(entry.pct)}</div>
+          </div>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+function AssetCard({ asset, selected, locale, currency, onSelect, onEdit, onRemove, onOpenProperty, portfolioValue }) {
+  const allocationPct = portfolioValue > 0 ? (asset.currentValue / portfolioValue) * 100 : 0;
+  const changeClass = asset.gain >= 0 ? "pos" : "neg";
+  const detailLabel = asset.source === "property" ? "Tracked from RentMax" : asset.priceSource;
+
+  return (
+    <article
+      className={`card wealthAssetCard ${selected ? "selected" : ""}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(asset.id)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect(asset.id);
+        }
+      }}
+    >
+      <div className="wealthAssetTop">
+        <div>
+          <h4 className="wealthAssetName">{asset.name}</h4>
+          <p className="wealthAssetSub">{asset.subtitle}</p>
+        </div>
+        <div className="wealthBadgeRow">
+          <span className="wealthBadge">
+            <span className="wealthBadgeDot" style={{ background: asset.typeMeta.color }} />
+            {asset.typeMeta.label}
+          </span>
+          <span className="wealthBadge">{asset.priceSourceBadge}</span>
+        </div>
+      </div>
+
+      <div className="wealthValueRow">
+        <div>
+          <div className="wealthValue">{formatCurrency(asset.currentValue, locale, currency)}</div>
+          <div className="wealthValueMeta">{detailLabel}</div>
+        </div>
+        <div className={`wealthChange ${changeClass}`}>{formatPercent(asset.returnPct)}</div>
+      </div>
+
+      <Sparkline data={asset.timeline} color={asset.typeMeta.color} />
+
+      <div className="wealthMiniGrid">
+        <div className="wealthMiniItem">
+          <div className="wealthMiniLabel">Cost basis</div>
+          <div className="wealthMiniValue">{formatCurrency(asset.costBasis, locale, currency)}</div>
+        </div>
+        <div className="wealthMiniItem">
+          <div className="wealthMiniLabel">Allocation</div>
+          <div className="wealthMiniValue">{formatPercent(allocationPct)}</div>
+        </div>
+      </div>
+
+      <div className="wealthCardActions">
+        <span className="wealthValueMeta">Added {formatDate(asset.purchaseDate, locale)}</span>
+        {asset.source === "manual" ? (
+          <>
+            <button
+              className="btn btnSecondary wealthInlineBtn"
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit(asset);
+              }}
+            >
+              Edit
+            </button>
+            <button
+              className="btn wealthInlineBtn"
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onRemove(asset.id);
+              }}
+            >
+              Remove
+            </button>
+          </>
+        ) : (
+          <button
+            className="btn wealthInlineBtn"
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenProperty?.(asset.recordId);
+            }}
+          >
+            Open in RentMax
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }
 
-
-function CryptoPage({
-  isPro,
-  limitNote,
-  onUpgrade,
-  onRequestSummary,
-  onDownloadReport,
-  summaryItem,
-  summaryStatus,
-  summaryText,
-  summaryError,
-}) {
-  const [prices, setPrices] = useState({});
-  const [status, setStatus] = useState("idle");
-  const [error, setError] = useState("");
-  const [updatedAt, setUpdatedAt] = useState(null);
-
-  const fetchPrices = async () => {
-    setStatus("loading");
-    setError("");
-
-    try {
-      const response = await fetch(CRYPTO_API_URL);
-      if (!response.ok) {
-        throw new Error("Price service is unavailable.");
-      }
-      const data = await response.json();
-      setPrices(data);
-      setUpdatedAt(new Date());
-      setStatus("success");
-    } catch (fetchError) {
-      setStatus("error");
-      setError(fetchError.message);
-    }
+function AssetDetailPanel({ asset, locale, currency, isDark, onOpenProperty }) {
+  const chartText = isDark ? "#f8fafc" : "#111827";
+  const chartGrid = isDark ? "#2a3a52" : "#cbd5e1";
+  const tooltipStyle = {
+    background: isDark ? "#0f1726" : "#ffffff",
+    border: `1px solid ${chartGrid}`,
+    borderRadius: 12,
+    color: chartText,
   };
 
-  useEffect(() => {
-    fetchPrices();
-  }, []);
+  if (!asset) {
+    return (
+      <article className="card wealthPanel">
+        <div className="wealthPanelHead">
+          <div>
+            <h3 className="wealthPanelTitle">Selected asset</h3>
+            <p className="wealthPanelSub">Choose a holding or property to inspect its value path and key metrics.</p>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  const propertyStats = [
+    { label: "Estimated value", value: formatCurrency(asset.currentValue, locale, currency) },
+    { label: "Purchase basis", value: formatCurrency(asset.costBasis, locale, currency) },
+    { label: "Projected rent", value: formatCurrency(asset.monthlyRent || 0, locale, currency) },
+    { label: "Monthly cash flow", value: formatCurrency(asset.monthlyCashFlow || 0, locale, currency) },
+    {
+      label: "Cap rate",
+      value: asset.capRate !== null && asset.capRate !== undefined ? formatPercent(asset.capRate) : "-",
+    },
+    {
+      label: "DSCR",
+      value: asset.dscr !== null && asset.dscr !== undefined ? (Math.round(asset.dscr * 100) / 100).toFixed(2) : "-",
+    },
+  ];
+  const holdingStats = [
+    { label: "Quantity", value: formatQuantity(asset.quantity) },
+    { label: "Purchase price", value: formatCurrency(asset.purchasePrice, locale, currency) },
+    { label: "Current price", value: formatCurrency(asset.currentPrice, locale, currency) },
+    { label: "Cost basis", value: formatCurrency(asset.costBasis, locale, currency) },
+    { label: "Current value", value: formatCurrency(asset.currentValue, locale, currency) },
+    { label: "Return", value: formatPercent(asset.returnPct) },
+  ];
+  const stats = asset.type === "real_estate" ? propertyStats : holdingStats;
 
   return (
-    <div className="page">
-      <header className="hero">
-        <p className="eyebrow">Live crypto snapshot</p>
-        <h1>Crypto Prices</h1>
-        <p className="subtitle">Live market prices in one view.</p>
-        <div className="actions">
-          <button onClick={fetchPrices} disabled={status === "loading"}>
-            {status === "loading" ? "Refreshing..." : "Refresh prices"}
-          </button>
-          
-          {updatedAt ? (
-            <span className="timestamp">
-              Updated {updatedAt.toLocaleTimeString()}
+    <article className="card wealthPanel">
+      <div className="wealthDetailHeader">
+        <div>
+          <div className="wealthBadgeRow">
+            <span className="wealthBadge">
+              <span className="wealthBadgeDot" style={{ background: asset.typeMeta.color }} />
+              {asset.typeMeta.label}
             </span>
-          ) : (
-            <span className="timestamp">Fetching first update...</span>
-          )}
+            <span className="wealthBadge">{asset.priceSource}</span>
+          </div>
+          <h3 className="wealthDetailTitle">{asset.name}</h3>
+          <p className="wealthDetailMeta">{asset.subtitle}</p>
         </div>
-        {!isPro && <p className="note">{limitNote}</p>}
-        {status === "error" && <p className="error">{error}</p>}
-      </header>
-
-      <SummaryPanel
-        item={summaryItem}
-        status={summaryStatus}
-        text={summaryText}
-        error={summaryError}
-        isPro={isPro}
-        limitNote={limitNote}
-        onUpgrade={onUpgrade}
-        onDownload={onDownloadReport}
-      />
-
-      <main className="grid">
-        {COINS.map((coin) => {
-          const price = prices[coin.id]?.usd;
-          return (
-            <article
-              key={coin.id}
-              className="card clickable"
-              role="button"
-              tabIndex={0}
-              onClick={() =>
-                onRequestSummary?.({
-                  type: "crypto",
-                  name: coin.name,
-                  symbol: coin.symbol,
-                  id: coin.id,
-                })
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onRequestSummary?.({
-                    type: "crypto",
-                    name: coin.name,
-                    symbol: coin.symbol,
-                    id: coin.id,
-                  });
-                }
-              }}
-            >
-              <div className="card-head">
-                <div>
-                  <h2>{coin.name}</h2>
-                  <p className="symbol">{coin.symbol}</p>
-                </div>
-                <span className="pill">USD</span>
-              </div>
-              <p className="price">
-                {price ? `$${price.toLocaleString()}` : "---"}
-              </p>
-            </article>
-          );
-        })}
-      </main>
-    </div>
-  );
-}
-
-function StocksPage({
-  isPro,
-  limitNote,
-  onUpgrade,
-  onRequestSummary,
-  onDownloadReport,
-  summaryItem,
-  summaryStatus,
-  summaryText,
-  summaryError,
-}) {
-  const [quotes, setQuotes] = useState([]);
-  const [status, setStatus] = useState("idle");
-  const [error, setError] = useState("");
-  const [updatedAt, setUpdatedAt] = useState(null);
-  const [tickers, setTickers] = useState([]);
-  const [inputValue, setInputValue] = useState("");
-
-  const fetchQuotes = async (symbols = tickers) => {
-    if (symbols.length === 0) {
-      setStatus("error");
-      setError("Add at least one ticker to load prices.");
-      return;
-    }
-
-    setStatus("loading");
-    setError("");
-
-    try {
-      const makeRequest = async (base) => {
-        const response = await fetch(
-          `${base}/api/stocks?symbols=${encodeURIComponent(symbols.join(","))}`,
-        );
-        const bodyText = await response.text();
-        let data = null;
-        try {
-          data = JSON.parse(bodyText || "{}");
-        } catch {}
-        if (!response.ok || data?.error) {
-          const detail = data?.error || data?.message || bodyText || `HTTP ${response.status}`;
-          throw new Error(detail);
-        }
-        return data;
-      };
-
-      let data;
-      try {
-        data = await makeRequest(LOCAL_API_BASE);
-      } catch (localError) {
-        if (LOCAL_API_BASE === REMOTE_API_BASE) throw localError;
-        data = await makeRequest(REMOTE_API_BASE);
-      }
-
-      setQuotes(data?.data || []);
-      setUpdatedAt(new Date());
-      setStatus("success");
-    } catch (fetchError) {
-      setStatus("error");
-      setError(fetchError.message);
-    }
-  };
-
-  useEffect(() => {
-    if (tickers.length === 0) {
-      setQuotes([]);
-      setUpdatedAt(null);
-      setStatus("idle");
-    }
-  }, [tickers]);
-
-  const handleAddTickers = (event) => {
-    event.preventDefault();
-    const next = inputValue
-      .split(",")
-      .map((value) => value.trim().toUpperCase())
-      .filter(Boolean);
-
-    if (next.length === 0) {
-      return;
-    }
-
-    const nextTickers = Array.from(new Set([...tickers, ...next]));
-    setTickers(nextTickers);
-    setInputValue("");
-    fetchQuotes(nextTickers);
-  };
-
-  const handleRemoveTicker = (symbol) => {
-    setTickers((prev) => prev.filter((item) => item !== symbol));
-  };
-
-  return (
-    <div className="page">
-      <header className="hero">
-        <p className="eyebrow">US equities snapshot</p>
-        <h1>Stock Prices</h1>
-        <p className="subtitle">Track any ticker you care about.</p>
-        <form className="ticker-form" onSubmit={handleAddTickers}>
-          <input
-            type="text"
-            value={inputValue}
-            onChange={(event) => setInputValue(event.target.value)}
-            placeholder="Add tickers, e.g. AAPL, TSLA"
-          />
-          <button type="submit">Add</button>
-        </form>
-        <div className="ticker-list">
-          {tickers.map((symbol) => (
-            <button
-              key={symbol}
-              type="button"
-              className="ticker-pill"
-              onClick={() => handleRemoveTicker(symbol)}
-              title="Remove"
-            >
-              {symbol}
-            </button>
-          ))}
-        </div>
-        <div className="actions">
-          <button onClick={fetchQuotes} disabled={status === "loading"}>
-            {status === "loading" ? "Refreshing..." : "Refresh prices"}
+        {asset.type === "real_estate" && onOpenProperty ? (
+          <button className="btn" type="button" onClick={() => onOpenProperty(asset.recordId)}>
+            Open in RentMax
           </button>
-          
-          {updatedAt ? (
-            <span className="timestamp">
-              Updated {updatedAt.toLocaleTimeString()}
-            </span>
-          ) : (
-            <span className="timestamp">Fetching first update...</span>
-          )}
-        </div>
-        {!isPro && <p className="note">{limitNote}</p>}
-        {status === "error" && <p className="error">{error}</p>}
-      </header>
+        ) : null}
+      </div>
 
-      <SummaryPanel
-        item={summaryItem}
-        status={summaryStatus}
-        text={summaryText}
-        error={summaryError}
-        isPro={isPro}
-        limitNote={limitNote}
-        onUpgrade={onUpgrade}
-        onDownload={onDownloadReport}
-      />
+      <div className="wealthDetailChart">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={asset.timeline}>
+            <defs>
+              <linearGradient id="wealthmax-detail-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={asset.typeMeta.color} stopOpacity={0.4} />
+                <stop offset="95%" stopColor={asset.typeMeta.color} stopOpacity={0.05} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+            <XAxis dataKey="label" tick={{ fill: chartText, fontSize: 11 }} />
+            <YAxis
+              tick={{ fill: chartText, fontSize: 11 }}
+              tickFormatter={(value) => formatCurrency(value, locale, currency, true)}
+            />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              formatter={(value) => formatCurrency(Number(value), locale, currency)}
+            />
+            <Area
+              type="monotone"
+              dataKey="value"
+              stroke={asset.typeMeta.color}
+              strokeWidth={2.4}
+              fill="url(#wealthmax-detail-fill)"
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
 
-      <main className="grid">
-        {quotes.map((quote) => {
-          const priceNumber = Number(quote.price);
-          const priceText = Number.isFinite(priceNumber)
-            ? priceNumber.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })
-            : null;
-          const changeNumber = Number(quote.changePercent);
-          const changeText = Number.isFinite(changeNumber)
-            ? `${changeNumber.toFixed(2)}%`
-            : "---";
-          const dataNote = quote.hasData === false ? "No data from Alpaca." : "";
-
-          return (
-            <article
-              key={quote.symbol}
-              className="card clickable"
-              role="button"
-              tabIndex={0}
-              onClick={() =>
-                onRequestSummary?.({
-                  type: "stock",
-                  name: quote.symbol,
-                  symbol: quote.symbol,
-                })
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onRequestSummary?.({
-                    type: "stock",
-                    name: quote.symbol,
-                    symbol: quote.symbol,
-                  });
-                }
-              }}
-            >
-              <div className="card-head">
-                <div>
-                  <h2>{quote.symbol}</h2>
-                  <p className="symbol">US Equity</p>
-                </div>
-                <span className="pill">USD</span>
-              </div>
-              <p className="price">{priceText ? `$${priceText}` : "---"}</p>
-              <p className="change">{changeText}</p>
-              {dataNote ? <p className="note">{dataNote}</p> : null}
-            </article>
-          );
-        })}
-      </main>
-    </div>
-  );
-}
-
-function MetalsPage({
-  isPro,
-  limitNote,
-  onUpgrade,
-  onRequestSummary,
-  onDownloadReport,
-  summaryItem,
-  summaryStatus,
-  summaryText,
-  summaryError,
-}) {
-  const [rates, setRates] = useState([]);
-  const [status, setStatus] = useState("idle");
-  const [error, setError] = useState("");
-  const [updatedAt, setUpdatedAt] = useState(null);
-
-  const fetchMetals = async () => {
-    setStatus("loading");
-    setError("");
-
-    try {
-      const makeRequest = async (base) => {
-        const response = await fetch(
-          `${base}/api/metals?symbols=${encodeURIComponent(
-            METALS.map((metal) => metal.symbol).join(","),
-          )}`,
-        );
-        const bodyText = await response.text();
-        let data = null;
-        try {
-          data = JSON.parse(bodyText || "{}");
-        } catch {}
-        if (!response.ok || data?.error) {
-          const detail = data?.error || data?.message || bodyText || `HTTP ${response.status}`;
-          throw new Error(detail);
-        }
-        return data;
-      };
-
-      let data;
-      try {
-        data = await makeRequest(LOCAL_API_BASE);
-      } catch (localError) {
-        if (LOCAL_API_BASE === REMOTE_API_BASE) throw localError;
-        data = await makeRequest(REMOTE_API_BASE);
-      }
-
-      const results = METALS.map((metal) => {
-        const match = (data?.data || []).find(
-          (item) => item.symbol === metal.symbol,
-        );
-        return {
-          name: metal.name,
-          code: metal.symbol,
-          rate: match?.price ?? null,
-        };
-      });
-      setRates(results);
-      setUpdatedAt(new Date());
-      setStatus("success");
-    } catch (fetchError) {
-      setStatus("error");
-      setError(fetchError.message);
-    }
-  };
-
-  useEffect(() => {
-    fetchMetals();
-  }, []);
-
-  return (
-    <div className="page">
-      <header className="hero">
-        <p className="eyebrow">Precious metals snapshot</p>
-        <h1>Metals Prices</h1>
-        <p className="subtitle">Precious metals at a glance.</p>
-        <div className="actions">
-          <button onClick={fetchMetals} disabled={status === "loading"}>
-            {status === "loading" ? "Refreshing..." : "Refresh prices"}
-          </button>
-          
-          {updatedAt ? (
-            <span className="timestamp">
-              Updated {updatedAt.toLocaleTimeString()}
-            </span>
-          ) : (
-            <span className="timestamp">Fetching first update...</span>
-          )}
-        </div>
-        {!isPro && <p className="note">{limitNote}</p>}
-        {status === "error" && <p className="error">{error}</p>}
-      </header>
-
-      <SummaryPanel
-        item={summaryItem}
-        status={summaryStatus}
-        text={summaryText}
-        error={summaryError}
-        isPro={isPro}
-        limitNote={limitNote}
-        onUpgrade={onUpgrade}
-        onDownload={onDownloadReport}
-      />
-
-      <main className="grid">
-        {rates.map((metal) => (
-          <article
-            key={metal.code}
-            className="card clickable"
-            role="button"
-            tabIndex={0}
-            onClick={() =>
-              onRequestSummary?.({
-                type: "metal",
-                name: metal.name,
-                symbol: metal.code,
-              })
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onRequestSummary?.({
-                  type: "metal",
-                  name: metal.name,
-                  symbol: metal.code,
-                });
-              }
-            }}
-          >
-            <div className="card-head">
-              <div>
-                <h2>{metal.name}</h2>
-                <p className="symbol">{metal.code}</p>
-              </div>
-              <span className="pill">USD</span>
-            </div>
-            <p className="price">
-              {metal.rate ? `$${Number(metal.rate).toLocaleString()}` : "---"}
-            </p>
-          </article>
+      <div className="wealthKeyStats">
+        {stats.map((entry) => (
+          <div key={entry.label} className="wealthKeyStat">
+            <div className="wealthKeyStatLabel">{entry.label}</div>
+            <div className="wealthKeyStatValue">{entry.value}</div>
+          </div>
         ))}
-      </main>
-    </div>
+      </div>
+    </article>
   );
 }
 
 export default function Wealthmax({
-  isPro = false,
   activeTab: controlledTab,
   onTabChange,
-  onUpgrade,
-  reportsLeft,
-  onUseReport,
+  propertyReports = [],
+  onOpenProperty,
+  onStartRentmax,
+  orgId = "org_main",
+  locale = "en-US",
+  currency = "USD",
+  theme = "dark",
 }) {
-  const [internalTab, setInternalTab] = useState("crypto");
-  const [summaryItem, setSummaryItem] = useState(null);
-  const [summaryText, setSummaryText] = useState("");
-  const [summaryStatus, setSummaryStatus] = useState("idle");
-  const [summaryError, setSummaryError] = useState("");
-  const [summaryCache, setSummaryCache] = useState({});
-  const activeTab = controlledTab || internalTab;
+  const validTab = DASHBOARD_TABS.some((entry) => entry.id === controlledTab) ? controlledTab : null;
+  const [internalTab, setInternalTab] = useState(validTab || "overview");
+  const [assetFilter, setAssetFilter] = useState("all");
+  const [holdings, setHoldings] = useState([]);
+  const [storageReady, setStorageReady] = useState(false);
+  const [selectedAssetId, setSelectedAssetId] = useState("");
+  const [editingId, setEditingId] = useState("");
+  const [form, setForm] = useState(makeEmptyForm());
+  const [formError, setFormError] = useState("");
+  const [quoteMap, setQuoteMap] = useState({});
+  const [quoteStatus, setQuoteStatus] = useState("idle");
+  const [quoteError, setQuoteError] = useState("");
+  const [quotesUpdatedAt, setQuotesUpdatedAt] = useState("");
+  const [quoteRefreshTick, setQuoteRefreshTick] = useState(0);
+
+  const activeTab = validTab || internalTab;
   const setActiveTab = onTabChange || setInternalTab;
+  const isDark = theme === "dark";
+  const storageKey = `rentmax_wealthmax_holdings_v2:${orgId}`;
 
   useEffect(() => {
-    setSummaryItem(null);
-    setSummaryText("");
-    setSummaryStatus("idle");
-    setSummaryError("");
-  }, [activeTab]);
+    const next = readStoredHoldings(storageKey).map(normalizeHolding);
+    setStorageReady(false);
+    setHoldings(next);
+    setStorageReady(true);
+  }, [storageKey]);
 
-  const limitNote = !isPro && typeof reportsLeft === "number"
-    ? `Free plan: ${reportsLeft} AI reports left.`
-    : null;
+  useEffect(() => {
+    if (!storageReady) {return;}
+    writeStoredHoldings(storageKey, holdings);
+  }, [storageKey, holdings, storageReady]);
 
-  const requestSummary = async (item) => {
-    if (!item) return;
-    const key = getSummaryKey(item);
-    setSummaryItem(item);
-    if (summaryCache[key]) {
-      setSummaryText(summaryCache[key]);
-      setSummaryStatus("success");
-      setSummaryError("");
+  useEffect(() => {
+    const stockSymbols = Array.from(new Set(
+      holdings
+        .filter((holding) => holding.type === "equity" && holding.symbol)
+        .map((holding) => normalizeSymbol(holding.symbol)),
+    ));
+    const metalSymbols = Array.from(new Set(
+      holdings
+        .filter((holding) => holding.type === "metal" && holding.symbol)
+        .map((holding) => normalizeSymbol(holding.symbol)),
+    ));
+    const cryptoAssets = Array.from(new Map(
+      holdings
+        .filter((holding) => holding.type === "crypto")
+        .map((holding) => {
+          const resolved = resolveCryptoAsset(holding.symbol || holding.name);
+          return resolved ? [resolved.symbol, resolved] : null;
+        })
+        .filter(Boolean),
+    ).values());
+
+    let cancelled = false;
+
+    if (stockSymbols.length === 0 && metalSymbols.length === 0 && cryptoAssets.length === 0) {
+      setQuoteMap({});
+      setQuoteStatus("idle");
+      setQuoteError("");
+      setQuotesUpdatedAt("");
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const fetchQuotes = async () => {
+      setQuoteStatus("loading");
+      setQuoteError("");
+      const nextQuotes = {};
+      const errors = [];
+
+      if (stockSymbols.length > 0) {
+        try {
+          const path = `/api/stocks?symbols=${encodeURIComponent(stockSymbols.join(","))}`;
+          const result = await requestWithFallback(getRequestPaths(path), {}, { cache: true, cacheTtlMs: 45_000 });
+          const rows = Array.isArray(result?.data?.data) ? result.data.data : [];
+          rows.forEach((quote) => {
+            nextQuotes[getQuoteKey("equity", quote.symbol)] = {
+              price: toNum(quote.price),
+              dayPct: quote.changePercent,
+              sourceLabel: "Live equity quote",
+              name: quote.symbol,
+            };
+          });
+        } catch (error) {
+          errors.push(supportMessage(error, "Stock prices unavailable."));
+        }
+      }
+
+      if (metalSymbols.length > 0) {
+        try {
+          const path = `/api/metals?symbols=${encodeURIComponent(metalSymbols.join(","))}`;
+          const result = await requestWithFallback(getRequestPaths(path), {}, { cache: true, cacheTtlMs: 45_000 });
+          const rows = Array.isArray(result?.data?.data) ? result.data.data : [];
+          rows.forEach((quote) => {
+            nextQuotes[getQuoteKey("metal", quote.symbol)] = {
+              price: toNum(quote.price),
+              dayPct: null,
+              sourceLabel: "Live metals quote",
+              name: METAL_LABELS[quote.symbol] || quote.symbol,
+            };
+          });
+        } catch (error) {
+          errors.push(supportMessage(error, "Metals prices unavailable."));
+        }
+      }
+
+      if (cryptoAssets.length > 0) {
+        try {
+          const ids = cryptoAssets.map((asset) => asset.id).join(",");
+          const response = await fetch(
+            `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd&include_24hr_change=true`,
+          );
+          if (!response.ok) {
+            throw new Error(`CoinGecko ${response.status}`);
+          }
+          const payload = await response.json();
+          cryptoAssets.forEach((asset) => {
+            const entry = payload?.[asset.id];
+            nextQuotes[getQuoteKey("crypto", asset.symbol)] = {
+              price: toNum(entry?.usd),
+              dayPct: entry?.usd_24h_change ?? null,
+              sourceLabel: "Live crypto quote",
+              name: asset.name,
+            };
+          });
+        } catch (error) {
+          errors.push(supportMessage(error, "Crypto prices unavailable."));
+        }
+      }
+
+      if (cancelled) {return;}
+      setQuoteMap(nextQuotes);
+      setQuoteStatus(errors.length && Object.keys(nextQuotes).length === 0 ? "error" : "success");
+      setQuoteError(errors.join(" "));
+      setQuotesUpdatedAt(new Date().toISOString());
+    };
+
+    fetchQuotes().catch((error) => {
+      if (cancelled) {return;}
+      setQuoteStatus("error");
+      setQuoteError(supportMessage(error, "Quote refresh failed."));
+      setQuoteMap({});
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [holdings, quoteRefreshTick]);
+
+  const manualAssets = useMemo(() => buildManualAssets(holdings, quoteMap, locale), [holdings, quoteMap, locale]);
+  const propertyAssets = useMemo(() => buildPropertyAssets(propertyReports, locale), [propertyReports, locale]);
+  const allAssets = useMemo(
+    () => [...propertyAssets, ...manualAssets].sort((a, b) => b.currentValue - a.currentValue),
+    [propertyAssets, manualAssets],
+  );
+
+  const totalValue = useMemo(
+    () => allAssets.reduce((sum, asset) => sum + asset.currentValue, 0),
+    [allAssets],
+  );
+  const totalCostBasis = useMemo(
+    () => allAssets.reduce((sum, asset) => sum + asset.costBasis, 0),
+    [allAssets],
+  );
+  const totalGain = totalValue - totalCostBasis;
+  const totalReturnPct = totalCostBasis > 0 ? (totalGain / totalCostBasis) * 100 : 0;
+  const realEstateValue = useMemo(
+    () => propertyAssets.reduce((sum, asset) => sum + asset.currentValue, 0),
+    [propertyAssets],
+  );
+  const dailyMoveValue = useMemo(
+    () => manualAssets.reduce((sum, asset) => {
+      if (!Number.isFinite(asset.dayPct)) {return sum;}
+      return sum + (asset.currentValue * asset.dayPct) / 100;
+    }, 0),
+    [manualAssets],
+  );
+  const dailyMovePct = totalValue > 0 ? (dailyMoveValue / totalValue) * 100 : 0;
+  const portfolioTimeline = useMemo(() => buildPortfolioTimeline(allAssets, locale), [allAssets, locale]);
+  const realEstateTimeline = useMemo(() => buildPortfolioTimeline(propertyAssets, locale), [propertyAssets, locale]);
+  const allocation = useMemo(() => {
+    if (totalValue <= 0) {return [];}
+    const grouped = allAssets.reduce((map, asset) => {
+      map[asset.type] = (map[asset.type] || 0) + asset.currentValue;
+      return map;
+    }, {});
+    return Object.entries(grouped)
+      .map(([type, value]) => ({
+        type,
+        label: TYPE_META[type]?.plural || TYPE_META[type]?.label || type,
+        value,
+        pct: (value / totalValue) * 100,
+        color: TYPE_META[type]?.color || "#7cc4ff",
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [allAssets, totalValue]);
+
+  const visibleOverviewAssets = useMemo(() => allAssets.filter((asset) => assetFilter === "all" || asset.type === assetFilter), [allAssets, assetFilter]);
+  const visibleManualAssets = useMemo(() => manualAssets.filter((asset) => assetFilter === "all" || asset.type === assetFilter), [manualAssets, assetFilter]);
+
+  const tabAssetPool = useMemo(() => {
+    if (activeTab === "holdings") {return manualAssets;}
+    if (activeTab === "properties") {return propertyAssets;}
+    return allAssets;
+  }, [activeTab, manualAssets, propertyAssets, allAssets]);
+
+  useEffect(() => {
+    const fallbackId = tabAssetPool[0]?.id || "";
+    setSelectedAssetId((current) => (tabAssetPool.some((asset) => asset.id === current) ? current : fallbackId));
+  }, [tabAssetPool]);
+
+  const selectedAsset = tabAssetPool.find((asset) => asset.id === selectedAssetId) || tabAssetPool[0] || null;
+
+  const manualCount = manualAssets.length;
+  const propertyCount = propertyAssets.length;
+  const rentRoll = propertyAssets.reduce((sum, asset) => sum + (asset.monthlyRent || 0), 0);
+  const avgPropertyCashFlow = propertyAssets.length
+    ? propertyAssets.reduce((sum, asset) => sum + (asset.monthlyCashFlow || 0), 0) / propertyAssets.length
+    : 0;
+
+  const handleFieldChange = (field) => (event) => {
+    setForm((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const resetForm = () => {
+    setEditingId("");
+    setForm(makeEmptyForm());
+    setFormError("");
+  };
+
+  const handleEditHolding = (asset) => {
+    const base = holdings.find((entry) => entry.id === asset.id);
+    if (!base) {return;}
+    setEditingId(asset.id);
+    setForm({
+      name: base.name,
+      type: base.type,
+      symbol: base.symbol,
+      quantity: base.quantity,
+      purchaseDate: base.purchaseDate,
+      purchasePrice: base.purchasePrice,
+      currentPrice: base.currentPrice,
+    });
+    setFormError("");
+    setSelectedAssetId(asset.id);
+    setActiveTab("holdings");
+  };
+
+  const handleRemoveHolding = (id) => {
+    if (typeof window !== "undefined") {
+      const confirmed = window.confirm("Remove this holding from WealthMax?");
+      if (!confirmed) {return;}
+    }
+    setHoldings((current) => current.filter((entry) => entry.id !== id));
+    if (editingId === id) {
+      resetForm();
+    }
+  };
+
+  const handleSubmitHolding = (event) => {
+    event.preventDefault();
+    const quantity = toNum(form.quantity);
+    const purchasePrice = toNum(form.purchasePrice);
+    const currentPrice = toNum(form.currentPrice);
+    const symbol = normalizeSymbol(form.symbol);
+
+    if (!String(form.name || "").trim() && !symbol) {
+      setFormError("Add an asset name or ticker so the holding is identifiable.");
       return;
     }
-    if (!isPro && onUseReport) {
-      const ok = onUseReport(() =>
-        setSummaryError("Free plan includes 10 AI reports total. Upgrade for unlimited."),
-      );
-      if (!ok) {
-        setSummaryStatus("error");
-        return;
-      }
+    if (!form.purchaseDate) {
+      setFormError("Purchase date is required.");
+      return;
     }
-    setSummaryStatus("loading");
-    setSummaryError("");
-    setSummaryText("");
-    try {
-      const makeRequest = async (base) => {
-        const response = await fetch(`${base}/api/wealthmax-summary`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: item.type,
-            name: item.name,
-            symbol: item.symbol,
-          }),
-        });
-        const bodyText = await response.text();
-        let data = null;
-        try {
-          data = JSON.parse(bodyText || "{}");
-        } catch {}
-        if (!response.ok || data?.error) {
-          const detail = data?.error || data?.message || bodyText || `HTTP ${response.status}`;
-          throw new Error(detail);
-        }
-        return data;
-      };
-
-      let data;
-      try {
-        data = await makeRequest(LOCAL_API_BASE);
-      } catch (localError) {
-        if (LOCAL_API_BASE == REMOTE_API_BASE) throw localError;
-        data = await makeRequest(REMOTE_API_BASE);
-      }
-      const summary = data?.summary || data?.text || "";
-      if (!summary) throw new Error("Summary unavailable.");
-      setSummaryText(summary);
-      setSummaryStatus("success");
-      setSummaryCache((prev) => ({ ...prev, [key]: summary }));
-    } catch (fetchError) {
-      setSummaryStatus("error");
-      setSummaryError(fetchError.message || "Unable to generate summary.");
+    if (quantity <= 0) {
+      setFormError("Quantity owned must be greater than 0.");
+      return;
     }
-  };
+    if (purchasePrice <= 0) {
+      setFormError("Purchase price must be greater than 0.");
+      return;
+    }
+    if (currentPrice < 0) {
+      setFormError("Current price cannot be negative.");
+      return;
+    }
 
-  const handleDownloadReport = () => {
-    if (!summaryItem || !summaryText) return;
-    downloadReport(`wealthmax_${Date.now()}.json`, {
-      type: summaryItem.type,
-      name: summaryItem.name,
-      symbol: summaryItem.symbol,
-      generatedAt: new Date().toISOString(),
-      summary: summaryText,
+    const next = normalizeHolding({
+      id: editingId || makeId("wmh"),
+      name: form.name,
+      type: form.type,
+      symbol,
+      quantity: toFixedString(quantity),
+      purchaseDate: form.purchaseDate,
+      purchasePrice: toFixedString(purchasePrice),
+      currentPrice: toFixedString(currentPrice),
+      createdAt: editingId ? holdings.find((entry) => entry.id === editingId)?.createdAt : new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     });
+
+    setHoldings((current) => {
+      if (!editingId) {return [next, ...current];}
+      return current.map((entry) => (entry.id === editingId ? next : entry));
+    });
+    setSelectedAssetId(next.id);
+    resetForm();
   };
 
-  return (
-    <div className="wealthmax">
-      <WealthmaxStyles />
-      <div className="app">
-        <header className="topbar">
-          <div className="brand">
-            <span className="brand-mark">WM</span>
+  const quoteStatusLabel = quoteStatus === "loading"
+    ? "Refreshing quotes"
+    : quotesUpdatedAt
+      ? `Quotes updated ${formatDate(quotesUpdatedAt, locale)}`
+      : "Quotes will appear once live assets are added";
+
+  const renderPortfolioChart = () => {
+    const chartText = isDark ? "#f8fafc" : "#111827";
+    const chartGrid = isDark ? "#2a3a52" : "#cbd5e1";
+    const tooltipStyle = {
+      background: isDark ? "#0f1726" : "#ffffff",
+      border: `1px solid ${chartGrid}`,
+      borderRadius: 12,
+      color: chartText,
+    };
+
+    if (allAssets.length === 0) {
+      return (
+        <article className="card wealthPanel">
+          <div className="wealthPanelHead">
             <div>
-              <p className="brand-name">Wealthmax</p>
-              <p className="brand-tag">Market pulse</p>
+              <h3 className="wealthPanelTitle">Portfolio performance</h3>
+              <p className="wealthPanelSub">Add a holding or connect a property to start tracking value.</p>
             </div>
           </div>
-          <nav className="nav">
-            <button
-              type="button"
-              className={activeTab === "crypto" ? "active" : ""}
-              onClick={() => setActiveTab("crypto")}
-            >
-              Crypto
-            </button>
-            <button
-              type="button"
-              className={activeTab === "stocks" ? "active" : ""}
-              onClick={() => setActiveTab("stocks")}
-            >
-              Stocks
-            </button>
-            <button
-              type="button"
-              className={activeTab === "metals" ? "active" : ""}
-              onClick={() => setActiveTab("metals")}
-            >
-              Metals
-            </button>
-          </nav>
-        </header>
+          <div className="wealthEmpty">
+            <div className="wealthEmptyTitle">Nothing is being tracked yet.</div>
+            <p className="wealthEmptyText">
+              Add stocks, crypto, bonds, or metals manually. Saved RentMax reports will appear here as real estate automatically.
+            </p>
+          </div>
+        </article>
+      );
+    }
 
-        {activeTab === "crypto" && (
-          <CryptoPage
-            isPro={isPro}
-            limitNote={limitNote}
-            onUpgrade={onUpgrade}
-            onRequestSummary={requestSummary}
-            onDownloadReport={handleDownloadReport}
-            summaryItem={summaryItem}
-            summaryStatus={summaryStatus}
-            summaryText={summaryText}
-            summaryError={summaryError}
-          />
-        )}
-        {activeTab === "stocks" && (
-          <StocksPage
-            isPro={isPro}
-            limitNote={limitNote}
-            onUpgrade={onUpgrade}
-            onRequestSummary={requestSummary}
-            onDownloadReport={handleDownloadReport}
-            summaryItem={summaryItem}
-            summaryStatus={summaryStatus}
-            summaryText={summaryText}
-            summaryError={summaryError}
-          />
-        )}
-        {activeTab === "metals" && (
-          <MetalsPage
-            isPro={isPro}
-            limitNote={limitNote}
-            onUpgrade={onUpgrade}
-            onRequestSummary={requestSummary}
-            onDownloadReport={handleDownloadReport}
-            summaryItem={summaryItem}
-            summaryStatus={summaryStatus}
-            summaryText={summaryText}
-            summaryError={summaryError}
-          />
-        )}
+    return (
+      <article className="card wealthPanel">
+        <div className="wealthPanelHead">
+          <div>
+            <h3 className="wealthPanelTitle">Portfolio performance</h3>
+            <p className="wealthPanelSub">A lightweight 12-month value path from each position&apos;s entry basis to today.</p>
+          </div>
+        </div>
+        <div className="wealthChartWrap">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={portfolioTimeline}>
+              <defs>
+                <linearGradient id="wealthmax-portfolio-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#7cc4ff" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#7cc4ff" stopOpacity={0.04} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+              <XAxis dataKey="label" tick={{ fill: chartText, fontSize: 11 }} />
+              <YAxis
+                tick={{ fill: chartText, fontSize: 11 }}
+                tickFormatter={(value) => formatCurrency(value, locale, currency, true)}
+              />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                formatter={(value) => formatCurrency(Number(value), locale, currency)}
+              />
+              <Area type="monotone" dataKey="value" stroke="#7cc4ff" strokeWidth={2.4} fill="url(#wealthmax-portfolio-fill)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </article>
+    );
+  };
+
+  const renderOverview = () => (
+    <>
+      <div className="wealthChartGrid">
+        {renderPortfolioChart()}
+        <AllocationPanel allocation={allocation} locale={locale} currency={currency} />
       </div>
+
+      <article className="card wealthPanel">
+        <div className="wealthPanelHead">
+          <div>
+            <h3 className="wealthPanelTitle">Unified holdings</h3>
+            <p className="wealthPanelSub">Every market position and connected property in the same tracking view.</p>
+          </div>
+          <div className="wealthFilterRow">
+            {ASSET_FILTERS.map((filter) => (
+              <button
+                key={filter.id}
+                className={`wealthFilterBtn ${assetFilter === filter.id ? "active" : ""}`}
+                type="button"
+                onClick={() => setAssetFilter(filter.id)}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {visibleOverviewAssets.length === 0 ? (
+          <div className="wealthEmpty">
+            <div className="wealthEmptyTitle">No assets match this filter.</div>
+            <p className="wealthEmptyText">Switch to another asset class or add a new position.</p>
+          </div>
+        ) : (
+          <div className="wealthAssetGrid">
+            {visibleOverviewAssets.slice(0, 8).map((asset) => (
+              <AssetCard
+                key={asset.id}
+                asset={asset}
+                selected={asset.id === selectedAssetId}
+                locale={locale}
+                currency={currency}
+                portfolioValue={totalValue}
+                onSelect={setSelectedAssetId}
+                onEdit={handleEditHolding}
+                onRemove={handleRemoveHolding}
+                onOpenProperty={onOpenProperty}
+              />
+            ))}
+          </div>
+        )}
+      </article>
+
+      <article className="card wealthPanel">
+        <div className="wealthPanelHead">
+          <div>
+            <h3 className="wealthPanelTitle">Connected RentMax properties</h3>
+            <p className="wealthPanelSub">Saved reports flow into WealthMax as real-estate positions automatically.</p>
+          </div>
+          {propertyCount > 0 ? (
+            <button className="btn btnSecondary" type="button" onClick={() => setActiveTab("properties")}>
+              Open properties
+            </button>
+          ) : (
+            <button className="btn btnSecondary" type="button" onClick={onStartRentmax}>
+              Create a RentMax report
+            </button>
+          )}
+        </div>
+        {propertyCount === 0 ? (
+          <div className="wealthEmpty">
+            <div className="wealthEmptyTitle">No properties are synced yet.</div>
+            <p className="wealthEmptyText">
+              Save a property report in RentMax and WealthMax will add it to the portfolio automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="wealthPropertyGrid">
+            {propertyAssets.slice(0, 3).map((asset) => (
+              <AssetCard
+                key={asset.id}
+                asset={asset}
+                selected={asset.id === selectedAssetId}
+                locale={locale}
+                currency={currency}
+                portfolioValue={totalValue}
+                onSelect={setSelectedAssetId}
+                onEdit={handleEditHolding}
+                onRemove={handleRemoveHolding}
+                onOpenProperty={onOpenProperty}
+              />
+            ))}
+          </div>
+        )}
+      </article>
+    </>
+  );
+
+  const renderHoldings = () => (
+    <>
+      <div className="wealthSplit">
+        <article className="card wealthPanel">
+          <div className="wealthPanelHead">
+            <div>
+              <h3 className="wealthPanelTitle">Add or update a holding</h3>
+              <p className="wealthPanelSub">Track manual positions alongside RentMax properties with the same portfolio model.</p>
+            </div>
+            {editingId ? (
+              <button className="btn btnSecondary" type="button" onClick={resetForm}>
+                Cancel edit
+              </button>
+            ) : null}
+          </div>
+
+          <form className="wealthForm" onSubmit={handleSubmitHolding}>
+            <div className="wealthFormGrid">
+              <div className="wealthField">
+                <label className="wealthFieldLabel" htmlFor="wealth-holding-name">Asset name</label>
+                <input
+                  id="wealth-holding-name"
+                  className="inputSm"
+                  type="text"
+                  value={form.name}
+                  onChange={handleFieldChange("name")}
+                  placeholder="Apple, Bitcoin, 10Y Treasury"
+                />
+              </div>
+              <div className="wealthField">
+                <label className="wealthFieldLabel" htmlFor="wealth-holding-type">Asset type</label>
+                <select
+                  id="wealth-holding-type"
+                  className="selectSm"
+                  value={form.type}
+                  onChange={handleFieldChange("type")}
+                >
+                  {HOLDING_TYPES.map((type) => (
+                    <option key={type.id} value={type.id}>{type.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="wealthField">
+                <label className="wealthFieldLabel" htmlFor="wealth-holding-symbol">Ticker / symbol</label>
+                <input
+                  id="wealth-holding-symbol"
+                  className="inputSm"
+                  type="text"
+                  value={form.symbol}
+                  onChange={handleFieldChange("symbol")}
+                  placeholder={form.type === "metal" ? "XAU, XAG" : form.type === "crypto" ? "BTC, ETH" : "AAPL, TLT"}
+                />
+              </div>
+              <div className="wealthField">
+                <label className="wealthFieldLabel" htmlFor="wealth-holding-date">Purchase date</label>
+                <input
+                  id="wealth-holding-date"
+                  className="inputSm"
+                  type="date"
+                  value={form.purchaseDate}
+                  onChange={handleFieldChange("purchaseDate")}
+                />
+              </div>
+              <div className="wealthField">
+                <label className="wealthFieldLabel" htmlFor="wealth-holding-quantity">Quantity owned</label>
+                <input
+                  id="wealth-holding-quantity"
+                  className="inputSm"
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={form.quantity}
+                  onChange={handleFieldChange("quantity")}
+                  placeholder="10"
+                />
+              </div>
+              <div className="wealthField">
+                <label className="wealthFieldLabel" htmlFor="wealth-holding-purchase">Purchase price</label>
+                <input
+                  id="wealth-holding-purchase"
+                  className="inputSm"
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={form.purchasePrice}
+                  onChange={handleFieldChange("purchasePrice")}
+                  placeholder="175"
+                />
+              </div>
+            </div>
+
+            <div className="wealthField">
+              <label className="wealthFieldLabel" htmlFor="wealth-holding-current">Current price override</label>
+              <input
+                id="wealth-holding-current"
+                className="inputSm"
+                type="number"
+                min="0"
+                step="any"
+                value={form.currentPrice}
+                onChange={handleFieldChange("currentPrice")}
+                placeholder="Leave blank to use live pricing when available"
+              />
+            </div>
+
+            <p className="wealthFormHint">
+              Equities use live Alpaca quotes by ticker. Crypto supports major symbols like BTC, ETH, SOL, and XRP. Metals support codes like XAU and XAG. Bonds can use the manual current price field.
+            </p>
+
+            {formError ? <div className="wealthError">{formError}</div> : null}
+            {quoteError ? <div className="wealthError">{quoteError}</div> : null}
+
+            <div className="wealthCardActions">
+              <button className="btn btnPrimary" type="submit">
+                {editingId ? "Update holding" : "Add holding"}
+              </button>
+              <button className="btn btnSecondary" type="button" onClick={() => setQuoteRefreshTick((tick) => tick + 1)}>
+                {quoteStatus === "loading" ? "Refreshing..." : "Refresh prices"}
+              </button>
+            </div>
+          </form>
+        </article>
+
+        <AssetDetailPanel asset={selectedAsset} locale={locale} currency={currency} isDark={isDark} onOpenProperty={onOpenProperty} />
+      </div>
+
+      <article className="card wealthPanel">
+        <div className="wealthPanelHead">
+          <div>
+            <h3 className="wealthPanelTitle">Manual positions</h3>
+            <p className="wealthPanelSub">Edit or remove any holding without breaking the unified portfolio view.</p>
+          </div>
+          <div className="wealthFilterRow">
+            {ASSET_FILTERS.filter((filter) => filter.id === "all" || filter.id !== "real_estate").map((filter) => (
+              <button
+                key={filter.id}
+                className={`wealthFilterBtn ${assetFilter === filter.id ? "active" : ""}`}
+                type="button"
+                onClick={() => setAssetFilter(filter.id)}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {visibleManualAssets.length === 0 ? (
+          <div className="wealthEmpty">
+            <div className="wealthEmptyTitle">No manual holdings yet.</div>
+            <p className="wealthEmptyText">Use the form above to add the first position to WealthMax.</p>
+          </div>
+        ) : (
+          <div className="wealthAssetGrid">
+            {visibleManualAssets.map((asset) => (
+              <AssetCard
+                key={asset.id}
+                asset={asset}
+                selected={asset.id === selectedAssetId}
+                locale={locale}
+                currency={currency}
+                portfolioValue={totalValue}
+                onSelect={setSelectedAssetId}
+                onEdit={handleEditHolding}
+                onRemove={handleRemoveHolding}
+                onOpenProperty={onOpenProperty}
+              />
+            ))}
+          </div>
+        )}
+      </article>
+    </>
+  );
+
+  const renderProperties = () => (
+    <>
+      <div className="wealthChartGrid">
+        <article className="card wealthPanel">
+          <div className="wealthPanelHead">
+            <div>
+              <h3 className="wealthPanelTitle">Real estate performance</h3>
+              <p className="wealthPanelSub">Connected property value alongside projected rent and cash flow.</p>
+            </div>
+          </div>
+          {propertyAssets.length === 0 ? (
+            <div className="wealthEmpty">
+              <div className="wealthEmptyTitle">No connected properties yet.</div>
+              <p className="wealthEmptyText">Create and save a RentMax report to turn it into a real-estate position here.</p>
+              <div>
+                <button className="btn btnPrimary" type="button" onClick={onStartRentmax}>Open RentMax</button>
+              </div>
+            </div>
+          ) : (
+            <div className="wealthChartWrap">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={realEstateTimeline}>
+                  <defs>
+                    <linearGradient id="wealthmax-property-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#59a97d" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#59a97d" stopOpacity={0.05} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke={isDark ? "#2a3a52" : "#cbd5e1"} strokeDasharray="3 3" />
+                  <XAxis dataKey="label" tick={{ fill: isDark ? "#f8fafc" : "#111827", fontSize: 11 }} />
+                  <YAxis
+                    tick={{ fill: isDark ? "#f8fafc" : "#111827", fontSize: 11 }}
+                    tickFormatter={(value) => formatCurrency(value, locale, currency, true)}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: isDark ? "#0f1726" : "#ffffff",
+                      border: `1px solid ${isDark ? "#2a3a52" : "#cbd5e1"}`,
+                      borderRadius: 12,
+                      color: isDark ? "#f8fafc" : "#111827",
+                    }}
+                    formatter={(value) => formatCurrency(Number(value), locale, currency)}
+                  />
+                  <Area type="monotone" dataKey="value" stroke="#59a97d" strokeWidth={2.4} fill="url(#wealthmax-property-fill)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </article>
+
+        <AssetDetailPanel asset={selectedAsset} locale={locale} currency={currency} isDark={isDark} onOpenProperty={onOpenProperty} />
+      </div>
+
+      <div className="wealthSummaryGrid">
+        <StatCard
+          label="Property value"
+          value={formatCurrency(realEstateValue, locale, currency)}
+          meta={`${propertyCount} connected ${propertyCount === 1 ? "property" : "properties"}`}
+        />
+        <StatCard
+          label="Rent roll"
+          value={formatCurrency(rentRoll, locale, currency)}
+          meta="Monthly projected rent"
+        />
+        <StatCard
+          label="Average cash flow"
+          value={formatCurrency(avgPropertyCashFlow, locale, currency)}
+          meta="Average monthly property cash flow"
+        />
+        <StatCard
+          label="Cost basis"
+          value={formatCurrency(propertyAssets.reduce((sum, asset) => sum + asset.costBasis, 0), locale, currency)}
+          meta="Saved purchase basis across properties"
+        />
+      </div>
+
+      <article className="card wealthPanel">
+        <div className="wealthPanelHead">
+          <div>
+            <h3 className="wealthPanelTitle">Connected properties</h3>
+            <p className="wealthPanelSub">Real estate positions stay in sync with the reports already saved in RentMax.</p>
+          </div>
+          <button className="btn btnSecondary" type="button" onClick={onStartRentmax}>
+            Open RentMax
+          </button>
+        </div>
+        {propertyAssets.length === 0 ? (
+          <div className="wealthEmpty">
+            <div className="wealthEmptyTitle">No saved properties available.</div>
+            <p className="wealthEmptyText">Once a report is saved in RentMax, WealthMax will include it automatically.</p>
+          </div>
+        ) : (
+          <div className="wealthPropertyGrid">
+            {propertyAssets.map((asset) => (
+              <AssetCard
+                key={asset.id}
+                asset={asset}
+                selected={asset.id === selectedAssetId}
+                locale={locale}
+                currency={currency}
+                portfolioValue={totalValue}
+                onSelect={setSelectedAssetId}
+                onEdit={handleEditHolding}
+                onRemove={handleRemoveHolding}
+                onOpenProperty={onOpenProperty}
+              />
+            ))}
+          </div>
+        )}
+      </article>
+    </>
+  );
+
+  return (
+    <div className="wealthmaxPage">
+      <WealthmaxStyles />
+
+      <section className="card wealthHero">
+        <div className="wealthHeroInner">
+          <div className="wealthHeroTop">
+            <div>
+              <p className="wealthEyebrow">WealthMax portfolio</p>
+              <h2 className="wealthHeroTitle">One portfolio dashboard for markets and real estate.</h2>
+              <p className="wealthHeroSub">
+                Track manual holdings, connect saved RentMax properties, and follow total value, performance, and allocation in a single view that matches the rest of the platform.
+              </p>
+            </div>
+            <div className="wealthHeroActions">
+              <button className="btn btnSecondary" type="button" onClick={() => setQuoteRefreshTick((tick) => tick + 1)}>
+                {quoteStatus === "loading" ? "Refreshing..." : "Refresh quotes"}
+              </button>
+              <button className="btn" type="button" onClick={() => setActiveTab("holdings")}>Add holding</button>
+            </div>
+          </div>
+
+          <div className="rentmaxTabs wealthTabBar">
+            {DASHBOARD_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                className={`rentmaxTab ${activeTab === tab.id ? "rentmaxTabActive" : ""}`}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="wealthMetaRow">
+            <span className="wealthMetaPill">{manualCount} manual {manualCount === 1 ? "holding" : "holdings"}</span>
+            <span className="wealthMetaPill">{propertyCount} connected {propertyCount === 1 ? "property" : "properties"}</span>
+            <span className="wealthMetaPill">{quoteStatusLabel}</span>
+            {manualAssets.some((asset) => Number.isFinite(asset.dayPct)) ? (
+              <span className="wealthMetaPill">Today {formatPercent(dailyMovePct)} ({formatCurrency(dailyMoveValue, locale, currency)})</span>
+            ) : null}
+          </div>
+          {quoteError ? <div className="wealthError">{quoteError}</div> : null}
+        </div>
+      </section>
+
+      <section className="wealthSummaryGrid">
+        <StatCard
+          label="Portfolio value"
+          value={formatCurrency(totalValue, locale, currency)}
+          meta="Combined markets and connected real estate"
+        />
+        <StatCard
+          label="Cost basis"
+          value={formatCurrency(totalCostBasis, locale, currency)}
+          meta="Purchase basis across tracked positions"
+        />
+        <StatCard
+          label="Unrealized return"
+          value={formatCurrency(totalGain, locale, currency)}
+          meta={formatPercent(totalReturnPct)}
+        />
+        <StatCard
+          label="Real estate share"
+          value={formatPercent(totalValue > 0 ? (realEstateValue / totalValue) * 100 : 0)}
+          meta={formatCurrency(realEstateValue, locale, currency)}
+        />
+      </section>
+
+      {activeTab === "overview" ? renderOverview() : null}
+      {activeTab === "holdings" ? renderHoldings() : null}
+      {activeTab === "properties" ? renderProperties() : null}
     </div>
   );
 }

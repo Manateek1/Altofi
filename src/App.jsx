@@ -3128,7 +3128,7 @@ export default function App() {
   const [view, setView] = useState("home");
   const [accountTab, setAccountTab] = useState("user");
   const [rentmaxTab, setRentmaxTab] = useState("input");
-  const [wealthTab, setWealthTab] = useState("crypto");
+  const [wealthTab, setWealthTab] = useState("overview");
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "device";
     const stored = safeStorageGet("rentmax_theme");
@@ -3594,6 +3594,7 @@ export default function App() {
           notes: typeof s.notes === "string" ? s.notes : "",
           attachments: Array.isArray(s.attachments) ? s.attachments : [],
           timeline: Array.isArray(s.timeline) ? s.timeline : [],
+          propertyMeta: s.propertyMeta || null,
           deletedAt: s.deletedAt || null,
           deletedBy: s.deletedBy || "",
           orgId: s.orgId || activeOrgId,
@@ -4741,6 +4742,7 @@ export default function App() {
       id,
       name,
       values: form,
+      propertyMeta: autofillMeta ? { ...autofillMeta } : null,
       createdAt: nowIso,
       updatedAt: nowIso,
       tags: [],
@@ -4766,6 +4768,7 @@ export default function App() {
     const item = scenariosForOrg.find((s) => s.id === id) || scenarios.find((s) => s.id === id && !s.deletedAt);
     if (!item) return;
     setForm(item.values); setSelectedId(id); setScenarioName(item.name || "");
+    setAutofillMeta(item.propertyMeta || null);
     setLastSavedSnapshot(JSON.stringify(item.values));
     setLastSavedAt(item.createdAt || null);
     setFormErrors({});
@@ -4888,6 +4891,7 @@ export default function App() {
       ...s,
       name: (scenarioName || s.name || "Report").trim(),
       values: form,
+      propertyMeta: autofillMeta ? { ...autofillMeta } : null,
       history: pushHistory(s),
       timeline: (() => {
         const changes = diffSnapshots(s.values || {}, form || {});
@@ -6249,7 +6253,11 @@ export default function App() {
     if (view === "rentmax") return ["RentMax", rentmaxTab === "input" ? "Underwriting" : "Performance"];
     if (view === "reports") return ["RentMax", "Reports"];
     if (view === "insights") return ["RentMax", "Insights"];
-    if (view === "wealthmax") return ["WealthMax", wealthTab.charAt(0).toUpperCase() + wealthTab.slice(1)];
+    if (view === "wealthmax") {
+      if (wealthTab === "holdings") return ["WealthMax", "Holdings"];
+      if (wealthTab === "properties") return ["WealthMax", "Properties"];
+      return ["WealthMax", "Dashboard"];
+    }
     if (view === "pricing") return ["Pricing"];
     if (view === "account") return ["Account"];
     if (view === "contact") return ["Contact"];
@@ -6339,31 +6347,31 @@ export default function App() {
                         className="navMenuItem"
                         type="button"
                         onClick={() => {
-                          setWealthTab("stocks");
+                          setWealthTab("overview");
                           setPage("wealthmax");
                         }}
                       >
-                        Stocks
+                        Dashboard
                       </button>
                       <button
                         className="navMenuItem"
                         type="button"
                         onClick={() => {
-                          setWealthTab("crypto");
+                          setWealthTab("holdings");
                           setPage("wealthmax");
                         }}
                       >
-                        Crypto
+                        Holdings
                       </button>
                       <button
                         className="navMenuItem"
                         type="button"
                         onClick={() => {
-                          setWealthTab("metals");
+                          setWealthTab("properties");
                           setPage("wealthmax");
                         }}
                       >
-                        Metals
+                        Properties
                       </button>
                     </div>
                   )}
@@ -6931,6 +6939,20 @@ export default function App() {
             activeTab={wealthTab}
             onTabChange={setWealthTab}
             onUpgrade={() => setPage("pricing")}
+            orgId={activeOrgId}
+            locale={locale}
+            currency={currency}
+            theme={theme}
+            propertyReports={scenariosForOrg}
+            onOpenProperty={(id) => {
+              loadScenario(id);
+              setRentmaxTab("analysis");
+              setPage("rentmax");
+            }}
+            onStartRentmax={() => {
+              setRentmaxTab("input");
+              setPage("rentmax");
+            }}
           />
         ) : view === "reports" ? (
           <ReportsPage
