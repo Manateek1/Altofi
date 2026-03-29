@@ -1621,7 +1621,7 @@ export default function Wealthmax({
 
             <div className="wealthCardActions">
               <button className="btn btnPrimary" type="submit">
-                {editingId ? "Update holding" : "Add holding"}
+                {editingId ? "Update Holding" : "Add Holding"}
               </button>
               <button className="btn btnSecondary" type="button" onClick={() => setQuoteRefreshTick((tick) => tick + 1)}>
                 {quoteStatus === "loading" ? "Refreshing..." : "Refresh prices"}
@@ -1811,7 +1811,7 @@ export default function Wealthmax({
               <button className="btn btnSecondary" type="button" onClick={() => setQuoteRefreshTick((tick) => tick + 1)}>
                 {quoteStatus === "loading" ? "Refreshing..." : "Refresh quotes"}
               </button>
-              <button className="btn" type="button" onClick={() => setActiveTab("holdings")}>Add holding</button>
+              <button className="btn btnPrimary" type="button" onClick={() => setActiveTab("holdings")}>Add Holding</button>
             </div>
           </div>
 
