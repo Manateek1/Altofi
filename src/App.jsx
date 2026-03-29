@@ -20,6 +20,16 @@ import { requestJson, supportMessage } from "./utils/http.js";
 const API_BASE = typeof window !== "undefined" && window.location.origin.includes("localhost")
   ? "https://rentmaxai.vercel.app"
   : "";
+const SUPPORT_EMAIL = "support@rentmaxai.com";
+const PARTNERSHIPS_EMAIL = "partnerships@rentmaxai.com";
+const FREE_EXPORT_LIMIT = 10;
+const FREE_AUTOFILL_LIMIT = 5;
+const PRO_EXPORT_LIMIT = 50;
+const PRO_AUTOFILL_LIMIT = 20;
+
+function getUpgradeAuthMessage(tier = "pro") {
+  return `Sign in to upgrade to ${tier === "premier" ? "Premier" : "Pro"}.`;
+}
 
 /* ---------- Global CSS: full-bleed dark + density + print ---------- */
 function Styles() {
@@ -56,7 +66,7 @@ function Styles() {
 
       *,*::before,*::after { box-sizing: border-box; }
       html, body, #root { height: 100%; }
-      html { overflow-y: scroll; scrollbar-gutter: stable both-edges; background: var(--bg); }
+      html { overflow-y: scroll; scrollbar-gutter: stable both-edges; background: var(--bg); scroll-behavior: smooth; }
       body {
         margin: 0;
         color: var(--ink);
@@ -764,6 +774,337 @@ function Styles() {
       }
       .homeCardTitle { margin: 0 0 6px; font-size: 17px; }
       .homeCardText { margin: 0; color: var(--muted); font-size: 15px; }
+      .revealBlock {
+        opacity: 0;
+        transform: translate3d(0, 24px, 0);
+        transition:
+          opacity 700ms cubic-bezier(0.2, 1, 0.3, 1),
+          transform 700ms cubic-bezier(0.2, 1, 0.3, 1);
+        transition-delay: var(--reveal-delay, 0ms);
+      }
+      .revealBlock[data-reveal="left"] { transform: translate3d(-24px, 18px, 0); }
+      .revealBlock[data-reveal="right"] { transform: translate3d(24px, 18px, 0); }
+      .revealBlock.isVisible { opacity: 1; transform: translate3d(0, 0, 0); }
+      .marketingPage { display: grid; gap: 24px; }
+      .marketingHero,
+      .marketingSection,
+      .marketingCTA {
+        position: relative;
+        overflow: hidden;
+        border-radius: 28px;
+        border: 1px solid var(--border-soft);
+        box-shadow: 0 24px 50px -36px var(--shadow);
+      }
+      .marketingHero {
+        padding: clamp(28px, 5vw, 44px);
+        background:
+          radial-gradient(560px 320px at 0% 0%, rgba(124,196,255,0.26) 0%, rgba(255,255,255,0) 72%),
+          radial-gradient(620px 360px at 100% 0%, rgba(232, 225, 213, 0.95) 0%, rgba(255,255,255,0) 70%),
+          linear-gradient(135deg, rgba(211,223,239,0.9) 0%, rgba(248,247,243,0.98) 56%, rgba(255,255,255,0.98) 100%);
+      }
+      .theme-dark .marketingHero {
+        background:
+          radial-gradient(560px 320px at 0% 0%, rgba(124,196,255,0.3) 0%, rgba(11,18,28,0) 72%),
+          radial-gradient(620px 360px at 100% 0%, rgba(42,64,98,0.55) 0%, rgba(11,18,28,0) 70%),
+          linear-gradient(135deg, rgba(19,28,41,0.96) 0%, rgba(11,18,28,0.98) 100%);
+      }
+      .marketingHeroCompact .marketingTitle { max-width: 12ch; }
+      .marketingHeroGrid {
+        display: grid;
+        gap: 18px;
+      }
+      .marketingHeroCopy,
+      .marketingSectionCopy { display: grid; gap: 14px; align-content: start; }
+      .marketingHeroAside,
+      .marketingPanelGrid,
+      .marketingPlans,
+      .marketingCardGrid,
+      .marketingInfoGrid,
+      .marketingChecklistGrid { display: grid; gap: 14px; }
+      .marketingKicker,
+      .marketingSectionEyebrow,
+      .marketingCardEyebrow,
+      .marketingMetricLabel,
+      .marketingPlanBadge,
+      .marketingPanelEyebrow,
+      .marketingChecklistMark {
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .marketingTitle,
+      .marketingSectionTitle,
+      .marketingCTATitle {
+        font-family: "DM Serif Display", "Space Grotesk", serif;
+        font-weight: 400;
+        line-height: 0.98;
+        margin: 0;
+        color: var(--ink);
+      }
+      .marketingTitle {
+        font-size: clamp(2.9rem, 6vw, 5.2rem);
+        max-width: 11ch;
+      }
+      .marketingHeroHome .marketingTitle {
+        font-size: clamp(2.35rem, 4.9vw, 4.35rem);
+        max-width: 14ch;
+      }
+      .marketingHeroCompact .marketingTitle {
+        font-size: clamp(2.2rem, 4.2vw, 3.65rem);
+        max-width: 14ch;
+      }
+      .marketingSectionTitle { font-size: clamp(2rem, 4vw, 3rem); max-width: 13ch; }
+      .marketingCTATitle { font-size: clamp(1.9rem, 3.5vw, 2.8rem); max-width: 16ch; }
+      .marketingLead,
+      .marketingMicrocopy,
+      .marketingSectionLead,
+      .marketingPanelText,
+      .marketingCTAText,
+      .marketingPlanText,
+      .marketingCardText {
+        margin: 0;
+        color: var(--muted);
+      }
+      .marketingLead { font-size: 1.04rem; max-width: 42rem; }
+      .marketingMicrocopy,
+      .marketingPlanText { font-size: 14px; }
+      .marketingSectionLead,
+      .marketingPanelText,
+      .marketingCTAText { font-size: 15px; max-width: 38rem; }
+      .marketingActionRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .marketingActionRowCompact { justify-content: flex-start; }
+      .marketingHeroButton,
+      .marketingSecondaryButton,
+      .marketingPlanButton {
+        min-height: 48px;
+        padding: 12px 18px;
+        border-radius: 14px;
+        font-weight: 700;
+      }
+      .marketingHeroButton {
+        padding: 16px 24px;
+        font-size: 1rem;
+        box-shadow: 0 18px 38px -26px rgba(44,108,97,0.7);
+      }
+      .theme-dark .marketingHeroButton { box-shadow: 0 18px 38px -26px rgba(124,196,255,0.55); }
+      .marketingSecondaryButton,
+      .marketingGhostButton { background: rgba(255,255,255,0.7); }
+      .theme-dark .marketingSecondaryButton,
+      .theme-dark .marketingGhostButton { background: rgba(17,24,38,0.7); }
+      .marketingMetricCard,
+      .marketingCard,
+      .marketingPlanCard,
+      .marketingChecklistItem {
+        border-radius: 20px;
+        border: 1px solid var(--border-soft);
+        background: rgba(255,255,255,0.78);
+        box-shadow: 0 18px 34px -30px var(--shadow);
+      }
+      .theme-dark .marketingMetricCard,
+      .theme-dark .marketingCard,
+      .theme-dark .marketingPlanCard,
+      .theme-dark .marketingChecklistItem {
+        background: rgba(17,24,38,0.9);
+      }
+      .marketingMetricCard {
+        padding: 18px;
+        display: grid;
+        gap: 8px;
+      }
+      .marketingMetric-accent {
+        background: linear-gradient(145deg, rgba(44,108,97,0.12) 0%, rgba(255,255,255,0.9) 100%);
+      }
+      .marketingMetric-soft {
+        background: linear-gradient(145deg, rgba(124,196,255,0.18) 0%, rgba(255,255,255,0.88) 100%);
+      }
+      .theme-dark .marketingMetric-accent {
+        background: linear-gradient(145deg, rgba(124,196,255,0.12) 0%, rgba(17,24,38,0.95) 100%);
+      }
+      .theme-dark .marketingMetric-soft {
+        background: linear-gradient(145deg, rgba(58,110,167,0.22) 0%, rgba(17,24,38,0.95) 100%);
+      }
+      .marketingMetricValue,
+      .marketingPanelValue,
+      .marketingPlanPrice {
+        font-size: clamp(1.45rem, 2vw, 2rem);
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .marketingMetricDetail { font-size: 14px; color: var(--muted); }
+      .marketingAsideActions {
+        display: grid;
+        gap: 10px;
+      }
+      .marketingAsideActions .btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .marketingSection {
+        padding: clamp(24px, 4vw, 34px);
+        background: rgba(255,255,255,0.62);
+        backdrop-filter: blur(8px);
+      }
+      .theme-dark .marketingSection { background: rgba(11,18,28,0.72); }
+      .marketingChecklistSection { padding-bottom: 22px; }
+      .marketingSectionHeader { display: grid; gap: 10px; margin-bottom: 18px; }
+      .marketingSectionHeaderInline {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+      }
+      .marketingSectionGrid { display: grid; gap: 18px; }
+      .marketingCardGrid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+      .marketingCardGridWide { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+      .marketingInfoGrid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+      .marketingCard {
+        padding: 18px;
+        display: grid;
+        gap: 8px;
+        min-height: 170px;
+      }
+      .marketingCard-accent {
+        background: linear-gradient(145deg, rgba(44,108,97,0.12) 0%, rgba(255,255,255,0.9) 100%);
+      }
+      .marketingCard-soft {
+        background: linear-gradient(145deg, rgba(124,196,255,0.18) 0%, rgba(255,255,255,0.9) 100%);
+      }
+      .theme-dark .marketingCard-accent {
+        background: linear-gradient(145deg, rgba(124,196,255,0.12) 0%, rgba(17,24,38,0.95) 100%);
+      }
+      .theme-dark .marketingCard-soft {
+        background: linear-gradient(145deg, rgba(58,110,167,0.22) 0%, rgba(17,24,38,0.95) 100%);
+      }
+      .marketingCardTitle,
+      .marketingPlanTitle {
+        margin: 0;
+        font-size: 1.15rem;
+        color: var(--ink);
+      }
+      .marketingChecklistGrid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+      .marketingChecklistItem {
+        display: grid;
+        gap: 10px;
+        padding: 16px;
+      }
+      .marketingChecklistItem.isDone {
+        border-color: rgba(44,108,97,0.3);
+        background: rgba(44,108,97,0.08);
+      }
+      .theme-dark .marketingChecklistItem.isDone {
+        border-color: rgba(124,196,255,0.32);
+        background: rgba(124,196,255,0.08);
+      }
+      .marketingChecklist {
+        display: grid;
+        gap: 10px;
+        margin-top: 4px;
+      }
+      .marketingChecklistRow {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+      }
+      .marketingChecklistRow p {
+        margin: 2px 0 0;
+        color: var(--ink);
+      }
+      .marketingChecklistNumber {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1px solid rgba(44,108,97,0.24);
+        background: rgba(44,108,97,0.08);
+        color: var(--ink);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .theme-dark .marketingChecklistNumber {
+        border-color: rgba(124,196,255,0.28);
+        background: rgba(124,196,255,0.1);
+      }
+      .marketingPanel {
+        height: 100%;
+        padding: 22px;
+        border-radius: 24px;
+        border: 1px solid var(--border-soft);
+        background:
+          radial-gradient(420px 180px at 0% 0%, rgba(124,196,255,0.2) 0%, rgba(255,255,255,0) 72%),
+          rgba(255,255,255,0.8);
+        display: grid;
+        gap: 14px;
+      }
+      .theme-dark .marketingPanel {
+        background:
+          radial-gradient(420px 180px at 0% 0%, rgba(124,196,255,0.18) 0%, rgba(11,18,28,0) 72%),
+          rgba(17,24,38,0.92);
+      }
+      .marketingPanelGrid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+      .marketingCTA {
+        padding: clamp(24px, 4vw, 34px);
+        background:
+          radial-gradient(480px 220px at 0% 0%, rgba(124,196,255,0.24) 0%, rgba(255,255,255,0) 72%),
+          linear-gradient(135deg, rgba(232,238,245,0.95) 0%, rgba(255,255,255,0.98) 100%);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+      }
+      .theme-dark .marketingCTA {
+        background:
+          radial-gradient(480px 220px at 0% 0%, rgba(124,196,255,0.22) 0%, rgba(11,18,28,0) 72%),
+          linear-gradient(135deg, rgba(19,28,41,0.96) 0%, rgba(11,18,28,0.98) 100%);
+      }
+      .marketingPlans { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+      .marketingPlanCard {
+        padding: 20px;
+        display: grid;
+        gap: 12px;
+        min-height: 100%;
+      }
+      .marketingPlanCard-accent {
+        border-color: rgba(44,108,97,0.32);
+        box-shadow: 0 26px 46px -36px rgba(44,108,97,0.5);
+      }
+      .theme-dark .marketingPlanCard-accent {
+        border-color: rgba(124,196,255,0.32);
+        box-shadow: 0 26px 46px -36px rgba(124,196,255,0.35);
+      }
+      .marketingPlanCard-soft {
+        border-color: rgba(124,196,255,0.28);
+      }
+      .marketingPlanTop {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .marketingPlanBadge {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border-soft);
+        background: rgba(255,255,255,0.65);
+      }
+      .theme-dark .marketingPlanBadge { background: rgba(17,24,38,0.9); }
+      .marketingPlanNote { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.14em; }
+      .marketingFeatureList {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        display: grid;
+        gap: 10px;
+      }
+      .marketingPlanSpacer { min-height: 48px; }
       .heroMega {
         border: 1px solid var(--border);
         border-radius: 26px;
@@ -1144,11 +1485,55 @@ function Styles() {
 
       @media (min-width: 980px) {
         .homeHero { grid-template-columns: 1.2fr 1fr; align-items: center; }
+        .marketingHeroGrid { grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr); align-items: end; }
+        .marketingSectionGrid { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); align-items: start; }
+        .marketingSectionGridReverse { grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr); }
+        .marketingActionRowCompact { justify-content: flex-end; }
       }
 
       @media (max-width: 920px) {
         .topBar { flex-direction: column; align-items:flex-start; }
+        .topRight {
+          width: 100%;
+          margin-left: 0;
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .navTabs {
+          width: 100%;
+          gap: 2px;
+          padding: 4px;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+        .navTabs::-webkit-scrollbar { display: none; }
+        .navBtn {
+          flex: 0 0 auto;
+          padding: 6px 8px;
+          font-size: 12px;
+        }
+        .topActions { width: 100%; justify-content: flex-end; }
         .topLinks { width: 100%; justify-content: space-between; }
+        .marketingSectionHeaderInline {
+          grid-template-columns: 1fr;
+          align-items: start;
+        }
+      }
+      @media (max-width: 620px) {
+        .marketingHero,
+        .marketingSection,
+        .marketingCTA { border-radius: 24px; }
+        .marketingHeroButton,
+        .marketingSecondaryButton,
+        .marketingGhostButton,
+        .marketingPlanButton {
+          width: 100%;
+          justify-content: center;
+        }
+        .marketingActionRow { align-items: stretch; }
+        .marketingPlanTop { flex-direction: column; }
       }
       .iframeWrap { border: 1px solid var(--border); border-radius: 16px; overflow:hidden; background: var(--card); }
       .theme-dark .iframeWrap { background: var(--card); }
@@ -1244,6 +1629,14 @@ function Styles() {
         .barSticky, .chips, .slider, .sub, .portfolio, .mini { display:none !important; }
         .grid { grid-template-columns: 1fr !important; gap: 0; }
         .printWatermark { display:block; position: fixed; bottom: 18px; right: 20px; font-size: 12px; opacity: 0.3; letter-spacing: 0.08em; text-transform: uppercase; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .revealBlock {
+          opacity: 1 !important;
+          transform: none !important;
+          transition: none !important;
+        }
       }
     `}</style>
   );
@@ -1572,137 +1965,349 @@ const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 const MAX_IMAGE_DIM = 1600;
 const IMAGE_QUALITY = 0.82;
 
-function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
+function usePrefersReducedMotion() {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return undefined;
+    }
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handleChange = () => setPrefersReducedMotion(mediaQuery.matches);
+    handleChange();
+
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", handleChange);
+      return () => mediaQuery.removeEventListener("change", handleChange);
+    }
+
+    mediaQuery.addListener(handleChange);
+    return () => mediaQuery.removeListener(handleChange);
+  }, []);
+
+  return prefersReducedMotion;
+}
+
+function RevealBlock({
+  as = "section",
+  className = "",
+  delay = 0,
+  direction = "up",
+  startVisible = false,
+  style,
+  children,
+  ...props
+}) {
+  const Tag = as;
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const nodeRef = useRef(null);
+  const [isVisible, setIsVisible] = useState(prefersReducedMotion || startVisible);
+
+  useEffect(() => {
+    if (prefersReducedMotion || startVisible) {
+      setIsVisible(true);
+      return undefined;
+    }
+
+    const node = nodeRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsVisible(true);
+      return undefined;
+    }
+    const bounds = node.getBoundingClientRect();
+    if (bounds.top <= window.innerHeight * 0.92) {
+      setIsVisible(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) {return;}
+          setIsVisible(true);
+          observer.unobserve(entry.target);
+        });
+      },
+      {
+        threshold: 0.16,
+        rootMargin: "0px 0px -8% 0px",
+      },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion, startVisible]);
+
   return (
-    <div>
-      <section className="heroMega">
-        <div className="homeEyebrow">RentMax platform</div>
-        <h2 className="heroMegaTitle">Underwrite faster. Price smarter. Seal the deal.</h2>
-        <p className="heroMegaSub">
-          RentMax turns any address into market pricing, rent bands, and a full underwriting
-          package in minutes. Built for landlords who need clarity, speed, and premium-ready reports.
-        </p>
-        <div className="homeActions">
-          <button className="btn btnPrimary" type="button" onClick={onLaunchRentmax}>
+    <Tag
+      ref={nodeRef}
+      className={`revealBlock ${isVisible ? "isVisible" : ""} ${className}`.trim()}
+      data-reveal={direction}
+      style={{ ...(style || {}), "--reveal-delay": `${delay}ms` }}
+      {...props}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+function MarketingCard({ eyebrow, title, text, accent = "default", className = "" }) {
+  return (
+    <article className={`marketingCard marketingCard-${accent} ${className}`.trim()}>
+      {eyebrow ? <div className="marketingCardEyebrow">{eyebrow}</div> : null}
+      <h3 className="marketingCardTitle">{title}</h3>
+      <p className="marketingCardText">{text}</p>
+    </article>
+  );
+}
+
+function MarketingMetricCard({ label, value, detail, tone = "default" }) {
+  return (
+    <div className={`marketingMetricCard marketingMetric-${tone}`.trim()}>
+      <div className="marketingMetricLabel">{label}</div>
+      <div className="marketingMetricValue">{value}</div>
+      <div className="marketingMetricDetail">{detail}</div>
+    </div>
+  );
+}
+
+function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
+  const heroMetrics = [
+    {
+      label: "Local comps",
+      value: "Right rent",
+      detail: "See nearby rentals before you pick a list price.",
+      tone: "accent",
+    },
+    {
+      label: "Cash flow",
+      value: "One clean view",
+      detail: "Rent, vacancy, expenses, and financing in one pass.",
+      tone: "default",
+    },
+    {
+      label: "ROI",
+      value: "Decision-ready",
+      detail: "Cap rate, cash-on-cash, and notes without spreadsheet cleanup.",
+      tone: "soft",
+    },
+  ];
+  const onboardingComplete = checklistItems.every((item) => item.done);
+
+  return (
+    <div className="marketingPage">
+      <RevealBlock className="marketingHero marketingHeroHome" delay={40} startVisible>
+        <div className="marketingHeroGrid">
+          <div className="marketingHeroCopy">
+            <div className="marketingKicker">Built for small landlords</div>
+            <h1 className="marketingTitle">
+              RentMax helps small landlords price rent, see cash flow, and move faster on good deals.
+            </h1>
+            <div className="marketingActionRow">
+              <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
+                Launch RentMax
+              </button>
+              <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
+                Add Holding
+              </button>
+              {!isSignedIn ? (
+                <button className="ghostBtn marketingGhostButton" type="button" onClick={onShowAuth}>
+                  Log in / Sign up
+                </button>
+              ) : null}
+            </div>
+            <p className="marketingMicrocopy">
+              Local comps, rent bands, monthly cash flow, and ROI in one calm workflow.
+            </p>
+          </div>
+
+          <div className="marketingHeroAside">
+            {heroMetrics.map((metric) => (
+              <MarketingMetricCard
+                key={metric.label}
+                label={metric.label}
+                value={metric.value}
+                detail={metric.detail}
+                tone={metric.tone}
+              />
+            ))}
+          </div>
+        </div>
+      </RevealBlock>
+
+      {showChecklist && !onboardingComplete ? (
+        <RevealBlock className="marketingSection marketingChecklistSection" delay={90}>
+          <div className="marketingSectionHeader marketingSectionHeaderInline">
+            <div>
+              <div className="marketingSectionEyebrow">Quick start</div>
+              <h2 className="marketingSectionTitle">Start with one address and one rent decision.</h2>
+            </div>
+            <button className="ghostBtn" type="button" onClick={onDismissChecklist}>
+              Hide
+            </button>
+          </div>
+          <div className="marketingChecklistGrid">
+            {checklistItems.map((item) => (
+              <div
+                key={item.id}
+                className={`marketingChecklistItem ${item.done ? "isDone" : ""}`.trim()}
+              >
+                <span className="marketingChecklistMark">{item.done ? "Done" : "Next"}</span>
+                <span>{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </RevealBlock>
+      ) : null}
+
+      <RevealBlock className="marketingSection" delay={120}>
+        <div className="marketingSectionGrid">
+          <div className="marketingSectionCopy">
+            <div className="marketingSectionEyebrow">Right rent</div>
+            <h2 className="marketingSectionTitle">See the market before you set the listing.</h2>
+            <p className="marketingSectionLead">
+              Pull nearby comps, spot pricing gaps, and land on a realistic low, mid, or stretch rent without bouncing between tabs.
+            </p>
+            <div className="marketingChecklist">
+              <div className="marketingChecklistRow">
+                <span className="marketingChecklistNumber">1</span>
+                <p>Check local comps instead of relying on broad market averages.</p>
+              </div>
+              <div className="marketingChecklistRow">
+                <span className="marketingChecklistNumber">2</span>
+                <p>See where your target rent sits versus the market before you list or renew.</p>
+              </div>
+              <div className="marketingChecklistRow">
+                <span className="marketingChecklistNumber">3</span>
+                <p>Adjust quickly when the neighborhood is soft, tight, or moving fast.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="marketingCardGrid">
+            <MarketingCard
+              eyebrow="Comp set"
+              title="Local comps that actually matter"
+              text="Stay focused on nearby rentals with useful pricing context instead of generic averages."
+              accent="accent"
+            />
+            <MarketingCard
+              eyebrow="Rent band"
+              title="Low, mid, and stretch in one view"
+              text="Set a realistic floor, aim for market, or test the upside without rebuilding your model."
+            />
+            <MarketingCard
+              eyebrow="Pricing gap"
+              title="Catch underpriced and overreaching deals"
+              text="Compare your target against comps fast so you know when a number is off."
+              accent="soft"
+            />
+          </div>
+        </div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingSection" delay={150}>
+        <div className="marketingSectionGrid marketingSectionGridReverse">
+          <div className="marketingPanel">
+            <div className="marketingPanelEyebrow">Cash flow</div>
+            <div className="marketingPanelValue">One monthly view</div>
+            <p className="marketingPanelText">
+              Rent, vacancy, taxes, insurance, maintenance, and financing stay in one clean model so you can see what the property really earns.
+            </p>
+            <div className="marketingPanelGrid">
+              <MarketingMetricCard
+                label="Rent target"
+                value="Market-backed"
+                detail="Price with the comp set in view."
+                tone="accent"
+              />
+              <MarketingMetricCard
+                label="Expense drag"
+                value="Fully visible"
+                detail="Vacancy and operating costs in the same decision."
+              />
+              <MarketingMetricCard
+                label="Monthly outcome"
+                value="Fast to read"
+                detail="Know if the deal works before you commit."
+                tone="soft"
+              />
+            </div>
+          </div>
+
+          <div className="marketingSectionCopy">
+            <div className="marketingSectionEyebrow">Cash flow</div>
+            <h2 className="marketingSectionTitle">Pressure-test monthly returns before you commit.</h2>
+            <p className="marketingSectionLead">
+              See how rent, vacancy, financing, and operating costs change the monthly picture so you can move forward with fewer surprises.
+            </p>
+            <div className="marketingInfoGrid">
+              <MarketingCard
+                eyebrow="Vacancy"
+                title="Know the downside before it hits"
+                text="Model softer occupancy and see whether the property still supports the plan."
+              />
+              <MarketingCard
+                eyebrow="Expenses"
+                title="Keep recurring costs in view"
+                text="Taxes, insurance, HOA, maintenance, and management stay in the same workflow."
+              />
+            </div>
+          </div>
+        </div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingSection" delay={180}>
+        <div className="marketingSectionHeader">
+          <div className="marketingSectionEyebrow">ROI</div>
+          <h2 className="marketingSectionTitle">Move from address to return without losing the thread.</h2>
+          <p className="marketingSectionLead">
+            Every assumption, return metric, and saved report stays organized so you can compare options quickly and share the right deal with confidence.
+          </p>
+        </div>
+        <div className="marketingCardGrid marketingCardGridWide">
+          <MarketingCard
+            eyebrow="Return snapshot"
+            title="See cap rate and cash-on-cash fast"
+            text="Review the core return numbers without hunting through a spreadsheet."
+            accent="accent"
+          />
+          <MarketingCard
+            eyebrow="Scenario compare"
+            title="Test rent cases side by side"
+            text="Save multiple assumptions, compare outcomes, and keep the best version."
+          />
+          <MarketingCard
+            eyebrow="Saved reports"
+            title="Keep clean records for each property"
+            text="Return to deals later with the same math, context, and notes still attached."
+            accent="soft"
+          />
+          <MarketingCard
+            eyebrow="Sharing"
+            title="Export something a lender or partner can actually read"
+            text="Produce a cleaner output without manual cleanup before you send it on."
+          />
+        </div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingCTA" delay={210}>
+        <div>
+          <div className="marketingSectionEyebrow">Ready</div>
+          <h2 className="marketingCTATitle">Start the next rental with better numbers.</h2>
+          <p className="marketingCTAText">
+            Launch RentMax to price the deal, or add a holding and keep your portfolio organized.
+          </p>
+        </div>
+        <div className="marketingActionRow marketingActionRowCompact">
+          <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
             Launch RentMax
           </button>
-          <button className="btn btnSecondary" type="button" onClick={onLaunchWealthmax}>
-            Explore WealthMax
+          <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
+            Add Holding
           </button>
-          {!isSignedIn && (
-            <button className="ghostBtn" type="button" onClick={onShowAuth}>
-              Log in / Sign up
-            </button>
-          )}
         </div>
-        <div className="heroGrid">
-          <div className="homeCard">
-            <h3 className="homeCardTitle">Market pricing</h3>
-            <p className="homeCardText">Instant comps + purchase pricing, no spreadsheets.</p>
-          </div>
-          <div className="homeCard">
-            <h3 className="homeCardTitle">Rent Bands</h3>
-            <p className="homeCardText">Low / Mid / High in one view with AI Autofill.</p>
-          </div>
-          <div className="homeCard">
-            <h3 className="homeCardTitle">Investor-grade output</h3>
-            <p className="homeCardText">Clean reports, clear metrics, lender-ready exports.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">Everything you need to underwrite like a pro.</h3>
-        <p className="bigTypeSub">
-          Underwriting engine with NOI, DSCR, cap rate, and CoC. Report builder with investor-grade
-          narrative output. Portfolio compare with charts and side-by-side metrics.
-        </p>
-        <div className="featureColumns">
-          <div>
-            <h4>Underwriting engine</h4>
-            <p className="homeCardText">NOI, DSCR, cap rate, CoC - with smart inputs and clean math.</p>
-          </div>
-          <div>
-            <h4>Report builder</h4>
-            <p className="homeCardText">Executive summaries with clean spacing and highlights.</p>
-          </div>
-          <div>
-            <h4>Exports</h4>
-            <p className="homeCardText">PDF, CSV, JSON formats and export routing for lenders.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">Push premium when it matters.</h3>
-        <p className="bigTypeSub">
-          RentMax Pro unlocks premium reports, export automation, and portfolio insights for teams
-          underwriting daily. Upgrade when you're ready.
-        </p>
-        <div className="featureColumns">
-          <div>
-            <h4>Pro deliverables</h4>
-            <p className="homeCardText">Executive summary, report library, priority workflows.</p>
-          </div>
-          <div>
-            <h4>WealthMax access</h4>
-            <p className="homeCardText">Macro market snapshots for context and timing.</p>
-          </div>
-          <div>
-            <h4>Premium exports</h4>
-            <p className="homeCardText">Extended export formats with deeper data visibility.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bigTypeSection">
-        <h3 className="bigType">From address to decision in minutes.</h3>
-        <p className="bigTypeSub">
-          Every report is structured, consistent, and easy to share - whether you're underwriting
-          one property or a full portfolio.
-        </p>
-        <div className="featureColumns">
-          <div>
-            <h4>1. Capture the address</h4>
-            <p className="homeCardText">Pull property details, pricing context, and comps instantly.</p>
-          </div>
-          <div>
-            <h4>2. Pressure-test the rent</h4>
-            <p className="homeCardText">Set low, mid, high rent bands and validate the assumptions.</p>
-          </div>
-          <div>
-            <h4>3. Share the story</h4>
-            <p className="homeCardText">Export lender-ready reports with clean narratives and metrics.</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="homeGrid">
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Portfolio compare</h3>
-          <p className="homeCardText">
-            Stack reports side-by-side and spot winners fast.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Scenario planning</h3>
-          <p className="homeCardText">
-            Save multiple rent cases and track the best outcome.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Investor narrative</h3>
-          <p className="homeCardText">
-            Highlight NOI, DSCR, cap rate, and CoC in plain English.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Team-ready exports</h3>
-          <p className="homeCardText">
-            Share CSV, PDF, or JSON without cleanup or reformatting.
-          </p>
-        </article>
-      </section>
+      </RevealBlock>
     </div>
   );
 }
@@ -2102,7 +2707,7 @@ function PricingPage({
         benefits: [
           "Unlimited exports + autofill",
           "Branding + Public API",
-          "Enterprise-grade SSO",
+          "Single Sign-On (SSO)",
         ],
       };
     }
@@ -2127,261 +2732,361 @@ function PricingPage({
       return { label: "Upgrade to Premier", onClick: () => onStartPro("premier"), disabled: false };
     }
     if (!isSignedIn) {
-      return { label: "Sign in to upgrade", onClick: onRequireAuth, disabled: false };
+      return { label: "Sign in to upgrade", onClick: () => onRequireAuth("pro"), disabled: false };
     }
     return { label: "Upgrade to Pro", onClick: () => onStartPro("pro"), disabled: false };
   })();
+  const primaryPlans = [
+    {
+      id: "free",
+      badge: "Free",
+      price: "Free",
+      note: "Start here",
+      title: "Free plan",
+      description: "For testing a rental, checking local rent, and getting the numbers in one place.",
+      features: [
+        `Core underwriting inputs and performance snapshots.`,
+        `Reports saved to your workspace.`,
+        `Up to ${freeExportLimit} exports per month.`,
+        `Up to ${freeAutofillLimit} autofill runs per month.`,
+      ],
+      action: null,
+      accent: "default",
+    },
+    {
+      id: "pro",
+      badge: "Most popular",
+      price: "$4.99",
+      note: "Per month",
+      title: "Pro",
+      description: "For small landlords who want faster pricing, more saved work, and cleaner outputs.",
+      features: [
+        `Higher monthly limits: ${proExportLimit} exports and ${proAutofillLimit} autofills.`,
+        "Report library, executive summary, and cleaner export packets.",
+        "Priority workflows when you are underwriting regularly.",
+        "Insights and portfolio views that are easier to revisit.",
+      ],
+      action: {
+        label: isEnterprise ? "You're Enterprise" : isPremier ? "Premier included" : isPro ? "You're Pro" : isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade",
+        onClick: isSignedIn ? () => onStartPro("pro") : () => onRequireAuth("pro"),
+        disabled: isPaid,
+      },
+      accent: "accent",
+    },
+    {
+      id: "premier",
+      badge: "Growing teams",
+      price: "$9.99",
+      note: "Per month",
+      title: "Premier",
+      description: "For small teams that want API access, branding controls, and higher-volume workflows.",
+      features: [
+        "Unlimited exports across CSV, PDF, and JSON.",
+        "Unlimited autofill across rent bands and market pricing.",
+        "Branding controls and public API access.",
+        "Single Sign-On (SSO) for team accounts.",
+      ],
+      action: {
+        label: isEnterprise ? "You're Enterprise" : isPremier ? "You're Premier" : isSignedIn ? "Upgrade to Premier" : "Sign in to upgrade",
+        onClick: isSignedIn ? () => onStartPro("premier") : () => onRequireAuth("premier"),
+        disabled: isPremier || isEnterprise,
+      },
+      accent: "soft",
+    },
+  ];
+
   return (
-    <div>
-      <section className="premiumHero">
-        <div className="premiumGlow">Pricing</div>
-        <h2>Pick the plan that fits your underwriting workflow.</h2>
-        <p>
-          Start free, move to Pro for higher monthly limits and automations, or choose Premier for API, branding,
-          and SSO. Enterprise is custom and built around your rollout.
-        </p>
-        <div className="premiumCTA">
-          <button
-            className="btn btnPrimary"
-            type="button"
-            onClick={primaryCta.onClick}
-            disabled={primaryCta.disabled}
-          >
-            {primaryCta.label}
-          </button>
-          <button className="ghostBtn" type="button" onClick={onContactSales}>Contact sales</button>
-        </div>
-        <div className="premiumStats">
-          <div className="premiumBadge">
-            <div className="premiumStatLabel">{nextTier.heading}</div>
-            <div className="premiumStatValue">{nextTier.subheading}</div>
-          </div>
-          {nextTier.benefits.map((benefit, index) => (
-            <div className="premiumBadge" key={`${benefit}-${index}`}>
-              <div className="premiumStatLabel">Benefit {index + 1}</div>
-              <div className="premiumStatValue">{benefit}</div>
+    <div className="marketingPage">
+      <RevealBlock className="marketingHero marketingHeroCompact" delay={40} startVisible>
+        <div className="marketingHeroGrid">
+          <div className="marketingHeroCopy">
+            <div className="marketingKicker">Pricing</div>
+            <h1 className="marketingTitle">Pricing that fits one rental or a growing portfolio.</h1>
+            <p className="marketingLead">
+              Start free, upgrade when you want more autofill, cleaner exports, and a better way to keep deals and holdings organized.
+            </p>
+            <div className="marketingActionRow">
+              <button
+                className="btn btnPrimary marketingHeroButton"
+                type="button"
+                onClick={primaryCta.onClick}
+                disabled={primaryCta.disabled}
+              >
+                {primaryCta.label}
+              </button>
+              <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewReports}>
+                View reports
+              </button>
+              <button className="ghostBtn marketingGhostButton" type="button" onClick={onContactSales}>
+                Contact sales
+              </button>
             </div>
+          </div>
+
+          <div className="marketingHeroAside">
+            <MarketingMetricCard
+              label="Best next step"
+              value={nextTier.heading}
+              detail={nextTier.subheading}
+              tone="accent"
+            />
+            <div className="marketingAsideActions">
+              <button
+                className="btn btnPrimary marketingPlanButton"
+                type="button"
+                onClick={primaryCta.onClick}
+                disabled={primaryCta.disabled}
+              >
+                {primaryCta.label}
+              </button>
+              <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewReports}>
+                View reports
+              </button>
+            </div>
+            {nextTier.benefits.map((benefit) => (
+              <MarketingCard
+                key={benefit}
+                eyebrow="Included"
+                title={benefit}
+                text="Added when you move up to the next tier."
+                accent="soft"
+              />
+            ))}
+          </div>
+        </div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingSection" delay={80}>
+        <div className="marketingSectionHeader">
+          <div className="marketingSectionEyebrow">Plans</div>
+          <h2 className="marketingSectionTitle">Pick the level that fits how often you are evaluating deals.</h2>
+          <p className="marketingSectionLead">
+            The free plan keeps the essentials accessible. Pro is built for regular underwriting. Premier opens up API, branding, and team controls.
+          </p>
+        </div>
+        <div className="marketingPlans">
+          {primaryPlans.map((plan, index) => (
+            <RevealBlock
+              key={plan.id}
+              as="article"
+              className={`marketingPlanCard marketingPlanCard-${plan.accent}`.trim()}
+              delay={100 + (index * 40)}
+            >
+              <div className="marketingPlanTop">
+                <span className="marketingPlanBadge">{plan.badge}</span>
+                <div className="marketingPlanPrice">{plan.price}</div>
+              </div>
+              <div className="marketingPlanNote">{plan.note}</div>
+              <h3 className="marketingPlanTitle">{plan.title}</h3>
+              <p className="marketingPlanText">{plan.description}</p>
+              <ul className="marketingFeatureList">
+                {plan.features.map((feature) => (
+                  <li key={feature}>{feature}</li>
+                ))}
+              </ul>
+              {plan.action ? (
+                <button
+                  className="btn btnPrimary marketingPlanButton"
+                  type="button"
+                  onClick={plan.action.onClick}
+                  disabled={plan.action.disabled}
+                >
+                  {plan.action.label}
+                </button>
+              ) : (
+                <div className="marketingPlanSpacer" />
+              )}
+            </RevealBlock>
           ))}
         </div>
-      </section>
+      </RevealBlock>
 
-      <section className="pricingGrid">
-        <article className="homeCard premiumCard pricingCard">
-          <div className="planHeader">
-            <span className="planBadge">Free</span>
-            <div className="planPrice">Free</div>
+      <RevealBlock className="marketingSection" delay={120}>
+        <div className="marketingSectionGrid">
+          <div className="marketingSectionCopy">
+            <div className="marketingSectionEyebrow">How plans change</div>
+            <h2 className="marketingSectionTitle">Upgrade when your workflow starts repeating.</h2>
+            <p className="marketingSectionLead">
+              Free works when you are checking a few deals. Pro pays off when pricing and underwriting become a regular habit. Premier makes sense once branding, API, or shared access matter.
+            </p>
           </div>
-          <div className="planPriceNote">No cost</div>
-          <h3 className="homeCardTitle">Free plan</h3>
-          <ul className="featureList">
-            <li><strong>Underwriting inputs</strong> with core rent assumptions.</li>
-            <li><strong>Performance snapshot</strong> with NOI + cap rate.</li>
-            <li><strong>Reports</strong> saved to your workspace.</li>
-            <li><strong>Exports</strong> up to {freeExportLimit} per month.</li>
-            <li><strong>Autofill</strong> up to {freeAutofillLimit} runs per month.</li>
-            <li><strong>WealthMax access</strong> for market snapshots.</li>
-          </ul>
-        </article>
-        <article className="homeCard premiumCard pricingCard">
-          <div className="planHeader">
-            <span className="planBadge">Pro</span>
-            <div className="planPrice">$4.99</div>
+          <div className="marketingInfoGrid">
+            <MarketingCard
+              eyebrow="Free"
+              title="Enough for occasional deal checks"
+              text="Use it when you want rent, cash flow, and a saved report without committing to a subscription."
+            />
+            <MarketingCard
+              eyebrow="Pro"
+              title="Best fit for active small landlords"
+              text="More runs, cleaner outputs, and a smoother workflow when you are making decisions every month."
+              accent="accent"
+            />
+            <MarketingCard
+              eyebrow="Premier"
+              title="Useful once a team is involved"
+              text="Bring in branding, API access, and shared controls when the workflow grows beyond one person."
+              accent="soft"
+            />
           </div>
-          <div className="planPriceNote">Per month</div>
-          <h3 className="homeCardTitle">Pro</h3>
-          <ul className="featureList">
-            <li><strong>Executive summary</strong> with clean spacing and highlights.</li>
-            <li><strong>Report library</strong> for saved properties and scenarios.</li>
-            <li><strong>Priority workflows</strong> for teams underwriting daily.</li>
-            <li><strong>Export routing</strong> built for lenders and partners.</li>
-            <li><strong>Lender-ready packets</strong> with polished formatting and callouts.</li>
-            <li><strong>Assumption log</strong> with tracked revisions and notes.</li>
-            <li><strong>Higher limits</strong> of {proExportLimit} exports + {proAutofillLimit} autofills per month.</li>
-          </ul>
-          <div className="reportActions">
-            <button
-              className="btn btnPrimary"
-              type="button"
-              onClick={isSignedIn ? () => onStartPro("pro") : onRequireAuth}
-              disabled={isPaid}
-            >
-              {isEnterprise ? "You're Enterprise" : (isPremier ? "Premier included" : (isPro ? "You're Pro" : (isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade")))}
-            </button>
-            {!isPremier && !isEnterprise && (
-              <button className="btn btnSecondary" type="button" onClick={onViewReports}>View sample reports</button>
-            )}
-          </div>
-        </article>
-        <article className="homeCard premiumCard pricingCard">
-          <div className="planHeader">
-            <span className="planBadge">Premier</span>
-            <div className="planPrice">$9.99</div>
-          </div>
-          <div className="planPriceNote">Per month</div>
-          <h3 className="homeCardTitle">Premier for teams</h3>
-          <p className="homeCardText">
-            Unlock Public API access, branding controls, and SSO for teams running daily underwriting.
+        </div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingCTA" delay={150}>
+        <div>
+          <div className="marketingSectionEyebrow">Enterprise</div>
+          <h2 className="marketingCTATitle">Need rollout support, security review, or custom integration work?</h2>
+          <p className="marketingCTAText">
+            Enterprise stays available for larger organizations that need onboarding, SLAs, and tailored workflows.
           </p>
-          <ul className="featureList">
-            <li><strong>Public API</strong> for internal tooling + integrations.</li>
-            <li><strong>Branding controls</strong> for client-facing exports.</li>
-            <li><strong>Single Sign-On</strong> for secure team access.</li>
-            <li><strong>Priority support</strong> for faster turnaround.</li>
-            <li><strong>Unlimited exports</strong> in CSV, PDF, and JSON.</li>
-            <li><strong>Unlimited autofills</strong> across rent bands and market pricing.</li>
-          </ul>
-          <div className="reportActions">
-            <button
-              className="btn btnPrimary"
-              type="button"
-              onClick={isSignedIn ? () => onStartPro("premier") : onRequireAuth}
-              disabled={isPremier || isEnterprise}
-            >
-              {isEnterprise ? "You're Enterprise" : (isPremier ? "You're Premier" : "Upgrade to Premier")}
-            </button>
-          </div>
-        </article>
-        <article className="homeCard premiumCard pricingCard">
-          <div className="planHeader">
-            <span className="planBadge">Enterprise</span>
-            <div className="planPrice">Contact us</div>
-          </div>
-          <div className="planPriceNote">Custom</div>
-          <h3 className="homeCardTitle">Enterprise (custom)</h3>
-          <p className="homeCardText">
-            Built for large organizations that need custom onboarding, security reviews, and tailored workflows.
-          </p>
-          <ul className="featureList">
-            <li><strong>Dedicated onboarding</strong> and rollout support.</li>
-            <li><strong>Custom integrations</strong> and data pipelines.</li>
-            <li><strong>Security reviews</strong> and compliance alignment.</li>
-            <li><strong>Custom SLAs</strong> and support coverage.</li>
-            <li><strong>Data residency options</strong> for compliance needs.</li>
-          </ul>
-          <div className="reportActions">
-            <button className="btn btnSecondary" type="button" onClick={onContactSales}>
-              Contact sales
-            </button>
-          </div>
-        </article>
-      </section>
+        </div>
+        <div className="marketingActionRow marketingActionRowCompact">
+          <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onContactSales}>
+            Contact sales
+          </button>
+        </div>
+      </RevealBlock>
     </div>
   );
 }
 
-function InsightsPage() {
+function InsightsPage({ onLaunchRentmax, onViewPricing }) {
   return (
-    <div>
-      <section className="homeHero">
-        <div className="homeHeroContent">
-          <div className="homeEyebrow">Pro</div>
-          <h2 className="homeTitle">Rent intelligence</h2>
-          <p className="homeSubtitle">Market signals you can act on.</p>
-          <p className="homeCardText">
-            Track rent momentum, vacancy pressure, and pricing deltas by submarket. Use insights to underwrite faster
-            and price with confidence.
-          </p>
-          <div className="pillRow">
-            <span className="pillTag">Rent velocity</span>
-            <span className="pillTag">Vacancy pressure</span>
-            <span className="pillTag">Yield spread</span>
-            <span className="pillTag">Risk flags</span>
-            <span className="pillTag">Signal score</span>
-            <span className="pillTag">A+ pricing zones</span>
-            <span className="pillTag">Rent delta</span>
-            <span className="pillTag">Above market comps</span>
-            <span className="pillTag">Risk watch</span>
-            <span className="pillTag">Vacancy spikes</span>
-            <span className="pillTag">Rent momentum</span>
+    <div className="marketingPage">
+      <RevealBlock className="marketingHero marketingHeroCompact" delay={40} startVisible>
+        <div className="marketingHeroGrid">
+          <div className="marketingHeroCopy">
+            <div className="marketingKicker">Insights</div>
+            <h1 className="marketingTitle">See where rents are moving before you list, renew, or buy.</h1>
+            <p className="marketingLead">
+              Track rent momentum, pricing gaps, vacancy pressure, and yield risk without getting buried in noisy market data.
+            </p>
+            <div className="marketingActionRow">
+              <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
+                Launch RentMax
+              </button>
+              <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewPricing}>
+                View Pricing
+              </button>
+            </div>
+          </div>
+
+          <div className="marketingHeroAside">
+            <MarketingMetricCard
+              label="Rent momentum"
+              value="Neighborhood shifts"
+              detail="See where rents are firming up or cooling off."
+              tone="accent"
+            />
+            <MarketingMetricCard
+              label="Vacancy pressure"
+              value="Supply signal"
+              detail="Spot softer pockets before they drag your assumptions."
+            />
+            <MarketingMetricCard
+              label="Pricing gap"
+              value="Comp check"
+              detail="Know when your target sits above or below the market."
+              tone="soft"
+            />
           </div>
         </div>
-        <div className="homeStats">
-          <div className="homeStat">
-            <div className="homeStatLabel">Signals</div>
-            <div className="homeStatValue">Rent velocity</div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingSection" delay={80}>
+        <div className="marketingSectionHeader">
+          <div className="marketingSectionEyebrow">Signals that matter</div>
+          <h2 className="marketingSectionTitle">A cleaner market read for real rental decisions.</h2>
+          <p className="marketingSectionLead">
+            Instead of crowding every signal into one place, Insights keeps the most useful landlord signals in clear blocks you can scan quickly.
+          </p>
+        </div>
+        <div className="marketingCardGrid marketingCardGridWide">
+          <MarketingCard
+            eyebrow="Rent momentum"
+            title="Watch where rents are drifting"
+            text="See month-over-month movement and focus on the submarkets that are actually changing."
+            accent="accent"
+          />
+          <MarketingCard
+            eyebrow="Comp gap"
+            title="Check your rent against nearby listings"
+            text="Compare your target against verified comps before you lock in a number."
+          />
+          <MarketingCard
+            eyebrow="Vacancy pressure"
+            title="Catch softer pockets early"
+            text="Watch when availability starts climbing so you can price more carefully."
+            accent="soft"
+          />
+          <MarketingCard
+            eyebrow="Yield guardrail"
+            title="See when returns start thinning out"
+            text="Pair market shifts with return pressure so a deal does not look better than it is."
+          />
+        </div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingSection" delay={120}>
+        <div className="marketingSectionGrid">
+          <div className="marketingSectionCopy">
+            <div className="marketingSectionEyebrow">How to use it</div>
+            <h2 className="marketingSectionTitle">Turn a market signal into a pricing decision faster.</h2>
+            <p className="marketingSectionLead">
+              Use Insights to decide when to lean into rent, when to stay conservative, and when a neighborhood deserves a harder second look.
+            </p>
+            <div className="marketingChecklist">
+              <div className="marketingChecklistRow">
+                <span className="marketingChecklistNumber">1</span>
+                <p>Check rent movement and vacancy before setting the target rent.</p>
+              </div>
+              <div className="marketingChecklistRow">
+                <span className="marketingChecklistNumber">2</span>
+                <p>Compare your assumption to local comps and see whether it is stretching.</p>
+              </div>
+              <div className="marketingChecklistRow">
+                <span className="marketingChecklistNumber">3</span>
+                <p>Move into underwriting with a clearer view of rent quality and risk.</p>
+              </div>
+            </div>
           </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Risk scan</div>
-            <div className="homeStatValue">Vacancy pressure</div>
-          </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Pricing</div>
-            <div className="homeStatValue">Rent delta</div>
+
+          <div className="marketingInfoGrid">
+            <MarketingCard
+              eyebrow="Pricing"
+              title="Raise rent with more confidence"
+              text="Push when demand is firm and comps support the move."
+              accent="accent"
+            />
+            <MarketingCard
+              eyebrow="Renewals"
+              title="Know when to stay disciplined"
+              text="Back off when vacancy pressure or pricing gaps tell a different story."
+            />
+            <MarketingCard
+              eyebrow="Acquisitions"
+              title="Screen neighborhoods faster"
+              text="Spot weak rent support before you spend time underwriting the wrong deal."
+              accent="soft"
+            />
           </div>
         </div>
-      </section>
+      </RevealBlock>
 
-      <section className="homeGrid" style={{ marginTop: 24 }}>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Rent momentum</h3>
-          <p className="homeCardText">
-            See month-over-month rent drift and identify submarkets with rising demand.
+      <RevealBlock className="marketingCTA" delay={150}>
+        <div>
+          <div className="marketingSectionEyebrow">From signal to action</div>
+          <h2 className="marketingCTATitle">Use the market read, then underwrite the deal.</h2>
+          <p className="marketingCTAText">
+            Insights gives you the market context. RentMax turns that context into rent, cash flow, and ROI.
           </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Comp gaps</h3>
-          <p className="homeCardText">
-            Compare your target rent against verified comps to spot pricing inefficiencies.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Risk overlays</h3>
-          <p className="homeCardText">
-            Flag elevated vacancies, seasonal slowdowns, and underwriting blind spots.
-          </p>
-        </article>
-      </section>
-
-      <section className="card" style={{ marginTop: 16 }}>
-        <div className="row" style={{ paddingTop: 0 }}>
-          <span className="label">Turn insight into action.</span>
-          <span className="muted">
-            Build a daily view of rent health, price shifts, and leverage risk so you know exactly where to lean in or pull back.
-          </span>
         </div>
-      </section>
-
-      <section className="homeGrid" style={{ marginTop: 16 }}>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Pricing signals</h3>
-          <p className="homeCardText">
-            Track rent deltas by neighborhood and asset class.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Demand pressure</h3>
-          <p className="homeCardText">
-            Watch vacancy and absorption shifts in real time.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Yield guardrails</h3>
-          <p className="homeCardText">
-            Spot cap rate compression before it hits the deal.
-          </p>
-        </article>
-      </section>
-
-      <section className="homeGrid" style={{ marginTop: 16 }}>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Weekly market brief</h3>
-          <p className="homeCardText">
-            Summarize the top moves across your watchlist in seconds.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Submarket alerts</h3>
-          <p className="homeCardText">
-            Get notified when rent or vacancy shifts past your threshold.
-          </p>
-        </article>
-        <article className="homeCard">
-          <h3 className="homeCardTitle">Confidence bands</h3>
-          <p className="homeCardText">
-            Layer risk scores on comps before you finalize pricing.
-          </p>
-        </article>
-      </section>
+        <div className="marketingActionRow marketingActionRowCompact">
+          <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
+            Launch RentMax
+          </button>
+        </div>
+      </RevealBlock>
     </div>
   );
 }
@@ -3041,16 +3746,16 @@ function ContactPage() {
         </div>
         <div className="homeStats">
           <div className="homeStat">
-            <div className="homeStatLabel">Response time</div>
-            <div className="homeStatValue">Rapid response</div>
-          </div>
-          <div className="homeStat">
             <div className="homeStatLabel">Support</div>
-            <div className="homeStatValue">Human support</div>
+            <div className="homeStatValue">Billing + product</div>
           </div>
           <div className="homeStat">
-            <div className="homeStatLabel">Coverage</div>
-            <div className="homeStatValue">Remote + on-site</div>
+            <div className="homeStatLabel">Partnerships</div>
+            <div className="homeStatValue">Integrations + data</div>
+          </div>
+          <div className="homeStat">
+            <div className="homeStatLabel">Channel</div>
+            <div className="homeStatValue">Email + form</div>
           </div>
         </div>
       </section>
@@ -3110,12 +3815,12 @@ function ContactPage() {
             Interested in integrations, data partnerships, or co-marketing? Let's build something aligned with your
             pipeline.
           </p>
-          <div className="limitNote">Email partnerships@rentmaxai.com with a quick overview and timeline.</div>
+          <div className="limitNote">Email {PARTNERSHIPS_EMAIL} with a quick overview and timeline.</div>
         </article>
         <article className="homeCard">
           <h3 className="homeCardTitle">Support</h3>
-          <p className="homeCardText">Pro users get priority support and faster responses.</p>
-          <div className="limitNote">Email support@rentmaxai.com for help.</div>
+          <p className="homeCardText">Need help with billing, account access, or product questions? Email the RentMax team directly.</p>
+          <div className="limitNote">Email {SUPPORT_EMAIL} for support.</div>
         </article>
       </section>
     </div>
@@ -3125,6 +3830,7 @@ function ContactPage() {
 /* ---------- App ---------- */
 export default function App() {
   const normalizeThemePreference = (value) => (value === "dark" || value === "light" || value === "device" ? value : "device");
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [view, setView] = useState("home");
   const [accountTab, setAccountTab] = useState("user");
   const [rentmaxTab, setRentmaxTab] = useState("input");
@@ -3277,19 +3983,60 @@ export default function App() {
   };
 
   const validViews = ["home", "rentmax", "reports", "insights", "pricing", "wealthmax", "contact", "account"];
+  const validWealthTabs = ["overview", "holdings", "properties"];
   const normalizePath = (path) => {
     const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
-    if (!trimmed) return "home";
-    if (trimmed === "premium") return "pricing";
-    return validViews.includes(trimmed) ? trimmed : "home";
+    if (!trimmed) {
+      return { view: "home", wealthTab: "overview" };
+    }
+    if (trimmed === "premium") {
+      return { view: "pricing", wealthTab: "overview" };
+    }
+
+    const [root, child] = trimmed.split("/");
+    if (root === "wealthmax") {
+      return {
+        view: "wealthmax",
+        wealthTab: validWealthTabs.includes(child) ? child : "overview",
+      };
+    }
+
+    return {
+      view: validViews.includes(root) ? root : "home",
+      wealthTab: "overview",
+    };
   };
-  const setPage = (next) => {
+  const getPathForView = (nextView, options = {}) => {
+    if (nextView === "home") {
+      return "/home";
+    }
+    if (nextView === "wealthmax") {
+      const nextWealthTab = validWealthTabs.includes(options.wealthTab) ? options.wealthTab : "overview";
+      return nextWealthTab === "overview" ? "/wealthmax" : `/wealthmax/${nextWealthTab}`;
+    }
+    return `/${nextView}`;
+  };
+  const setPage = (next, options = {}) => {
     if (!validViews.includes(next)) return;
+    const nextWealthTab = validWealthTabs.includes(options.wealthTab) ? options.wealthTab : wealthTab;
+    if (next === "wealthmax") {
+      setWealthTab(nextWealthTab);
+    }
     setView(next);
     setRentmaxMenuOpen(false);
     setWealthmaxMenuOpen(false);
     if (typeof window !== "undefined") {
-      const nextPath = next === "home" ? "/home" : `/${next}`;
+      const nextPath = getPathForView(next, { wealthTab: nextWealthTab });
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({}, "", nextPath);
+      }
+    }
+  };
+  const handleWealthTabChange = (nextTab) => {
+    if (!validWealthTabs.includes(nextTab)) return;
+    setWealthTab(nextTab);
+    if (typeof window !== "undefined" && view === "wealthmax") {
+      const nextPath = getPathForView("wealthmax", { wealthTab: nextTab });
       if (window.location.pathname !== nextPath) {
         window.history.pushState({}, "", nextPath);
       }
@@ -3509,7 +4256,10 @@ export default function App() {
     if (typeof window === "undefined") return;
     const applyPath = () => {
       const next = normalizePath(window.location.pathname);
-      setView(next);
+      setView(next.view);
+      if (next.view === "wealthmax") {
+        setWealthTab(next.wealthTab);
+      }
       if (window.location.pathname === "/") {
         window.history.replaceState({}, "", "/home");
       }
@@ -3518,6 +4268,14 @@ export default function App() {
     window.addEventListener("popstate", applyPath);
     return () => window.removeEventListener("popstate", applyPath);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [prefersReducedMotion, view]);
 
 
   useEffect(() => {
@@ -3824,9 +4582,13 @@ export default function App() {
   }, [user, view, accountTab]);
 
   useEffect(() => {
-    if (!showAuthModal) return;
+    if (!showAuthModal) {
+      setAuthError("");
+      setAuthInfo("");
+      setShowResendVerification(false);
+      return;
+    }
     setAuthMode("signup");
-    setAuthError("");
     setAuthInfo("");
     setShowResendVerification(false);
   }, [showAuthModal]);
@@ -4008,11 +4770,6 @@ export default function App() {
       }, 900);
     };
   };
-
-  const FREE_EXPORT_LIMIT = 10;
-  const FREE_AUTOFILL_LIMIT = 5;
-  const PRO_EXPORT_LIMIT = 50;
-  const PRO_AUTOFILL_LIMIT = 20;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -5384,7 +6141,7 @@ export default function App() {
   async function startCheckout(tier = "pro") {
     if (!user) {
       setShowAuthModal(true);
-      setAuthError("Sign in to upgrade.");
+      setAuthError(getUpgradeAuthMessage(tier));
       return;
     }
     if (tier === "pro" && isPaid) {
@@ -6203,6 +6960,7 @@ export default function App() {
     { title: "Manage access", body: "Use Account > Settings to control sharing, roles, and SSO." },
   ];
   const currentTour = tourStep >= 0 ? tourSteps[tourStep] : null;
+  const showTourCard = currentTour && !["home", "insights", "pricing", "wealthmax", "contact"].includes(view);
   const skipTour = () => setTourStep(-1);
   const nextTourStep = () => {
     if (tourStep === 0) setPage("rentmax");
@@ -6347,8 +7105,7 @@ export default function App() {
                         className="navMenuItem"
                         type="button"
                         onClick={() => {
-                          setWealthTab("overview");
-                          setPage("wealthmax");
+                          setPage("wealthmax", { wealthTab: "overview" });
                         }}
                       >
                         Dashboard
@@ -6357,8 +7114,7 @@ export default function App() {
                         className="navMenuItem"
                         type="button"
                         onClick={() => {
-                          setWealthTab("holdings");
-                          setPage("wealthmax");
+                          setPage("wealthmax", { wealthTab: "holdings" });
                         }}
                       >
                         Holdings
@@ -6367,8 +7123,7 @@ export default function App() {
                         className="navMenuItem"
                         type="button"
                         onClick={() => {
-                          setWealthTab("properties");
-                          setPage("wealthmax");
+                          setPage("wealthmax", { wealthTab: "properties" });
                         }}
                       >
                         Properties
@@ -6910,7 +7665,7 @@ export default function App() {
           </div>
         )}
 
-        {currentTour && (
+        {showTourCard && (
           <div className="tourCard" role="dialog" aria-live="polite">
             <div style={{ fontWeight: 700 }}>{currentTour.title}</div>
             <div className="limitNote">{currentTour.body}</div>
@@ -6926,7 +7681,7 @@ export default function App() {
         {view === "home" ? (
           <Home
             onLaunchRentmax={() => setPage("rentmax")}
-            onLaunchWealthmax={() => setPage("wealthmax")}
+            onLaunchWealthmax={() => setPage("wealthmax", { wealthTab: "holdings" })}
             onShowAuth={() => setShowAuthModal(true)}
             isSignedIn={Boolean(user)}
             showChecklist={showChecklist && !checklistDone}
@@ -6937,7 +7692,7 @@ export default function App() {
           <Wealthmax
             isPro={isPaid}
             activeTab={wealthTab}
-            onTabChange={setWealthTab}
+            onTabChange={handleWealthTabChange}
             onUpgrade={() => setPage("pricing")}
             orgId={activeOrgId}
             locale={locale}
@@ -6957,7 +7712,11 @@ export default function App() {
         ) : view === "reports" ? (
           <ReportsPage
             reports={reportList}
-            onLoadReport={(id) => { loadScenario(id); setPage("rentmax"); }}
+            onLoadReport={(id) => {
+              loadScenario(id);
+              setRentmaxTab("output");
+              setPage("rentmax");
+            }}
             onDeleteReport={deleteReportById}
             isPaid={isPaid}
             globalSearch={globalSearch}
@@ -6965,7 +7724,10 @@ export default function App() {
             loading={reportsLoading}
           />
         ) : view === "insights" ? (
-          <InsightsPage />
+          <InsightsPage
+            onLaunchRentmax={() => setPage("rentmax")}
+            onViewPricing={() => setPage("pricing")}
+          />
         ) : view === "pricing" ? (
           <PricingPage
             onStartPro={startCheckout}
@@ -6979,9 +7741,9 @@ export default function App() {
             freeAutofillLimit={FREE_AUTOFILL_LIMIT}
             proExportLimit={PRO_EXPORT_LIMIT}
             proAutofillLimit={PRO_AUTOFILL_LIMIT}
-            onRequireAuth={() => {
+            onRequireAuth={(tier) => {
               setShowAuthModal(true);
-              setAuthError("Sign in to upgrade to Pro.");
+              setAuthError(getUpgradeAuthMessage(tier));
             }}
           />
         ) : view === "account" ? (

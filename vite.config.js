@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
         fastRefresh: false, // disables eval-like HMR behavior
       }),
     ],
-    base: "./", // dY"ť critical: ensures correct asset paths on Vercel
+    base: "/", // required for SPA deep links so built assets resolve from the site root
     server: {
       port: 5173,
       strictPort: true,
