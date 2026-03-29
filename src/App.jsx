@@ -51,6 +51,10 @@ function Styles() {
         --shadow: rgba(40, 34, 25, 0.18);
         --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
         --ease-quick: cubic-bezier(0.2, 0.9, 0.24, 1);
+        --motion-quick: 190ms;
+        --motion-base: 240ms;
+        --motion-soft: 300ms;
+        --motion-reveal: 700ms;
       }
       .theme-dark {
         --bg: #07090f;
@@ -384,11 +388,11 @@ function Styles() {
         cursor: pointer;
         font-weight: 600;
         transition:
-          transform 160ms var(--ease-quick),
-          box-shadow 220ms var(--ease-standard),
-          border-color 180ms ease,
-          background-color 180ms ease,
-          color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          box-shadow var(--motion-base) var(--ease-standard),
+          border-color var(--motion-quick) ease,
+          background-color var(--motion-quick) ease,
+          color var(--motion-quick) ease;
       }
       .theme-dark .btn {
         background: #172336;
@@ -408,10 +412,10 @@ function Styles() {
         color: var(--ink);
         outline: none;
         transition:
-          border-color 180ms ease,
-          box-shadow 220ms var(--ease-standard),
-          background-color 180ms ease,
-          transform 140ms var(--ease-quick);
+          border-color var(--motion-quick) ease,
+          box-shadow var(--motion-base) var(--ease-standard),
+          background-color var(--motion-quick) ease,
+          transform 170ms var(--ease-quick);
       }
       .theme-dark .inputSm, .theme-dark .selectSm {
         background: var(--input-bg);
@@ -454,9 +458,9 @@ function Styles() {
         padding: 10px 12px;
         cursor: pointer;
         transition:
-          transform 150ms var(--ease-quick),
-          background-color 180ms ease,
-          color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          background-color var(--motion-quick) ease,
+          color var(--motion-quick) ease;
       }
       .autoItem:hover { transform: translateX(2px); background: rgba(124,196,255,0.12); }
       .theme-dark .autoItem:hover { background: rgba(124,196,255,0.12); }
@@ -473,10 +477,10 @@ function Styles() {
         cursor: pointer;
         font-size: 13px;
         transition:
-          transform 150ms var(--ease-quick),
-          box-shadow 200ms var(--ease-standard),
-          border-color 180ms ease,
-          background-color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          box-shadow var(--motion-base) var(--ease-standard),
+          border-color var(--motion-quick) ease,
+          background-color var(--motion-quick) ease;
       }
       .chip:hover { transform: translateY(-1px); border-color: #cdbfae; box-shadow: 0 10px 18px -18px var(--shadow); }
       .chip:active { transform: translateY(0) scale(0.985); }
@@ -561,11 +565,11 @@ function Styles() {
         text-transform: uppercase;
         cursor: pointer;
         transition:
-          transform 160ms var(--ease-quick),
-          box-shadow 220ms var(--ease-standard),
-          border-color 180ms ease,
-          background-color 180ms ease,
-          color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          box-shadow var(--motion-base) var(--ease-standard),
+          border-color var(--motion-quick) ease,
+          background-color var(--motion-quick) ease,
+          color var(--motion-quick) ease;
       }
       .theme-dark .rentmaxTab { background: rgba(18,26,40,0.9); }
       .rentmaxTabActive { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -627,10 +631,10 @@ function Styles() {
         cursor: pointer;
         font-weight: 600;
         transition:
-          transform 150ms var(--ease-quick),
-          background-color 180ms ease,
-          color 180ms ease,
-          box-shadow 200ms var(--ease-standard);
+          transform var(--motion-quick) var(--ease-quick),
+          background-color var(--motion-quick) ease,
+          color var(--motion-quick) ease,
+          box-shadow var(--motion-base) var(--ease-standard);
       }
       .navBtn:hover { transform: translateY(-1px); background: rgba(44,108,97,0.08); }
       .navBtn.active { background: var(--accent-2); color: #fff; }
@@ -663,9 +667,9 @@ function Styles() {
         cursor: pointer;
         font-weight: 600;
         transition:
-          transform 150ms var(--ease-quick),
-          background-color 180ms ease,
-          color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          background-color var(--motion-quick) ease,
+          color var(--motion-quick) ease;
       }
       .navMenuItem:hover { transform: translateX(2px); background: rgba(124,196,255,0.12); }
       .theme-dark .navMenuItem:hover { background: rgba(124,196,255,0.12); }
@@ -678,11 +682,11 @@ function Styles() {
         padding: 8px 12px;
         cursor: pointer;
         transition:
-          transform 160ms var(--ease-quick),
-          box-shadow 220ms var(--ease-standard),
-          border-color 180ms ease,
-          background-color 180ms ease,
-          color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          box-shadow var(--motion-base) var(--ease-standard),
+          border-color var(--motion-quick) ease,
+          background-color var(--motion-quick) ease,
+          color var(--motion-quick) ease;
       }
       .ghostBtn:hover {
         transform: translateY(-1px);
@@ -718,10 +722,10 @@ function Styles() {
         cursor: pointer;
         color: var(--ink);
         transition:
-          transform 150ms var(--ease-quick),
-          box-shadow 220ms var(--ease-standard),
-          border-color 180ms ease,
-          background-color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          box-shadow var(--motion-base) var(--ease-standard),
+          border-color var(--motion-quick) ease,
+          background-color var(--motion-quick) ease;
       }
       .avatarBtn:hover { transform: translateY(-1px); border-color: rgba(44,108,97,0.32); box-shadow: 0 12px 20px -18px var(--shadow); }
       .avatarBtn:active { transform: translateY(0) scale(0.985); }
@@ -831,11 +835,11 @@ function Styles() {
         text-transform: uppercase;
         cursor: pointer;
         transition:
-          transform 160ms var(--ease-quick),
-          box-shadow 220ms var(--ease-standard),
-          border-color 180ms ease,
-          background-color 180ms ease,
-          color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          box-shadow var(--motion-base) var(--ease-standard),
+          border-color var(--motion-quick) ease,
+          background-color var(--motion-quick) ease,
+          color var(--motion-quick) ease;
       }
       .theme-dark .homeTab { background: rgba(18,26,40,0.9); border-color: var(--border); color: var(--ink); }
       .homeTab:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 10px 18px -18px var(--shadow); }
@@ -857,11 +861,11 @@ function Styles() {
         text-transform: uppercase;
         cursor: pointer;
         transition:
-          transform 160ms var(--ease-quick),
-          box-shadow 220ms var(--ease-standard),
-          border-color 180ms ease,
-          background-color 180ms ease,
-          color 180ms ease;
+          transform var(--motion-quick) var(--ease-quick),
+          box-shadow var(--motion-base) var(--ease-standard),
+          border-color var(--motion-quick) ease,
+          background-color var(--motion-quick) ease,
+          color var(--motion-quick) ease;
       }
       .theme-dark .subTab { background: rgba(18,26,40,0.8); }
       .subTab:hover { transform: translateY(-1px); border-color: rgba(44,108,97,0.32); box-shadow: 0 10px 18px -18px var(--shadow); }
@@ -875,9 +879,9 @@ function Styles() {
         padding: 18px;
         box-shadow: 0 12px 24px -24px var(--shadow);
         transition:
-          transform 180ms var(--ease-quick),
-          box-shadow 240ms var(--ease-standard),
-          border-color 200ms ease;
+          transform var(--motion-base) var(--ease-quick),
+          box-shadow var(--motion-soft) var(--ease-standard),
+          border-color var(--motion-base) ease;
       }
       .homeCard:hover { transform: translateY(-2px); box-shadow: 0 18px 30px -26px var(--shadow); border-color: rgba(44,108,97,0.12); }
       .theme-dark .homeCard:hover { border-color: rgba(124,196,255,0.18); }
@@ -887,8 +891,8 @@ function Styles() {
         opacity: 0;
         transform: translate3d(0, 18px, 0);
         transition:
-          opacity 600ms cubic-bezier(0.2, 1, 0.3, 1),
-          transform 600ms cubic-bezier(0.2, 1, 0.3, 1);
+          opacity var(--motion-reveal) cubic-bezier(0.2, 1, 0.3, 1),
+          transform var(--motion-reveal) cubic-bezier(0.2, 1, 0.3, 1);
         transition-delay: var(--reveal-delay, 0ms);
       }
       .revealBlock[data-reveal="left"] { transform: translate3d(-18px, 14px, 0); }
@@ -1025,10 +1029,10 @@ function Styles() {
         background: rgba(255,255,255,0.78);
         box-shadow: 0 18px 34px -30px var(--shadow);
         transition:
-          transform 180ms var(--ease-quick),
-          box-shadow 240ms var(--ease-standard),
-          border-color 200ms ease,
-          background-color 220ms ease;
+          transform var(--motion-base) var(--ease-quick),
+          box-shadow var(--motion-soft) var(--ease-standard),
+          border-color var(--motion-base) ease,
+          background-color var(--motion-base) ease;
       }
       .theme-dark .marketingMetricCard,
       .theme-dark .marketingCard,
