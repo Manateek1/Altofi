@@ -49,6 +49,8 @@ function Styles() {
         --accent: #2c6c61;
         --accent-2: #1f3e44;
         --shadow: rgba(40, 34, 25, 0.18);
+        --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+        --ease-quick: cubic-bezier(0.2, 0.9, 0.24, 1);
       }
       .theme-dark {
         --bg: #07090f;
@@ -380,15 +382,22 @@ function Styles() {
         border-radius: 10px;
         padding: 8px 12px;
         cursor: pointer;
-        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        font-weight: 600;
+        transition:
+          transform 160ms var(--ease-quick),
+          box-shadow 220ms var(--ease-standard),
+          border-color 180ms ease,
+          background-color 180ms ease,
+          color 180ms ease;
       }
       .theme-dark .btn {
         background: #172336;
         border-color: #2b3b52;
         color: var(--ink);
       }
-      .btn:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 8px 16px -12px var(--shadow); }
+      .btn:hover { transform: translateY(-2px); border-color: #cbbfaf; box-shadow: 0 14px 22px -16px var(--shadow); }
       .theme-dark .btn:hover { border-color: var(--accent); box-shadow: 0 10px 20px -14px var(--shadow); }
+      .btn:active { transform: translateY(0) scale(0.985); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
       .inputSm, .selectSm {
         height: 36px;
@@ -398,11 +407,27 @@ function Styles() {
         background: var(--input-bg);
         color: var(--ink);
         outline: none;
+        transition:
+          border-color 180ms ease,
+          box-shadow 220ms var(--ease-standard),
+          background-color 180ms ease,
+          transform 140ms var(--ease-quick);
       }
       .theme-dark .inputSm, .theme-dark .selectSm {
         background: var(--input-bg);
         color: var(--ink);
         border-color: var(--border);
+      }
+      .inputSm:hover, .selectSm:hover { border-color: rgba(44,108,97,0.28); }
+      .theme-dark .inputSm:hover, .theme-dark .selectSm:hover { border-color: rgba(124,196,255,0.34); }
+      .inputSm:focus, .selectSm:focus {
+        border-color: rgba(44,108,97,0.48);
+        box-shadow: 0 12px 24px -20px rgba(44,108,97,0.35);
+        transform: translateY(-1px);
+      }
+      .theme-dark .inputSm:focus, .theme-dark .selectSm:focus {
+        border-color: rgba(124,196,255,0.55);
+        box-shadow: 0 14px 28px -24px rgba(124,196,255,0.32);
       }
       .autoWrap { position: relative; flex: 1; min-width: 0; }
       .autoRow { display:flex; gap:10px; align-items:center; }
@@ -428,8 +453,12 @@ function Styles() {
         color: var(--ink);
         padding: 10px 12px;
         cursor: pointer;
+        transition:
+          transform 150ms var(--ease-quick),
+          background-color 180ms ease,
+          color 180ms ease;
       }
-      .autoItem:hover { background: rgba(124,196,255,0.12); }
+      .autoItem:hover { transform: translateX(2px); background: rgba(124,196,255,0.12); }
       .theme-dark .autoItem:hover { background: rgba(124,196,255,0.12); }
       .spinner { width: 14px; height: 14px; border: 2px solid #d6d1c8; border-top-color: var(--accent); border-radius: 50%; display: inline-block; animation: spin 0.8s linear infinite; }
       .errorInline { color: #b5473c; font-size: 12px; margin-top: 6px; }
@@ -443,8 +472,14 @@ function Styles() {
         padding: 6px 10px;
         cursor: pointer;
         font-size: 13px;
+        transition:
+          transform 150ms var(--ease-quick),
+          box-shadow 200ms var(--ease-standard),
+          border-color 180ms ease,
+          background-color 180ms ease;
       }
-      .chip:hover { border-color: #cdbfae; }
+      .chip:hover { transform: translateY(-1px); border-color: #cdbfae; box-shadow: 0 10px 18px -18px var(--shadow); }
+      .chip:active { transform: translateY(0) scale(0.985); }
       .theme-dark .chip:hover { border-color: var(--accent); }
       .theme-dark .chip {
         background: var(--card);
@@ -525,9 +560,18 @@ function Styles() {
         letter-spacing: 0.12em;
         text-transform: uppercase;
         cursor: pointer;
+        transition:
+          transform 160ms var(--ease-quick),
+          box-shadow 220ms var(--ease-standard),
+          border-color 180ms ease,
+          background-color 180ms ease,
+          color 180ms ease;
       }
       .theme-dark .rentmaxTab { background: rgba(18,26,40,0.9); }
       .rentmaxTabActive { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .rentmaxTab:hover { transform: translateY(-1px); border-color: rgba(44,108,97,0.34); box-shadow: 0 12px 20px -18px var(--shadow); }
+      .theme-dark .rentmaxTab:hover { border-color: rgba(124,196,255,0.42); }
+      .rentmaxTab:active { transform: translateY(0) scale(0.985); }
       .cloudBox { border:1px solid var(--border); border-radius:14px; padding:14px; background: var(--card); }
       .cloudTitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.12em; }
       .cloudRow { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
@@ -582,9 +626,16 @@ function Styles() {
         border-radius: 999px;
         cursor: pointer;
         font-weight: 600;
+        transition:
+          transform 150ms var(--ease-quick),
+          background-color 180ms ease,
+          color 180ms ease,
+          box-shadow 200ms var(--ease-standard);
       }
+      .navBtn:hover { transform: translateY(-1px); background: rgba(44,108,97,0.08); }
       .navBtn.active { background: var(--accent-2); color: #fff; }
       .theme-dark .navBtn { color: var(--ink); }
+      .theme-dark .navBtn:hover { background: rgba(124,196,255,0.12); }
       .theme-dark .navBtn.active { background: var(--accent-2); color: #f3f7ff; }
       .navMenu {
         position: absolute;
@@ -611,8 +662,12 @@ function Styles() {
         border-radius: 8px;
         cursor: pointer;
         font-weight: 600;
+        transition:
+          transform 150ms var(--ease-quick),
+          background-color 180ms ease,
+          color 180ms ease;
       }
-      .navMenuItem:hover { background: rgba(124,196,255,0.12); }
+      .navMenuItem:hover { transform: translateX(2px); background: rgba(124,196,255,0.12); }
       .theme-dark .navMenuItem:hover { background: rgba(124,196,255,0.12); }
       .topActions { display:flex; align-items:center; gap:8px; }
       .ghostBtn {
@@ -622,8 +677,25 @@ function Styles() {
         border-radius: 999px;
         padding: 8px 12px;
         cursor: pointer;
+        transition:
+          transform 160ms var(--ease-quick),
+          box-shadow 220ms var(--ease-standard),
+          border-color 180ms ease,
+          background-color 180ms ease,
+          color 180ms ease;
       }
+      .ghostBtn:hover {
+        transform: translateY(-1px);
+        border-color: rgba(44,108,97,0.3);
+        background: rgba(255,255,255,0.72);
+        box-shadow: 0 12px 22px -18px var(--shadow);
+      }
+      .ghostBtn:active { transform: translateY(0) scale(0.985); }
       .theme-dark .ghostBtn { color: var(--ink); border-color: var(--border); }
+      .theme-dark .ghostBtn:hover {
+        border-color: rgba(124,196,255,0.42);
+        background: rgba(17,24,38,0.88);
+      }
       .authBtn {
         border: 1px solid #0f141b;
         background: #0f141b;
@@ -645,8 +717,16 @@ function Styles() {
         place-items: center;
         cursor: pointer;
         color: var(--ink);
+        transition:
+          transform 150ms var(--ease-quick),
+          box-shadow 220ms var(--ease-standard),
+          border-color 180ms ease,
+          background-color 180ms ease;
       }
+      .avatarBtn:hover { transform: translateY(-1px); border-color: rgba(44,108,97,0.32); box-shadow: 0 12px 20px -18px var(--shadow); }
+      .avatarBtn:active { transform: translateY(0) scale(0.985); }
       .theme-dark .avatarBtn { color: var(--ink); }
+      .theme-dark .avatarBtn:hover { border-color: rgba(124,196,255,0.42); }
       .avatarIcon { width: 20px; height: 20px; }
       .profileMenu {
         position: absolute;
@@ -718,6 +798,16 @@ function Styles() {
       .homeSubtitle { font-size: 1.05rem; color: var(--muted); margin: 0; max-width: 520px; }
       .homeActions { display:flex; flex-wrap:wrap; gap:10px; margin-top: 6px; }
       .btnPrimary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .btnPrimary:hover {
+        border-color: var(--accent);
+        background: #255c53;
+        box-shadow: 0 18px 28px -20px rgba(44,108,97,0.52);
+      }
+      .theme-dark .btnPrimary:hover {
+        background: #62b3f3;
+        border-color: #62b3f3;
+        color: #0b1726;
+      }
       .btnDanger { background: #d1584b; border-color: #d1584b; color: #fff; }
       .btnGhost { background: transparent; border-color: var(--border); }
       .homeStats { display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
@@ -740,7 +830,12 @@ function Styles() {
         letter-spacing: 0.12em;
         text-transform: uppercase;
         cursor: pointer;
-        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        transition:
+          transform 160ms var(--ease-quick),
+          box-shadow 220ms var(--ease-standard),
+          border-color 180ms ease,
+          background-color 180ms ease,
+          color 180ms ease;
       }
       .theme-dark .homeTab { background: rgba(18,26,40,0.9); border-color: var(--border); color: var(--ink); }
       .homeTab:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 10px 18px -18px var(--shadow); }
@@ -761,8 +856,16 @@ function Styles() {
         letter-spacing: 0.08em;
         text-transform: uppercase;
         cursor: pointer;
+        transition:
+          transform 160ms var(--ease-quick),
+          box-shadow 220ms var(--ease-standard),
+          border-color 180ms ease,
+          background-color 180ms ease,
+          color 180ms ease;
       }
       .theme-dark .subTab { background: rgba(18,26,40,0.8); }
+      .subTab:hover { transform: translateY(-1px); border-color: rgba(44,108,97,0.32); box-shadow: 0 10px 18px -18px var(--shadow); }
+      .theme-dark .subTab:hover { border-color: rgba(124,196,255,0.4); }
       .subTabActive { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
       .homeGrid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 22px; }
       .homeCard {
@@ -771,21 +874,27 @@ function Styles() {
         border-radius: 18px;
         padding: 18px;
         box-shadow: 0 12px 24px -24px var(--shadow);
+        transition:
+          transform 180ms var(--ease-quick),
+          box-shadow 240ms var(--ease-standard),
+          border-color 200ms ease;
       }
+      .homeCard:hover { transform: translateY(-2px); box-shadow: 0 18px 30px -26px var(--shadow); border-color: rgba(44,108,97,0.12); }
+      .theme-dark .homeCard:hover { border-color: rgba(124,196,255,0.18); }
       .homeCardTitle { margin: 0 0 6px; font-size: 17px; }
       .homeCardText { margin: 0; color: var(--muted); font-size: 15px; }
       .revealBlock {
         opacity: 0;
-        transform: translate3d(0, 24px, 0);
+        transform: translate3d(0, 18px, 0);
         transition:
-          opacity 700ms cubic-bezier(0.2, 1, 0.3, 1),
-          transform 700ms cubic-bezier(0.2, 1, 0.3, 1);
+          opacity 600ms cubic-bezier(0.2, 1, 0.3, 1),
+          transform 600ms cubic-bezier(0.2, 1, 0.3, 1);
         transition-delay: var(--reveal-delay, 0ms);
       }
-      .revealBlock[data-reveal="left"] { transform: translate3d(-24px, 18px, 0); }
-      .revealBlock[data-reveal="right"] { transform: translate3d(24px, 18px, 0); }
+      .revealBlock[data-reveal="left"] { transform: translate3d(-18px, 14px, 0); }
+      .revealBlock[data-reveal="right"] { transform: translate3d(18px, 14px, 0); }
       .revealBlock.isVisible { opacity: 1; transform: translate3d(0, 0, 0); }
-      .marketingPage { display: grid; gap: 24px; }
+      .marketingPage { display: grid; gap: 22px; }
       .marketingHero,
       .marketingSection,
       .marketingCTA {
@@ -811,16 +920,18 @@ function Styles() {
       .marketingHeroCompact .marketingTitle { max-width: 12ch; }
       .marketingHeroGrid {
         display: grid;
-        gap: 18px;
+        gap: clamp(14px, 2vw, 24px);
+        align-items: start;
       }
       .marketingHeroCopy,
-      .marketingSectionCopy { display: grid; gap: 14px; align-content: start; }
+      .marketingSectionCopy { display: grid; gap: 12px; align-content: start; }
       .marketingHeroAside,
       .marketingPanelGrid,
       .marketingPlans,
       .marketingCardGrid,
       .marketingInfoGrid,
       .marketingChecklistGrid { display: grid; gap: 14px; }
+      .marketingHeroAside { align-content: start; gap: 10px; }
       .marketingKicker,
       .marketingSectionEyebrow,
       .marketingCardEyebrow,
@@ -850,6 +961,8 @@ function Styles() {
         font-size: clamp(2.35rem, 4.9vw, 4.35rem);
         max-width: 14ch;
       }
+      .marketingHeroHome .marketingHeroCopy { gap: 10px; }
+      .marketingHeroHome .marketingHeroAside { padding-top: 2px; }
       .marketingHeroCompact .marketingTitle {
         font-size: clamp(2.2rem, 4.2vw, 3.65rem);
         max-width: 14ch;
@@ -869,13 +982,18 @@ function Styles() {
       .marketingLead { font-size: 1.04rem; max-width: 42rem; }
       .marketingMicrocopy,
       .marketingPlanText { font-size: 14px; }
+      .marketingMicrocopy {
+        max-width: 33rem;
+        font-size: 13px;
+        line-height: 1.55;
+      }
       .marketingSectionLead,
       .marketingPanelText,
       .marketingCTAText { font-size: 15px; max-width: 38rem; }
       .marketingActionRow {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 10px;
         align-items: center;
       }
       .marketingActionRowCompact { justify-content: flex-start; }
@@ -888,9 +1006,10 @@ function Styles() {
         font-weight: 700;
       }
       .marketingHeroButton {
-        padding: 16px 24px;
-        font-size: 1rem;
-        box-shadow: 0 18px 38px -26px rgba(44,108,97,0.7);
+        min-height: 58px;
+        padding: 17px 28px;
+        font-size: 1.03rem;
+        box-shadow: 0 24px 42px -28px rgba(44,108,97,0.68);
       }
       .theme-dark .marketingHeroButton { box-shadow: 0 18px 38px -26px rgba(124,196,255,0.55); }
       .marketingSecondaryButton,
@@ -905,6 +1024,11 @@ function Styles() {
         border: 1px solid var(--border-soft);
         background: rgba(255,255,255,0.78);
         box-shadow: 0 18px 34px -30px var(--shadow);
+        transition:
+          transform 180ms var(--ease-quick),
+          box-shadow 240ms var(--ease-standard),
+          border-color 200ms ease,
+          background-color 220ms ease;
       }
       .theme-dark .marketingMetricCard,
       .theme-dark .marketingCard,
@@ -916,6 +1040,18 @@ function Styles() {
         padding: 18px;
         display: grid;
         gap: 8px;
+      }
+      .marketingMetricCard:hover,
+      .marketingCard:hover,
+      .marketingPlanCard:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 24px 40px -34px var(--shadow);
+      }
+      .marketingMetricCardCompact {
+        min-height: 0;
+        padding: 14px 16px;
+        gap: 4px;
+        border-radius: 18px;
       }
       .marketingMetric-accent {
         background: linear-gradient(145deg, rgba(44,108,97,0.12) 0%, rgba(255,255,255,0.9) 100%);
@@ -937,6 +1073,14 @@ function Styles() {
         color: var(--ink);
       }
       .marketingMetricDetail { font-size: 14px; color: var(--muted); }
+      .marketingMetricCardCompact .marketingMetricValue {
+        font-size: 1.02rem;
+        line-height: 1.35;
+        font-weight: 650;
+      }
+      .marketingMetricCardCompact .marketingMetricDetail {
+        font-size: 12.5px;
+      }
       .marketingAsideActions {
         display: grid;
         gap: 10px;
@@ -967,6 +1111,12 @@ function Styles() {
         gap: 8px;
         min-height: 170px;
       }
+      .marketingCardCompact {
+        min-height: 0;
+        padding: 15px 16px;
+        gap: 6px;
+        border-radius: 18px;
+      }
       .marketingCard-accent {
         background: linear-gradient(145deg, rgba(44,108,97,0.12) 0%, rgba(255,255,255,0.9) 100%);
       }
@@ -984,6 +1134,13 @@ function Styles() {
         margin: 0;
         font-size: 1.15rem;
         color: var(--ink);
+      }
+      .marketingCardCompact .marketingCardTitle {
+        font-size: 1rem;
+        line-height: 1.35;
+      }
+      .marketingCardCompact .marketingCardText {
+        font-size: 13px;
       }
       .marketingChecklistGrid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
       .marketingChecklistItem {
@@ -1105,6 +1262,32 @@ function Styles() {
         gap: 10px;
       }
       .marketingPlanSpacer { min-height: 48px; }
+      .marketingHeroPricing {
+        padding: clamp(22px, 3.5vw, 34px);
+      }
+      .marketingHeroPricing .marketingHeroGrid {
+        max-width: 1440px;
+        margin: 0 auto;
+        gap: clamp(14px, 2vw, 24px);
+      }
+      .marketingHeroPricing .marketingHeroCopy {
+        max-width: 39rem;
+        justify-self: center;
+        gap: 10px;
+      }
+      .marketingHeroPricing .marketingTitle {
+        font-size: clamp(2rem, 3.7vw, 3rem);
+        max-width: 12ch;
+      }
+      .marketingHeroPricing .marketingLead {
+        max-width: 34rem;
+        font-size: 0.99rem;
+      }
+      .marketingHeroPricing .marketingHeroAside {
+        max-width: 32rem;
+        width: 100%;
+        justify-self: end;
+      }
       .heroMega {
         border: 1px solid var(--border);
         border-radius: 26px;
@@ -1485,7 +1668,7 @@ function Styles() {
 
       @media (min-width: 980px) {
         .homeHero { grid-template-columns: 1.2fr 1fr; align-items: center; }
-        .marketingHeroGrid { grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr); align-items: end; }
+        .marketingHeroGrid { grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr); align-items: start; }
         .marketingSectionGrid { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); align-items: start; }
         .marketingSectionGridReverse { grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr); }
         .marketingActionRowCompact { justify-content: flex-end; }
@@ -2015,7 +2198,7 @@ function RevealBlock({
       return undefined;
     }
     const bounds = node.getBoundingClientRect();
-    if (bounds.top <= window.innerHeight * 0.92) {
+    if (bounds.top <= window.innerHeight * 1.02) {
       setIsVisible(true);
       return undefined;
     }
@@ -2029,8 +2212,8 @@ function RevealBlock({
         });
       },
       {
-        threshold: 0.16,
-        rootMargin: "0px 0px -8% 0px",
+        threshold: 0.08,
+        rootMargin: "0px 0px 12% 0px",
       },
     );
 
@@ -2051,22 +2234,22 @@ function RevealBlock({
   );
 }
 
-function MarketingCard({ eyebrow, title, text, accent = "default", className = "" }) {
+function MarketingCard({ eyebrow, title, text, accent = "default", compact = false, className = "" }) {
   return (
-    <article className={`marketingCard marketingCard-${accent} ${className}`.trim()}>
+    <article className={`marketingCard marketingCard-${accent} ${compact ? "marketingCardCompact" : ""} ${className}`.trim()}>
       {eyebrow ? <div className="marketingCardEyebrow">{eyebrow}</div> : null}
       <h3 className="marketingCardTitle">{title}</h3>
-      <p className="marketingCardText">{text}</p>
+      {text ? <p className="marketingCardText">{text}</p> : null}
     </article>
   );
 }
 
-function MarketingMetricCard({ label, value, detail, tone = "default" }) {
+function MarketingMetricCard({ label, value, detail, tone = "default", compact = false }) {
   return (
-    <div className={`marketingMetricCard marketingMetric-${tone}`.trim()}>
+    <div className={`marketingMetricCard marketingMetric-${tone} ${compact ? "marketingMetricCardCompact" : ""}`.trim()}>
       <div className="marketingMetricLabel">{label}</div>
       <div className="marketingMetricValue">{value}</div>
-      <div className="marketingMetricDetail">{detail}</div>
+      {detail ? <div className="marketingMetricDetail">{detail}</div> : null}
     </div>
   );
 }
@@ -2075,20 +2258,17 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
   const heroMetrics = [
     {
       label: "Local comps",
-      value: "Right rent",
-      detail: "See nearby rentals before you pick a list price.",
+      value: "Right rent from nearby listings",
       tone: "accent",
     },
     {
       label: "Cash flow",
-      value: "One clean view",
-      detail: "Rent, vacancy, expenses, and financing in one pass.",
+      value: "Monthly returns in one clean view",
       tone: "default",
     },
     {
       label: "ROI",
-      value: "Decision-ready",
-      detail: "Cap rate, cash-on-cash, and notes without spreadsheet cleanup.",
+      value: "ROI you can scan before you commit",
       tone: "soft",
     },
   ];
@@ -2103,9 +2283,12 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
             <h1 className="marketingTitle">
               RentMax helps small landlords price rent, see cash flow, and move faster on good deals.
             </h1>
+            <p className="marketingMicrocopy">
+              Compare local rent, monthly cash flow, and ROI in one calm workflow.
+            </p>
             <div className="marketingActionRow">
               <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-                Launch RentMax
+                Launch RentMax AI
               </button>
               <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
                 Add Holding
@@ -2116,9 +2299,6 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
                 </button>
               ) : null}
             </div>
-            <p className="marketingMicrocopy">
-              Local comps, rent bands, monthly cash flow, and ROI in one calm workflow.
-            </p>
           </div>
 
           <div className="marketingHeroAside">
@@ -2127,8 +2307,8 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
                 key={metric.label}
                 label={metric.label}
                 value={metric.value}
-                detail={metric.detail}
                 tone={metric.tone}
+                compact
               />
             ))}
           </div>
@@ -2296,12 +2476,12 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
           <div className="marketingSectionEyebrow">Ready</div>
           <h2 className="marketingCTATitle">Start the next rental with better numbers.</h2>
           <p className="marketingCTAText">
-            Launch RentMax to price the deal, or add a holding and keep your portfolio organized.
+            Launch RentMax AI to price the deal, or add a holding and keep your portfolio organized.
           </p>
         </div>
         <div className="marketingActionRow marketingActionRowCompact">
           <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-            Launch RentMax
+            Launch RentMax AI
           </button>
           <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
             Add Holding
@@ -2796,8 +2976,8 @@ function PricingPage({
   ];
 
   return (
-    <div className="marketingPage">
-      <RevealBlock className="marketingHero marketingHeroCompact" delay={40} startVisible>
+    <div className="marketingPage marketingPagePricing">
+      <RevealBlock className="marketingHero marketingHeroCompact marketingHeroPricing" delay={40} startVisible>
         <div className="marketingHeroGrid">
           <div className="marketingHeroCopy">
             <div className="marketingKicker">Pricing</div>
@@ -2829,6 +3009,7 @@ function PricingPage({
               value={nextTier.heading}
               detail={nextTier.subheading}
               tone="accent"
+              compact
             />
             <div className="marketingAsideActions">
               <button
@@ -2848,8 +3029,9 @@ function PricingPage({
                 key={benefit}
                 eyebrow="Included"
                 title={benefit}
-                text="Added when you move up to the next tier."
+                text="Included on the next tier."
                 accent="soft"
+                compact
               />
             ))}
           </div>
@@ -2963,7 +3145,7 @@ function InsightsPage({ onLaunchRentmax, onViewPricing }) {
             </p>
             <div className="marketingActionRow">
               <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-                Launch RentMax
+                Launch RentMax AI
               </button>
               <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewPricing}>
                 View Pricing
@@ -3083,7 +3265,7 @@ function InsightsPage({ onLaunchRentmax, onViewPricing }) {
         </div>
         <div className="marketingActionRow marketingActionRowCompact">
           <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-            Launch RentMax
+            Launch RentMax AI
           </button>
         </div>
       </RevealBlock>
