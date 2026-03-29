@@ -54,7 +54,7 @@ function Styles() {
         --motion-quick: 190ms;
         --motion-base: 240ms;
         --motion-soft: 300ms;
-        --motion-reveal: 700ms;
+        --motion-reveal: 2000ms;
       }
       .theme-dark {
         --bg: #07090f;
@@ -899,6 +899,7 @@ function Styles() {
       .revealBlock[data-reveal="right"] { transform: translate3d(18px, 14px, 0); }
       .revealBlock.isVisible { opacity: 1; transform: translate3d(0, 0, 0); }
       .marketingPage { display: grid; gap: 22px; }
+      .marketingPageHome { gap: 64px; }
       .marketingHero,
       .marketingSection,
       .marketingCTA {
@@ -2279,7 +2280,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
   const onboardingComplete = checklistItems.every((item) => item.done);
 
   return (
-    <div className="marketingPage">
+    <div className="marketingPage marketingPageHome">
       <RevealBlock className="marketingHero marketingHeroHome" delay={40} startVisible>
         <div className="marketingHeroGrid">
           <div className="marketingHeroCopy">
