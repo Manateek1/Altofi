@@ -1768,8 +1768,11 @@ export default function Wealthmax({
         </div>
         {propertyAssets.length === 0 ? (
           <div className="wealthEmpty">
-            <div className="wealthEmptyTitle">No saved properties available.</div>
-            <p className="wealthEmptyText">Once a report is saved in RentMax, WealthMax will include it automatically.</p>
+            <div className="wealthEmptyTitle">No holdings yet.</div>
+            <p className="wealthEmptyText">Add your first holding by saving a RentMax analysis. WealthMax will include it automatically.</p>
+            <button className="btn btnPrimary" type="button" onClick={onStartRentmax}>
+              Add your first holding
+            </button>
           </div>
         ) : (
           <div className="wealthPropertyGrid">

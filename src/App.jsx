@@ -519,12 +519,117 @@ function Styles() {
       .summarySignal { display:flex; align-items:center; justify-content:space-between; gap: 12px; font-size: 13px; }
       .summarySignalLabel { color: var(--muted); }
       .summarySignalValue { font-weight: 600; color: var(--ink); }
+      .summaryWarning {
+        border: 1px solid rgba(219,165,91,0.45);
+        border-radius: 12px;
+        background: rgba(219,165,91,0.14);
+        padding: 10px 12px;
+        color: var(--ink);
+        font-size: 13px;
+      }
+      .structuredSummary { display: grid; gap: 14px; }
+      .structuredSummaryGrid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      .structuredCard {
+        border: 1px solid var(--border-soft);
+        border-radius: 14px;
+        padding: 14px;
+        background: var(--card);
+        display: grid;
+        gap: 8px;
+      }
+      .structuredCardWide { grid-column: 1 / -1; }
+      .structuredTitle { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+      .structuredText { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.65; }
+      .structuredList { margin: 0; padding-left: 18px; display:grid; gap: 6px; color: var(--ink); }
+      .structuredMetrics { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .structuredMetrics td { border-top: 1px solid var(--border-soft); padding: 8px 0; }
+      .structuredMetrics td:last-child { text-align: right; font-weight: 700; }
+      .sourceFooter {
+        border-top: 1px dashed var(--border);
+        padding-top: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        color: var(--muted);
+        font-size: 12px;
+      }
       .theme-dark .summaryBox { background: var(--card); border-color: var(--border); }
       .theme-dark .summaryTitle { color: var(--muted); }
       .theme-dark .summaryBody { color: var(--ink); }
       .theme-dark .summaryEmpty { color: var(--muted); }
       .summaryCenterWrap { display: flex; justify-content: center; margin: 10px 0 20px; }
       .summaryBoxWide { max-width: 100%; width: 100%; }
+      .emptyState {
+        border: 1px dashed var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        background: rgba(255,255,255,0.4);
+        display: grid;
+        gap: 10px;
+      }
+      .theme-dark .emptyState { background: rgba(17,24,38,0.55); }
+      .emptyStateTitle { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+      .emptyStateText { margin: 0; color: var(--muted); font-size: 13px; }
+      .emptyStateActions { display:flex; flex-wrap:wrap; gap:8px; }
+      .lookupProgressCard,
+      .lookupFallback,
+      .guestBanner {
+        border: 1px solid var(--border-soft);
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: 0 16px 26px -24px var(--shadow);
+      }
+      .lookupProgressCard { margin-top: 14px; padding: 14px; display: grid; gap: 12px; }
+      .lookupProgressTop { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+      .lookupSteps { display:grid; gap: 8px; }
+      .lookupStep { display:flex; align-items:center; gap: 10px; color: var(--muted); font-size: 13px; }
+      .lookupStep.isActive { color: var(--ink); font-weight: 700; }
+      .lookupStepDot { width: 9px; height: 9px; border-radius: 999px; background: var(--border); }
+      .lookupStep.isDone .lookupStepDot,
+      .lookupStep.isActive .lookupStepDot { background: var(--accent); }
+      .skeletonGrid { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+      .skeletonBlock { min-height: 86px; border: 1px solid var(--border-soft); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+      .skeletonLine { height: 12px; }
+      .skeletonLineShort { width: 58%; }
+      .skeletonLineLong { width: 86%; }
+      .lookupFallback { margin-top: 14px; padding: 16px; display: grid; gap: 14px; }
+      .lookupFallbackHeader { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+      .lookupFallbackTitle { margin: 0; font-size: 17px; font-weight: 700; }
+      .lookupFallbackText { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+      .manualGrid { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .manualGrid .wide { grid-column: span 2; }
+      .guestBanner { margin: 0 0 14px; padding: 12px 14px; display:flex; justify-content:space-between; align-items:center; gap: 12px; }
+      .guestBannerText { display:grid; gap:2px; }
+      .guestBannerTitle { font-weight: 700; }
+      .guestBannerMeta { color: var(--muted); font-size: 13px; }
+      .desktopUnderwritingForm { display: block; }
+      .mobileUnderwritingWizard { display: none; }
+      .wizardPanel { display: grid; gap: 12px; }
+      .wizardProgress { display:flex; gap: 6px; }
+      .wizardDot { flex: 1; height: 4px; border-radius: 999px; background: var(--border); }
+      .wizardDot.active { background: var(--accent); }
+      .wizardSticky {
+        position: sticky;
+        bottom: 0;
+        z-index: 4;
+        margin: 12px -18px -18px;
+        padding: 12px 18px;
+        background: var(--card);
+        border-top: 1px solid var(--border-soft);
+        display:flex;
+        gap: 8px;
+        justify-content: space-between;
+      }
+      @media (max-width: 620px) {
+        .manualGrid { grid-template-columns: 1fr; }
+        .manualGrid .wide { grid-column: auto; }
+        .guestBanner { align-items: flex-start; flex-direction: column; }
+        .desktopUnderwritingForm { display: none; }
+        .mobileUnderwritingWizard { display: grid; gap: 12px; }
+        .autoRow { align-items: stretch; flex-direction: column; }
+        .autoWrap { width: 100%; }
+        .tourCard { bottom: 92px; }
+      }
       .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
       .rentmaxShell { position: relative; }
@@ -1152,6 +1257,21 @@ function Styles() {
         display: grid;
         gap: 10px;
         padding: 16px;
+      }
+      .marketingChecklistMark {
+        display: inline-flex;
+        width: max-content;
+        padding: 3px 8px;
+        border: 1px solid var(--border-soft);
+        border-radius: 999px;
+        background: rgba(95,102,110,0.08);
+        cursor: default;
+        pointer-events: none;
+      }
+      .marketingChecklistItem.isDone .marketingChecklistMark {
+        color: var(--accent);
+        border-color: rgba(44,108,97,0.28);
+        background: rgba(44,108,97,0.1);
       }
       .marketingChecklistItem.isDone {
         border-color: rgba(44,108,97,0.3);
@@ -2034,9 +2154,130 @@ const extractAutofillMeta = (payload) => {
     lotArea,
     lotUnit,
     compsCount: payload.compsCount,
+    dataAvailability: payload.dataAvailability || null,
+    sources: payload.sources || null,
+    warnings: Array.isArray(payload.warnings) ? payload.warnings : [],
+    generatedAt: payload.generatedAt || new Date().toISOString(),
+    manual: Boolean(payload.manual),
     zpid,
     detailUrl,
   };
+};
+
+const normalizeAddressString = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .replace(/[#.,]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const makeSelectedAddress = (value, raw = null) => {
+  const label = typeof value === "string" ? value : value?.label || value?.place_name || "";
+  return {
+    id: typeof value === "object" ? value?.id : undefined,
+    label,
+    normalized: normalizeAddressString(label),
+    raw: raw || value || null,
+  };
+};
+
+const parseManualAddress = (address) => {
+  const text = String(address || "").trim();
+  const parts = text.split(",").map((part) => part.trim()).filter(Boolean);
+  const zip = text.match(/\b\d{5}(?:-\d{4})?\b/)?.[0] || "";
+  const state = (text.match(/,\s*([A-Z]{2})\s*(?:\d{5})?/i)?.[1] || "").toUpperCase();
+  const streetAddress = parts[0] || text;
+  const city = parts.length >= 2 ? parts[parts.length - 2] : "";
+  return { streetAddress, city, state, zip };
+};
+
+const makeManualDefaults = (address = "", seed = {}) => {
+  const parsed = parseManualAddress(address);
+  return {
+    ...EMPTY_MANUAL_PROPERTY_DATA,
+    ...parsed,
+    beds: seed.beds != null ? String(seed.beds) : "",
+    baths: seed.baths != null ? String(seed.baths) : "",
+    sqft: seed.sqft != null ? String(seed.sqft) : "",
+    targetRent: seed.estRent != null ? String(seed.estRent) : "",
+    purchasePrice: seed.price != null ? String(seed.price) : "",
+  };
+};
+
+const getLookupIssue = (error, payload) => {
+  const code = error?.code || payload?.code || "";
+  const status = error?.status || 0;
+  if (code === "PROPERTY_NOT_FOUND" || status === 404) return "not_found";
+  if (payload && payload.dataAvailability?.propertyData === false) return "not_found";
+  return "error";
+};
+
+const hasUsablePropertySpecs = (payload) => {
+  if (!payload || typeof payload !== "object") return false;
+  return [payload.beds, payload.baths, payload.sqft, payload.price, payload.zestimate, payload.homeValue, payload.propertyValue]
+    .some((value) => value != null && String(value).trim() !== "");
+};
+
+const normalizeAiPayload = (value) => {
+  if (!value) return null;
+  if (typeof value === "object") return value;
+  const text = String(value || "").trim();
+  if (!text) return null;
+  try {
+    return JSON.parse(text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
+  } catch {}
+  const lines = text.split(/\n+/).map((line) => line.replace(/\*\*/g, "").trim()).filter(Boolean);
+  const buckets = { dealSummary: [], strengths: [], risks: [], nextSteps: [], keyMetrics: [] };
+  let current = "dealSummary";
+  lines.forEach((line) => {
+    const heading = line.replace(/[:#-]/g, "").trim().toLowerCase();
+    if (/strength/.test(heading)) current = "strengths";
+    else if (/risk|constraint/.test(heading)) current = "risks";
+    else if (/next|tip|optimization/.test(heading)) current = "nextSteps";
+    else if (/metric|rent range|comparison/.test(heading)) current = "keyMetrics";
+    else buckets[current].push(line.replace(/^[-•]\s*/, ""));
+  });
+  return {
+    dealSummary: buckets.dealSummary.join(" ") || lines.slice(0, 2).join(" "),
+    keyMetrics: buckets.keyMetrics.map((item) => ({ label: item.split(":")[0] || "Metric", value: item.includes(":") ? item.split(":").slice(1).join(":").trim() : item })),
+    strengths: buckets.strengths,
+    risks: buckets.risks,
+    nextSteps: buckets.nextSteps,
+  };
+};
+
+const buildManualAiSummary = (values, calc, partialRent = false) => ({
+  dealSummary: partialRent
+    ? "Property records were incomplete. RentMax used available rent support and your manual inputs to keep the analysis moving."
+    : "Manual analysis is ready. The return metrics are based on the values entered in the underwriting form.",
+  keyMetrics: [
+    { label: "Target rent", value: fmtUSD(toNum(values.targetRent)) },
+    { label: "Monthly cash flow", value: fmtUSD(calc.monthlyCashFlow) },
+    { label: "Cap rate", value: calc.capRate == null ? "-" : fmtPct(calc.capRate) },
+    { label: "DSCR", value: calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2) },
+  ],
+  strengths: calc.monthlyCashFlow >= 0 ? ["Projected monthly cash flow is positive with the current assumptions."] : [],
+  risks: [
+    ...(calc.monthlyCashFlow < 0 ? ["Projected monthly cash flow is negative with the current assumptions."] : []),
+    "Full property records were unavailable, so verify specs, taxes, insurance, and rent before relying on the report.",
+  ],
+  nextSteps: [
+    "Confirm property specs from a trusted record or listing.",
+    "Replace estimated operating costs with actual quotes where possible.",
+    "Save the report once the inputs match your underwriting file.",
+  ],
+  assumptions: "Manual and estimated values are clearly labeled because external property data was unavailable.",
+});
+
+const getSourceFooter = (meta) => {
+  const sources = meta?.sources || {};
+  const generatedAt = meta?.generatedAt || new Date().toISOString();
+  return [
+    `Property data: ${sources.propertyData || (meta?.manual ? "User-entered values" : meta?.source ? "external property API" : "Source unavailable")}`,
+    `Rent estimate: ${sources.rentEstimate || (meta?.compsCount > 0 ? "nearby rental comps" : meta?.manual ? "User-entered values" : "Source unavailable")}`,
+    `Assumptions: ${sources.assumptions || (meta?.manual ? "User-entered values" : "AI-generated estimate")}`,
+    `Date generated: ${formatDate(generatedAt, { dateStyle: "medium", timeStyle: "short" })}`,
+  ];
 };
 
 const getSessionLabel = () => {
@@ -2149,6 +2390,35 @@ const DEFAULTS = {
   capexAnnual: "0",
 };
 
+/**
+ * @typedef {"idle" | "searching" | "found" | "not_found" | "manual" | "error"} LookupStatus
+ * @typedef {{ id?: string, label: string, normalized: string, raw?: unknown }} SelectedAddress
+ */
+const LOOKUP_STEPS = [
+  "Searching property records...",
+  "Fetching local rental comps...",
+  "Estimating operating costs...",
+  "Generating AI summary...",
+];
+const LOOKUP_TIMEOUT_MS = 28000;
+const GUEST_BANNER_KEY = "rentmax_guest_banner_dismissed";
+
+const EMPTY_MANUAL_PROPERTY_DATA = {
+  streetAddress: "",
+  city: "",
+  state: "",
+  zip: "",
+  beds: "",
+  baths: "",
+  sqft: "",
+  targetRent: "",
+  purchasePrice: "",
+  propertyTaxAnnual: "",
+  insurance: "",
+  hoa: "",
+  maintenance: "",
+};
+
 const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 const MAX_IMAGE_DIM = 1600;
 const IMAGE_QUALITY = 0.82;
@@ -2259,6 +2529,224 @@ function MarketingMetricCard({ label, value, detail, tone = "default", compact =
   );
 }
 
+function EmptyState({ title, text, actions = [] }) {
+  return (
+    <div className="emptyState">
+      <h4 className="emptyStateTitle">{title}</h4>
+      {text ? <p className="emptyStateText">{text}</p> : null}
+      {actions.length ? (
+        <div className="emptyStateActions">
+          {actions.map((action) => (
+            <button key={action.label} className={`btn ${action.primary ? "btnPrimary" : "btnSecondary"}`} type="button" onClick={action.onClick} disabled={action.disabled}>
+              {action.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function LoadingProgressCard({ activeStep = 0 }) {
+  return (
+    <div className="lookupProgressCard" role="status" aria-live="polite">
+      <div className="lookupProgressTop">
+        <div>
+          <div className="sectionEyebrow">Lookup in progress</div>
+          <div className="lookupFallbackTitle">{LOOKUP_STEPS[Math.min(activeStep, LOOKUP_STEPS.length - 1)]}</div>
+        </div>
+        <span className="spinner" aria-hidden="true" />
+      </div>
+      <div className="lookupSteps">
+        {LOOKUP_STEPS.map((step, idx) => (
+          <div key={step} className={`lookupStep ${idx === activeStep ? "isActive" : ""} ${idx < activeStep ? "isDone" : ""}`}>
+            <span className="lookupStepDot" aria-hidden="true" />
+            <span>{step}</span>
+          </div>
+        ))}
+      </div>
+      <div className="skeletonGrid" aria-hidden="true">
+        {["Property overview", "Rent estimate", "ROI / cash-flow", "AI summary"].map((label) => (
+          <div className="skeletonBlock" key={label}>
+            <div className="skeleton skeletonLine skeletonLineShort" />
+            <div className="skeleton skeletonLine skeletonLineLong" />
+            <div className="skeleton skeletonLine" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PropertyLookupFallback({ value, onChange, onContinue, onRetry, isLoading, readOnly, error }) {
+  const setManualField = (key) => (event) => onChange({ ...value, [key]: event.target.value });
+  const fields = [
+    ["streetAddress", "Street address", "wide", "text"],
+    ["city", "City", "", "text"],
+    ["state", "State", "", "text"],
+    ["zip", "ZIP", "", "text"],
+    ["beds", "Beds", "", "numeric"],
+    ["baths", "Baths", "", "decimal"],
+    ["sqft", "Square feet", "", "numeric"],
+    ["targetRent", "Estimated rent", "", "numeric"],
+    ["purchasePrice", "Estimated purchase price", "wide", "numeric"],
+    ["propertyTaxAnnual", "Taxes", "", "numeric"],
+    ["insurance", "Insurance", "", "numeric"],
+    ["hoa", "HOA", "", "numeric"],
+    ["maintenance", "Repairs / maintenance", "", "numeric"],
+  ];
+
+  return (
+    <div className="lookupFallback">
+      <div className="lookupFallbackHeader">
+        <div>
+          <h4 className="lookupFallbackTitle">We couldn’t find full property data for this address. You can enter the details manually.</h4>
+          <p className="lookupFallbackText">Manual entry feeds the same underwriting, metrics, saved report, and AI summary views.</p>
+          {error ? <div className="summaryError">{error}</div> : null}
+        </div>
+        {onRetry ? (
+          <button className="btn btnSecondary" type="button" onClick={onRetry} disabled={isLoading || readOnly}>
+            Try another address
+          </button>
+        ) : null}
+      </div>
+      <div className="manualGrid">
+        {fields.map(([key, label, className, inputMode]) => (
+          <label key={key} className={`fieldStack ${className}`.trim()}>
+            <span className="label">{label}</span>
+            <input className="inputSm mono" type="text" inputMode={inputMode} value={value?.[key] || ""} onChange={setManualField(key)} disabled={readOnly} />
+          </label>
+        ))}
+      </div>
+      <div className="reportActions">
+        <button className="btn btnPrimary" type="button" onClick={onContinue} disabled={isLoading || readOnly}>
+          Continue with Manual Entry
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function GuestModeBanner({ onCreateAccount, onDismiss }) {
+  return (
+    <div className="guestBanner" role="status">
+      <div className="guestBannerText">
+        <div className="guestBannerTitle">Guest mode: your work is saved on this device.</div>
+        <div className="guestBannerMeta">Create an account to sync across devices.</div>
+      </div>
+      <div className="bannerActions">
+        <button className="btn btnSecondary" type="button" onClick={onCreateAccount}>Create account</button>
+        <button className="ghostBtn" type="button" onClick={onDismiss}>Dismiss</button>
+      </div>
+    </div>
+  );
+}
+
+function StructuredAISummary({ summary, metrics, warning, sourceLines, emptyActions = [] }) {
+  const normalized = normalizeAiPayload(summary);
+  if (!normalized) {
+    return (
+      <EmptyState
+        title="AI summary is not available yet."
+        text="Run autofill or enter property details manually to generate a structured report."
+        actions={emptyActions}
+      />
+    );
+  }
+  const keyMetrics = Array.isArray(normalized.keyMetrics) && normalized.keyMetrics.length ? normalized.keyMetrics : metrics;
+  const strengths = Array.isArray(normalized.strengths) ? normalized.strengths.filter(Boolean) : [];
+  const risks = Array.isArray(normalized.risks) ? normalized.risks.filter(Boolean) : [];
+  const nextSteps = Array.isArray(normalized.nextSteps) ? normalized.nextSteps.filter(Boolean) : [];
+
+  return (
+    <div className="structuredSummary">
+      {warning ? <div className="summaryWarning">{warning}</div> : null}
+      <div className="structuredSummaryGrid">
+        <div className="structuredCard structuredCardWide">
+          <h4 className="structuredTitle">Deal Summary</h4>
+          <p className="structuredText">{normalized.dealSummary || normalized.summary || "Summary unavailable."}</p>
+        </div>
+        <div className="structuredCard">
+          <h4 className="structuredTitle">Key Metrics</h4>
+          <table className="structuredMetrics">
+            <tbody>
+              {keyMetrics.map((row) => (
+                <tr key={row.label}>
+                  <td>{row.label}</td>
+                  <td>{row.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="structuredCard">
+          <h4 className="structuredTitle">Strengths</h4>
+          {strengths.length ? <ul className="structuredList">{strengths.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="structuredText">No strengths were identified from the available data.</p>}
+        </div>
+        <div className="structuredCard">
+          <h4 className="structuredTitle">Risks</h4>
+          {risks.length ? <ul className="structuredList">{risks.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="structuredText">No material risks were identified from the available data.</p>}
+        </div>
+        <div className="structuredCard">
+          <h4 className="structuredTitle">Suggested Next Steps</h4>
+          {nextSteps.length ? <ul className="structuredList">{nextSteps.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="structuredText">Verify inputs, save the report, and compare against another property.</p>}
+        </div>
+      </div>
+      <div className="sourceFooter">
+        {(sourceLines || []).map((line) => <span key={line}>{line}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function MobileUnderwritingWizard({ values, setField, setFieldExternal, step, onStepChange, errors, readOnly, areaLabel, onRunAnalysis }) {
+  const steps = [
+    { title: "Property basics", fields: [["beds", "Beds", "numeric"], ["baths", "Baths", "decimal"], ["sqft", areaLabel, "numeric"], ["targetRent", "Estimated rent", "numeric"]] },
+    { title: "Income & expenses", fields: [["vacancyRatePct", "Vacancy rate %", "numeric"], ["mgmtFeePct", "Management fee %", "numeric"], ["insurance", "Insurance", "numeric"], ["hoa", "HOA", "numeric"], ["maintenance", "Repairs / maintenance", "numeric"], ["propertyTaxAnnual", "Taxes", "numeric"], ["mortgagePI", "Mortgage P&I", "numeric"]] },
+    { title: "Financing & assumptions", fields: [["purchasePrice", "Purchase price", "numeric"], ["downPct", "Down %", "numeric"], ["ratePct", "Rate %", "decimal"], ["termYears", "Term (years)", "numeric"], ["pmiAnnualPct", "PMI % (annual)", "decimal"], ["closingCostPct", "Closing %", "decimal"], ["capexAnnual", "CapEx (annual)", "numeric"]] },
+  ];
+  const active = steps[step] || steps[0];
+  const isLast = step >= steps.length - 1;
+
+  return (
+    <div className="mobileUnderwritingWizard">
+      <div className="wizardPanel">
+        <div className="wizardProgress" aria-hidden="true">
+          {steps.map((item, idx) => <span key={item.title} className={`wizardDot ${idx <= step ? "active" : ""}`} />)}
+        </div>
+        <div>
+          <div className="sectionEyebrow">Step {step + 1} of {steps.length}</div>
+          <h4 className="structuredTitle">{active.title}</h4>
+        </div>
+        <div className="manualGrid">
+          {active.fields.map(([key, label, inputMode]) => (
+            <label key={key} className="fieldStack">
+              <span className="label">{label}</span>
+              <input className="inputSm mono" type="text" inputMode={inputMode} value={values[key] || ""} onChange={(e) => setField(key, e.target.value, e.target.selectionStart, e.target.selectionEnd)} disabled={readOnly} />
+              {errors?.[key] ? <div className="errorInline">{errors[key]}</div> : null}
+            </label>
+          ))}
+          {isLast ? (
+            <label className="fieldStack">
+              <span className="label">Use Loan</span>
+              <select className="selectSm" value={values.useLoan} onChange={(e) => setFieldExternal("useLoan", e.target.value)} disabled={readOnly}>
+                <option value="1">Yes</option>
+                <option value="0">No</option>
+              </select>
+            </label>
+          ) : null}
+        </div>
+      </div>
+      <div className="wizardSticky">
+        <button className="btn btnSecondary" type="button" onClick={() => onStepChange(Math.max(0, step - 1))} disabled={step === 0}>Back</button>
+        <button className="btn btnPrimary" type="button" onClick={() => (isLast ? onRunAnalysis() : onStepChange(step + 1))} disabled={readOnly}>
+          {isLast ? "Run Analysis" : "Next"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
   const heroMetrics = [
     {
@@ -2293,10 +2781,10 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
             </p>
             <div className="marketingActionRow">
               <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-                Launch RentMax AI
+                Start Analysis
               </button>
               <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
-                Add Holding
+                Dashboard
               </button>
               {!isSignedIn ? (
                 <button className="ghostBtn marketingGhostButton" type="button" onClick={onShowAuth}>
@@ -2337,7 +2825,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
                 key={item.id}
                 className={`marketingChecklistItem ${item.done ? "isDone" : ""}`.trim()}
               >
-                <span className="marketingChecklistMark">{item.done ? "Done" : "Next"}</span>
+                <span className="marketingChecklistMark" aria-hidden="true">{item.done ? "Done" : "Next"}</span>
                 <span>{item.label}</span>
               </div>
             ))}
@@ -2481,15 +2969,15 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
           <div className="marketingSectionEyebrow">Ready</div>
           <h2 className="marketingCTATitle">Start the next rental with better numbers.</h2>
           <p className="marketingCTAText">
-            Launch RentMax AI to price the deal, or add a holding and keep your portfolio organized.
+            Start an analysis to price the deal, or open the dashboard to keep your portfolio organized.
           </p>
         </div>
         <div className="marketingActionRow marketingActionRowCompact">
           <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-            Launch RentMax AI
+            Start Analysis
           </button>
           <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
-            Add Holding
+            Dashboard
           </button>
         </div>
       </RevealBlock>
@@ -2768,13 +3256,11 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
         </section>
       ) : reports.length === 0 ? (
         <section className="card" style={{ marginTop: 24 }}>
-          <div className="row" style={{ paddingTop: 0 }}>
-            <span className="label">No reports yet</span>
-            <span className="muted">Save a property to generate your first report.</span>
-          </div>
-          <div className="reportActions" style={{ marginTop: 12 }}>
-            <button className="btn btnPrimary" type="button" onClick={onStartReport}>Start a report</button>
-          </div>
+          <EmptyState
+            title="No saved analyses yet."
+            text="Start an underwriting report, then save it here for comparison, exports, and follow-up."
+            actions={[{ label: "Start Analysis", primary: true, onClick: onStartReport }]}
+          />
         </section>
       ) : (
         <section className="homeGrid">
@@ -2833,13 +3319,11 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
             </article>
           ))}
           {filteredReports.length === 0 && (
-            <article className="homeCard">
-              <h3 className="homeCardTitle">No matches</h3>
-              <p className="homeCardText">Try a different search or clear the global search bar.</p>
-              <div className="reportActions">
-                <button className="btn btnSecondary" type="button" onClick={onStartReport}>Open RentMax</button>
-              </div>
-            </article>
+            <EmptyState
+              title="No saved analyses match this search."
+              text="Try another search term or start a new analysis."
+              actions={[{ label: "Start Analysis", primary: true, onClick: onStartReport }]}
+            />
           )}
         </section>
       )}
@@ -3150,7 +3634,7 @@ function InsightsPage({ onLaunchRentmax, onViewPricing }) {
             </p>
             <div className="marketingActionRow">
               <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-                Launch RentMax AI
+                Start Analysis
               </button>
               <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewPricing}>
                 View Pricing
@@ -3270,7 +3754,7 @@ function InsightsPage({ onLaunchRentmax, onViewPricing }) {
         </div>
         <div className="marketingActionRow marketingActionRowCompact">
           <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-            Launch RentMax AI
+            Start Analysis
           </button>
         </div>
       </RevealBlock>
@@ -4127,12 +4611,24 @@ export default function App() {
 
   const [autofillStatus, setAutofillStatus] = useState("idle");
   const [autofillError, setAutofillError] = useState("");
+  /** @type {[LookupStatus, React.Dispatch<React.SetStateAction<LookupStatus>>]} */
+  const [lookupStatus, setLookupStatus] = useState("idle");
+  const [lookupError, setLookupError] = useState("");
+  const [selectedAddress, setSelectedAddress] = useState(null);
+  const [manualPropertyData, setManualPropertyData] = useState(EMPTY_MANUAL_PROPERTY_DATA);
+  const [lookupStep, setLookupStep] = useState(0);
   const [addressSuggestions, setAddressSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiSummary, setAiSummary] = useState("");
+  const [aiSummaryData, setAiSummaryData] = useState(null);
   const [aiSummaryError, setAiSummaryError] = useState("");
   const [autofillMeta, setAutofillMeta] = useState(null);
   const [user, setUser] = useState(null);
+  const [guestBannerDismissed, setGuestBannerDismissed] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return safeStorageGet(GUEST_BANNER_KEY) === "1";
+  });
+  const [mobileWizardStep, setMobileWizardStep] = useState(0);
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
   const [form, setForm] = useState({ ...DEFAULTS });
@@ -4429,6 +4925,24 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (guestBannerDismissed) {
+      safeStorageSet(GUEST_BANNER_KEY, "1");
+    }
+  }, [guestBannerDismissed]);
+
+  useEffect(() => {
+    if (lookupStatus !== "searching") {
+      setLookupStep(0);
+      return undefined;
+    }
+    const interval = window.setInterval(() => {
+      setLookupStep((step) => Math.min(LOOKUP_STEPS.length - 1, step + 1));
+    }, 3600);
+    return () => window.clearInterval(interval);
+  }, [lookupStatus]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
     window.addEventListener("online", handleOnline);
@@ -4489,6 +5003,7 @@ export default function App() {
           .map((item) => ({
             id: item?.id,
             label: item?.place_name,
+            raw: item,
           }))
           .filter((item) => item.label);
         setAddressSuggestions(next);
@@ -4540,6 +5055,8 @@ export default function App() {
           attachments: Array.isArray(s.attachments) ? s.attachments : [],
           timeline: Array.isArray(s.timeline) ? s.timeline : [],
           propertyMeta: s.propertyMeta || null,
+          aiSummary: typeof s.aiSummary === "string" ? s.aiSummary : "",
+          aiSummaryData: s.aiSummaryData || null,
           deletedAt: s.deletedAt || null,
           deletedBy: s.deletedBy || "",
           orgId: s.orgId || activeOrgId,
@@ -5589,13 +6106,16 @@ export default function App() {
     finishJob(jobId);
   };
 
-  const runAutofill = async (addr) => {
+  const runAutofill = async (addr, selected = null) => {
     if (guardReadOnly()) return;
     const address = (addr || form.address || "").trim();
     if (!address) {
       setAutofillError("Enter an address first.");
+      setLookupError("Enter an address first.");
       return;
     }
+    const selectedPayload = selected || makeSelectedAddress(address);
+    setSelectedAddress(selectedPayload);
     const ok = canUseUsage("autofill", autofillLimit, () =>
       setAutofillError(isPro ? "Autofill limit reached. Upgrade to Premier for unlimited runs." : "Autofill limit reached. Upgrade to Pro for more.")
     );
@@ -5604,13 +6124,20 @@ export default function App() {
       return;
     }
     setAutofillStatus("loading");
+    setLookupStatus("searching");
     setAutofillError("");
+    setLookupError("");
     setAiSummaryError("");
+    setAiSummary("");
+    setAiSummaryData(null);
+    setManualPropertyData(makeManualDefaults(address));
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
     try {
       const qs = new URLSearchParams({ address }).toString();
       const { data: json } = await requestJson(
         `${API_BASE}/api/estimates?${qs}`,
-        undefined,
+        { signal: controller.signal },
         {
           retries: 3,
           baseDelayMs: 400,
@@ -5619,11 +6146,25 @@ export default function App() {
           cacheTtlMs: 1000 * 60 * 20,
         }
       );
-      setAutofillMeta(extractAutofillMeta(json));
+      window.clearTimeout(timeout);
+      const hasSpecs = hasUsablePropertySpecs(json);
+      const dataAvailability = json?.dataAvailability || {};
+      if (!json || (!hasSpecs && !json?.estRent && !json?.rentEstimate && !json?.rent)) {
+        const message = "We couldn’t find full property data for this address. You can enter the details manually.";
+        setLookupStatus("not_found");
+        setAutofillStatus("error");
+        setLookupError(message);
+        setAutofillError(message);
+        setManualPropertyData(makeManualDefaults(address, json || {}));
+        setAutofillMeta(null);
+        return;
+      }
+      const nextMeta = extractAutofillMeta(json);
+      setAutofillMeta(nextMeta);
 
-      if (json?.beds) setFieldExternal("beds", String(json.beds));
-      if (json?.baths) setFieldExternal("baths", String(json.baths));
-      if (json?.sqft) setFieldExternal("sqft", String(json.sqft));
+      if (json?.beds != null) setFieldExternal("beds", String(json.beds));
+      if (json?.baths != null) setFieldExternal("baths", String(json.baths));
+      if (json?.sqft != null) setFieldExternal("sqft", String(json.sqft));
 
       const rentEstimate =
         json?.estRent ??
@@ -5646,24 +6187,93 @@ export default function App() {
           setFieldExternal("purchasePrice", maskThousands(String(normalized)));
         }
       }
-      if (json?.aiAnalysis) {
-        setAiSummary(String(json.aiAnalysis));
+      if (json?.aiAnalysisStructured || json?.aiAnalysis) {
+        setAiSummaryData(normalizeAiPayload(json.aiAnalysisStructured || json.aiAnalysis));
+        setAiSummary(typeof json.aiAnalysis === "string" ? json.aiAnalysis : JSON.stringify(json.aiAnalysisStructured || {}));
       } else {
         setAiSummary("");
-        setAiSummaryError("AI summary unavailable. Check OPENAI_API_KEY.");
+        setAiSummaryData(null);
+        setAiSummaryError("AI summary unavailable. The underwriting metrics still update from available data.");
+      }
+      if (dataAvailability.propertyData === false || !hasSpecs) {
+        const firstWarning = Array.isArray(json?.warnings) ? json.warnings[0] : null;
+        const message = typeof firstWarning === "string"
+          ? firstWarning
+          : firstWarning?.message || "Property specs were incomplete. Add the missing details manually to finish the analysis.";
+        setLookupStatus("manual");
+        setLookupError(message);
+        setManualPropertyData(makeManualDefaults(address, json));
+      } else {
+        setLookupStatus("found");
+        setLookupError("");
       }
       setAutofillStatus("success");
       incrementUsage("autofill");
       logEvent("autofill.success", { address });
     } catch (err) {
-      console.error("Autofill error:", err);
+      window.clearTimeout(timeout);
       setAutofillStatus("error");
-      const message = supportMessage(err, "Autofill failed.");
+      const message = err?.name === "AbortError"
+        ? "Lookup took too long. You can retry or continue with manual entry."
+        : supportMessage(err, "Autofill failed.");
+      const issue = getLookupIssue(err);
+      setLookupStatus(issue);
+      setLookupError(message);
       setAutofillError(message);
       setAiSummary("");
+      setAiSummaryData(null);
       setAutofillMeta(null);
+      setManualPropertyData(makeManualDefaults(address));
       logEvent("autofill.error", { address, error: message });
     }
+  };
+
+  const continueWithManualEntry = () => {
+    if (guardReadOnly()) return;
+    const streetAddress = String(manualPropertyData.streetAddress || "").trim();
+    const city = String(manualPropertyData.city || "").trim();
+    const state = String(manualPropertyData.state || "").trim().toUpperCase();
+    const zip = String(manualPropertyData.zip || "").trim();
+    const address = [streetAddress, city, [state, zip].filter(Boolean).join(" ")]
+      .filter(Boolean)
+      .join(", ");
+    const nextValues = {
+      ...form,
+      address: address || selectedAddress?.label || form.address,
+      beds: manualPropertyData.beds || form.beds,
+      baths: manualPropertyData.baths || form.baths,
+      sqft: manualPropertyData.sqft || form.sqft,
+      targetRent: manualPropertyData.targetRent || form.targetRent || "0",
+      purchasePrice: manualPropertyData.purchasePrice || form.purchasePrice,
+      propertyTaxAnnual: manualPropertyData.propertyTaxAnnual || form.propertyTaxAnnual,
+      insurance: manualPropertyData.insurance || form.insurance,
+      hoa: manualPropertyData.hoa || form.hoa,
+      maintenance: manualPropertyData.maintenance || form.maintenance,
+    };
+    setForm(nextValues);
+    const manualCalc = runCalc(nextValues);
+    const manualMeta = {
+      source: "manual",
+      matchedAddress: address || selectedAddress?.label || "",
+      manual: true,
+      dataAvailability: { propertyData: false, rentComps: Boolean(autofillMeta?.compsCount), manualData: true },
+      sources: {
+        propertyData: "User-entered values",
+        rentEstimate: autofillMeta?.compsCount ? "nearby rental comps plus user-entered values" : "User-entered values",
+        assumptions: "User-entered values",
+      },
+      generatedAt: new Date().toISOString(),
+      compsCount: autofillMeta?.compsCount || 0,
+    };
+    setAutofillMeta(manualMeta);
+    setAiSummaryData(buildManualAiSummary(nextValues, manualCalc, Boolean(autofillMeta?.compsCount)));
+    setAiSummary("Manual analysis generated from user-entered property details.");
+    setAiSummaryError("");
+    setLookupStatus("manual");
+    setLookupError("");
+    setAutofillStatus("success");
+    setRentmaxTab("output");
+    logEvent("autofill.manual_continue", { address: nextValues.address });
   };
 
   const saveScenario = () => {
@@ -5687,6 +6297,8 @@ export default function App() {
       name,
       values: form,
       propertyMeta: autofillMeta ? { ...autofillMeta } : null,
+      aiSummary,
+      aiSummaryData,
       createdAt: nowIso,
       updatedAt: nowIso,
       tags: [],
@@ -5713,6 +6325,12 @@ export default function App() {
     if (!item) return;
     setForm(item.values); setSelectedId(id); setScenarioName(item.name || "");
     setAutofillMeta(item.propertyMeta || null);
+    setAiSummary(item.aiSummary || "");
+    setAiSummaryData(item.aiSummaryData || normalizeAiPayload(item.aiSummary || ""));
+    setAiSummaryError("");
+    setLookupStatus(item.propertyMeta?.manual ? "manual" : item.propertyMeta ? "found" : "idle");
+    setLookupError("");
+    setSelectedAddress(item.values?.address ? makeSelectedAddress(item.values.address) : null);
     setLastSavedSnapshot(JSON.stringify(item.values));
     setLastSavedAt(item.createdAt || null);
     setFormErrors({});
@@ -5836,6 +6454,8 @@ export default function App() {
       name: (scenarioName || s.name || "Report").trim(),
       values: form,
       propertyMeta: autofillMeta ? { ...autofillMeta } : null,
+      aiSummary,
+      aiSummaryData,
       history: pushHistory(s),
       timeline: (() => {
         const changes = diffSnapshots(s.values || {}, form || {});
@@ -6955,6 +7575,17 @@ export default function App() {
     }
     return signals.slice(0, 7);
   }, [autofillMeta, calc]);
+  const structuredSummaryMetrics = useMemo(() => ([
+    { label: "Target rent", value: fmtUSD(calc.rentMid) },
+    { label: "Monthly cash flow", value: fmtUSD(calc.monthlyCashFlow) },
+    { label: "Cap rate", value: calc.capRate == null ? "-" : fmtPct(calc.capRate) },
+    { label: "Cash-on-cash", value: calc.cashOnCash == null ? "-" : fmtPct(calc.cashOnCash) },
+    { label: "DSCR", value: calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2) },
+  ]), [calc]);
+  const reportSourceLines = useMemo(() => getSourceFooter(autofillMeta), [autofillMeta]);
+  const incompleteDataWarning = autofillMeta?.manual || autofillMeta?.dataAvailability?.propertyData === false
+    ? "Some values are estimated because full property data was unavailable."
+    : "";
   const riskFlags = useMemo(() => {
     const flags = [];
     if (calc.monthlyCashFlow < 0) flags.push("Negative cash flow");
@@ -7264,7 +7895,7 @@ export default function App() {
                   {rentmaxMenuOpen && (
                     <div className="navMenu">
                       <button className="navMenuItem" type="button" onClick={() => setPage("rentmax")}>
-                        RentMax AI
+                        Start Analysis
                       </button>
                       <button className="navMenuItem" type="button" onClick={() => setPage("reports")}>
                         Reports
@@ -7363,6 +7994,16 @@ export default function App() {
               <span className="statusPill statusWarn">Offline</span>
             </div>
           </div>
+        )}
+
+        {!user && !guestBannerDismissed && !showAuthModal && (
+          <GuestModeBanner
+            onCreateAccount={() => {
+              setAuthMode("signup");
+              setShowAuthModal(true);
+            }}
+            onDismiss={() => setGuestBannerDismissed(true)}
+          />
         )}
 
         {(shareContext || isReadOnly) && (
@@ -7868,7 +8509,7 @@ export default function App() {
         {view === "home" ? (
           <Home
             onLaunchRentmax={() => setPage("rentmax")}
-            onLaunchWealthmax={() => setPage("wealthmax", { wealthTab: "holdings" })}
+            onLaunchWealthmax={() => setPage("wealthmax", { wealthTab: "overview" })}
             onShowAuth={() => setShowAuthModal(true)}
             isSignedIn={Boolean(user)}
             showChecklist={showChecklist && !checklistDone}
@@ -8071,12 +8712,22 @@ export default function App() {
                 {autofillMeta?.matchedAddress && (
                   <div className="summaryMeta">Matched: {autofillMeta.matchedAddress}</div>
                 )}
-                {aiSummary ? (
-                  <div className="summaryBody summaryDetailed">
-                    {summaryLines.map(renderSummaryLine)}
-                  </div>
+                {lookupStatus === "searching" ? (
+                  <LoadingProgressCard activeStep={lookupStep} />
                 ) : (
-                  <div className="summaryBody summaryEmpty">Summary appears after autofill.</div>
+                  <StructuredAISummary
+                    summary={aiSummaryData || aiSummary}
+                    metrics={structuredSummaryMetrics}
+                    warning={incompleteDataWarning}
+                    sourceLines={reportSourceLines}
+                    emptyActions={[
+                      { label: "Start Analysis", primary: true, onClick: () => setRentmaxTab("input") },
+                      { label: "Enter property details manually", onClick: () => {
+                        setLookupStatus("manual");
+                        setRentmaxTab("input");
+                      } },
+                    ]}
+                  />
                 )}
                 {summarySignals.length > 0 && (
                   <div className="summarySignals">
@@ -8118,6 +8769,10 @@ export default function App() {
         onChange={(e) => {
           clearStickyFocus();
           setFieldExternal("address", e.target.value);
+          setSelectedAddress(null);
+          setLookupStatus("idle");
+          setLookupError("");
+          setAutofillError("");
           setFormErrors((errs) => ({ ...errs, address: "" }));
           setShowSuggestions(true);
         }}
@@ -8143,9 +8798,11 @@ export default function App() {
               className="autoItem"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
+                const selected = makeSelectedAddress(item, item.raw);
+                setSelectedAddress(selected);
                 setFieldExternal("address", item.label);
                 setShowSuggestions(false);
-                runAutofill(item.label);
+                runAutofill(item.label, selected);
               }}
             >
               {item.label}
@@ -8181,9 +8838,25 @@ export default function App() {
       </button>
     </div>
   )}
+  {lookupStatus === "searching" && <LoadingProgressCard activeStep={lookupStep} />}
+  {["not_found", "manual", "error"].includes(lookupStatus) && lookupStatus !== "searching" && (
+    <PropertyLookupFallback
+      value={manualPropertyData}
+      onChange={setManualPropertyData}
+      onContinue={continueWithManualEntry}
+      onRetry={() => {
+        setLookupStatus("idle");
+        setLookupError("");
+        setAutofillError("");
+      }}
+      isLoading={autofillStatus === "loading"}
+      readOnly={isReadOnly}
+      error={lookupError}
+    />
+  )}
   <div className="sectionRule" />
   <div className="underwritingSplit">
-    <div>
+    <div className="desktopUnderwritingForm">
       <div className="sectionEyebrow">Property specs</div>
       <Inputs
         values={form}
@@ -8196,7 +8869,7 @@ export default function App() {
         areaLabel={areaLabel}
       />
     </div>
-    <div>
+    <div className="desktopUnderwritingForm">
       <div className="sectionEyebrow">Financing & leverage</div>
       <div className="financeGrid">
         <label className="fieldStack">
@@ -8296,6 +8969,23 @@ export default function App() {
         </label>
       </div>
     </div>
+    <MobileUnderwritingWizard
+      values={form}
+      setField={setField}
+      setFieldExternal={setFieldExternal}
+      step={mobileWizardStep}
+      onStepChange={setMobileWizardStep}
+      errors={inlineErrors}
+      readOnly={isReadOnly}
+      areaLabel={areaLabel}
+      onRunAnalysis={() => {
+        const nextErrors = {};
+        if (!String(form.address || "").trim()) nextErrors.address = "Add an address before running analysis.";
+        if (!String(form.targetRent || "").trim() || toNum(form.targetRent) <= 0) nextErrors.targetRent = "Add a rent estimate before running analysis.";
+        setFormErrors(nextErrors);
+        if (Object.keys(nextErrors).length === 0) setRentmaxTab("output");
+      }}
+    />
   </div>
 
           </section>
@@ -9337,7 +10027,9 @@ export default function App() {
           </div>
           {autofillStatus === "loading" && (
             <div className="rentmaxOverlay">
-              <div className="rentmaxOverlayCard">Loading</div>
+              <div className="rentmaxOverlayCard">
+                <span className="spinner" aria-hidden="true" /> {LOOKUP_STEPS[Math.min(lookupStep, LOOKUP_STEPS.length - 1)]}
+              </div>
             </div>
           )}
           </div>

@@ -381,6 +381,31 @@ function extractArray(data) {
   return [];
 }
 
+function mergePropertyLists(...lists) {
+  const out = [];
+  const seen = new Set();
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      const key = extractZpid(item) || getPropertyAddress(item) || JSON.stringify(item).slice(0, 140);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+function medianRentFromProps(props) {
+  const rents = (props || [])
+    .map((p) => extractNumber(p?.rentZestimate ?? p?.rentEstimate ?? p?.rentalZestimate ?? p?.rent))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => a - b);
+  if (!rents.length) return null;
+  const mid = Math.floor(rents.length / 2);
+  return rents.length % 2 ? rents[mid] : Math.round((rents[mid - 1] + rents[mid]) / 2);
+}
+
 function extractZpid(item) {
   if (!item) return null;
   const candidate =
@@ -486,6 +511,7 @@ export default async function handler(req, res) {
   let property = null;
   let props = [];
   let directDetailAddress = null;
+  const warnings = [];
   const fetchProps = async (location, statusType = "all", keywords) => {
     if (!RAPIDAPI_SEARCH_PATH) return [];
     const params = { location };
@@ -505,6 +531,25 @@ export default async function handler(req, res) {
       { retries: 2, baseDelayMs: 700 }
     );
     return extractArray(response?.data);
+  };
+
+  const fetchPropsBundle = async (location, keywords) => {
+    if (!RAPIDAPI_SEARCH_PATH || !location) return { props: [], warnings: [] };
+    const statuses = RAPIDAPI_SEARCH_PATH === "/propertyExtendedSearch" ? ["all", "ForSale"] : ["all"];
+    const settled = await Promise.allSettled(
+      statuses.map((statusType) => fetchProps(location, statusType, keywords))
+    );
+    const nextWarnings = [];
+    const lists = settled.map((result, index) => {
+      if (result.status === "fulfilled") return result.value;
+      nextWarnings.push({
+        code: "COMPS_SOURCE_FAILED",
+        message: `${statuses[index]} property search failed.`,
+        status: result.reason?.response?.status || null,
+      });
+      return [];
+    });
+    return { props: mergePropertyLists(...lists), warnings: nextWarnings };
   };
 
   const fetchPropertyDetails = async ({ zpid, address }) => {
@@ -558,10 +603,9 @@ export default async function handler(req, res) {
       : address;
 
     if (!property && RAPIDAPI_SEARCH_PATH) {
-      props = await fetchProps(locationHint || address, "all", keywordHint);
-      if (!props.length) {
-        props = await fetchProps(locationHint || address, "ForSale", keywordHint);
-      }
+      const bundle = await fetchPropsBundle(locationHint || address, keywordHint);
+      props = bundle.props;
+      warnings.push(...bundle.warnings);
       property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
       const zpid = extractZpid(property);
       const detailed = zpid ? await fetchPropertyDetails({ zpid }) : null;
@@ -574,10 +618,9 @@ export default async function handler(req, res) {
     if (!property) {
       const fallbackLocation = extractLocation(address);
       if (fallbackLocation && fallbackLocation !== address) {
-        props = await fetchProps(fallbackLocation, "all", keywordHint);
-        if (!props.length) {
-          props = await fetchProps(fallbackLocation, "ForSale", keywordHint);
-        }
+        const fallbackBundle = await fetchPropsBundle(fallbackLocation, keywordHint);
+        props = mergePropertyLists(props, fallbackBundle.props);
+        warnings.push(...fallbackBundle.warnings);
         property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
         const zpid = extractZpid(property);
         const detailed = zpid ? await fetchPropertyDetails({ zpid }) : null;
@@ -605,6 +648,42 @@ export default async function handler(req, res) {
 
 
     if (!property) {
+      const compRent = medianRentFromProps(props);
+      if (compRent) {
+        const payload = {
+          source: RAPIDAPI_HOST,
+          matchedAddress: "",
+          property: null,
+          compsCount: props.length,
+          beds: null,
+          baths: null,
+          sqft: null,
+          estRent: compRent,
+          price: null,
+          aiAnalysis: null,
+          aiAnalysisStructured: null,
+          dataAvailability: {
+            propertyData: false,
+            rentComps: true,
+            manualData: false,
+          },
+          sources: {
+            propertyData: "Source unavailable",
+            rentEstimate: "nearby rental comps",
+            assumptions: "manual input required",
+          },
+          warnings: [
+            {
+              code: "PROPERTY_SPECS_UNAVAILABLE",
+              message: "Property specs were unavailable, but rent comps were found.",
+            },
+            ...warnings,
+          ],
+          generatedAt: new Date().toISOString(),
+        };
+        setCached(address, payload);
+        return sendSuccess(res, ctx, payload);
+      }
       if (debug) {
         const target = parseAddressParts(address);
         const candidates = (props || [])
@@ -631,6 +710,7 @@ export default async function handler(req, res) {
             resultsCount: props.length,
             topMatches: candidates,
             directDetailAddress,
+            warnings,
           }
         );
       }
@@ -645,36 +725,65 @@ export default async function handler(req, res) {
 
     const normalized = normalizeEstimate(property);
     if (!normalized.estRent && props.length) {
-      const rents = props
-        .map((p) => Number(p?.rentZestimate))
-        .filter((n) => Number.isFinite(n) && n > 0)
-        .sort((a, b) => a - b);
-      if (rents.length) {
-        const mid = Math.floor(rents.length / 2);
-        normalized.estRent =
-          rents.length % 2 ? rents[mid] : Math.round((rents[mid - 1] + rents[mid]) / 2);
-      }
+      normalized.estRent = medianRentFromProps(props);
     }
     let aiAnalysis = null;
+    let aiAnalysisStructured = null;
+    const dataAvailability = {
+      propertyData: Boolean(property),
+      rentComps: props.length > 0 || Boolean(normalized.estRent),
+      manualData: false,
+    };
+    const sources = {
+      propertyData: property ? "external property API" : "Source unavailable",
+      rentEstimate: props.length > 0 ? "nearby rental comps" : normalized.estRent ? "external property API" : "Source unavailable",
+      assumptions: "AI-generated estimate",
+    };
 
     if (openai) {
       const prompt = `
 You are RentMax AI, a rental advisor.
-Summarize this property's rental potential:
+Summarize this property's rental potential using only the data below.
+
+Data availability:
+${JSON.stringify(dataAvailability, null, 2)}
+
+Sources:
+${JSON.stringify(sources, null, 2)}
+
+Property:
 
 ${JSON.stringify(property, null, 2)}
 
-Return:
-- Estimated rent range
-- Comparison to similar properties
-- 2 short optimization tips
+Normalized estimates:
+${JSON.stringify(normalized, null, 2)}
+
+Return strict JSON with these keys:
+dealSummary: string
+keyMetrics: array of { "label": string, "value": string }
+strengths: string[]
+risks: string[]
+nextSteps: string[]
+assumptions: string
+
+Rules:
+- Distinguish verified property data, estimated assumptions, and unavailable data.
+- Do not invent comps, rent values, taxes, or property facts.
+- If data is missing, say what is missing and suggest manual input.
       `;
       const aiResponse = await openai.responses.create({
         model: "gpt-4.1-mini",
         input: prompt,
-        temperature: 0.6,
+        temperature: 0.2,
       });
       aiAnalysis = aiResponse.output_text;
+      try {
+        aiAnalysisStructured = JSON.parse(
+          String(aiAnalysis || "").replace(/^```json\s*/i, "").replace(/```$/i, "").trim()
+        );
+      } catch {
+        aiAnalysisStructured = null;
+      }
     }
 
     const payload = {
@@ -684,6 +793,17 @@ Return:
       compsCount: props.length,
       ...normalized,
       aiAnalysis,
+      aiAnalysisStructured,
+      dataAvailability,
+      sources,
+      warnings: props.length ? warnings : [
+        ...warnings,
+        {
+          code: "RENT_COMPS_UNAVAILABLE",
+          message: "Rental comps were unavailable; rent may need manual verification.",
+        },
+      ],
+      generatedAt: new Date().toISOString(),
     };
     setCached(address, payload);
     return sendSuccess(res, ctx, payload);
