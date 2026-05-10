@@ -5908,11 +5908,16 @@ export default function App() {
     setBillingStatus("loading");
     setBillingError("");
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token || "";
       const { data } = await requestJson(
         `${API_BASE}/api/billing-info`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({ email: user.email, userId: user.id }),
         },
         { retries: 2, cacheKey: `billing:${user.id}`, cacheTtlMs: 30000 }
@@ -5957,11 +5962,16 @@ export default function App() {
     setPortalStatus("loading");
     setPortalError("");
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token || "";
       const { data } = await requestJson(
         `${API_BASE}/api/create-portal-session`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({ email: user.email, userId: user.id }),
         },
         { retries: 2 }
@@ -6975,11 +6985,16 @@ export default function App() {
     }
     try {
       logEvent("billing.checkout.start", {});
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token || "";
       const { data } = await requestJson(
         `${API_BASE}/api/create-checkout-session`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({
             email: user?.email || "",
             userId: user?.id || "",
