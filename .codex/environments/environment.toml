@@ -6,9 +6,9 @@ name = "rentmax"
 script = ""
 
 [[actions]]
-name = "Run"
+name = "Test"
 icon = "test"
-command = "npm run build"
+command = "npm run codex:open"
 
 [[actions]]
 name = "Push"
