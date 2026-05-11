@@ -1404,7 +1404,25 @@ function Styles() {
         display: grid;
         gap: 10px;
         padding: 16px;
+        position: relative;
+        overflow: hidden;
       }
+      .marketingChecklistItem::after {
+        content: "";
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 0;
+        height: 3px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(45,90,76,0.78), rgba(116,198,167,0.22));
+        transform: scaleX(0);
+        transform-origin: left;
+        animation: checklistPulse 3.4s var(--ease-standard) infinite;
+      }
+      .marketingChecklistItem:nth-child(2)::after { animation-delay: 0.25s; }
+      .marketingChecklistItem:nth-child(3)::after { animation-delay: 0.5s; }
+      .marketingChecklistItem:nth-child(4)::after { animation-delay: 0.75s; }
       .marketingChecklistMark {
         display: inline-flex;
         width: max-content;
@@ -1974,17 +1992,121 @@ function Styles() {
         position: fixed;
         bottom: 24px;
         left: 24px;
-        width: min(360px, calc(100vw - 32px));
+        width: min(390px, calc(100vw - 32px));
         z-index: 32;
         border: 1px solid var(--border);
-        border-radius: 16px;
+        border-radius: var(--radius-card);
         background: var(--card);
-        box-shadow: 0 20px 30px -24px var(--shadow);
-        padding: 14px;
+        box-shadow: 0 26px 46px -32px var(--shadow);
+        padding: 16px;
         display: grid;
-        gap: 10px;
+        gap: 12px;
+        animation: tourIn 260ms var(--ease-quick);
       }
       .tourMeta { font-size: 11px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+      .tourTop {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap: 12px;
+      }
+      .tourTitle { font-weight: 750; font-size: 16px; }
+      .tourBody { color: var(--muted); font-size: 13px; line-height: 1.55; }
+      .tourProgress {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--border-soft);
+        overflow: hidden;
+      }
+      .tourProgressFill {
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--accent), rgba(116,198,167,0.9));
+        transition: width var(--motion-soft) var(--ease-standard);
+      }
+      .tourDots { display:flex; gap: 6px; }
+      .tourDot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--border);
+        transition: transform var(--motion-base) ease, background-color var(--motion-base) ease;
+      }
+      .tourDot.active {
+        background: var(--accent);
+        transform: scale(1.25);
+      }
+      .appLegalFooter {
+        margin-top: 28px;
+        padding: 18px 0 4px;
+        border-top: 1px solid var(--border-soft);
+        color: var(--muted);
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .appLegalFooter strong { color: var(--ink); font-weight: 650; }
+      .autofillReviewCard {
+        margin-top: 14px;
+        border: 1px solid rgba(45,90,76,0.26);
+        border-radius: var(--radius-card);
+        background: linear-gradient(145deg, rgba(45,90,76,0.08), rgba(255,255,255,0.84));
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .theme-dark .autofillReviewCard {
+        background: linear-gradient(145deg, rgba(116,198,167,0.08), rgba(17,24,38,0.86));
+        border-color: rgba(116,198,167,0.26);
+      }
+      .autofillReviewTop {
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .autofillReviewTitle { font-weight: 750; color: var(--ink); }
+      .autofillReviewText { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+      .autofillReviewMetrics {
+        display:grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+      }
+      .autofillReviewMetric {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        padding: 12px;
+        background: var(--surface);
+      }
+      .pricingIntro {
+        padding: clamp(22px, 3.5vw, 32px);
+        display: grid;
+        gap: 12px;
+      }
+      .pricingIntro .marketingTitle {
+        font-size: clamp(2rem, 3.8vw, 3.4rem);
+        max-width: 18ch;
+      }
+      .pricingIntroBar {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .pricingPlansTop { padding-top: clamp(18px, 3vw, 28px); }
+      @keyframes tourIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes checklistPulse {
+        0%, 18% { transform: scaleX(0); opacity: 0.45; }
+        42%, 72% { transform: scaleX(1); opacity: 0.9; }
+        100% { transform: scaleX(1); opacity: 0; }
+      }
 
       .npsBox {
         margin-top: 14px;
@@ -2531,6 +2653,31 @@ const buildManualAiSummary = (values, calc, partialRent = false) => ({
   assumptions: "Manual and estimated values are clearly labeled because external property data was unavailable.",
 });
 
+const buildConfirmedAiSummary = (values, calc, meta = {}) => ({
+  dealSummary: "Confirmed analysis is ready. RentMax generated the performance readout from the reviewed property, rent, and financing inputs.",
+  keyMetrics: [
+    { label: "Target rent", value: fmtUSD(toNum(values.targetRent)) },
+    { label: "Monthly cash flow", value: fmtUSD(calc.monthlyCashFlow) },
+    { label: "NOI", value: fmtUSD(calc.noi) },
+    { label: "Cap rate", value: calc.capRate == null ? "-" : fmtPct(calc.capRate) },
+    { label: "DSCR", value: calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2) },
+  ],
+  strengths: [
+    ...(calc.monthlyCashFlow >= 0 ? ["Current assumptions produce positive monthly cash flow."] : []),
+    ...(meta?.compsCount ? [`Rent estimate includes ${meta.compsCount} comparable signal${meta.compsCount === 1 ? "" : "s"}.`] : []),
+  ],
+  risks: [
+    ...(calc.monthlyCashFlow < 0 ? ["Current assumptions produce negative monthly cash flow."] : []),
+    "Review taxes, insurance, HOA, maintenance, and financing quotes before relying on the report.",
+  ],
+  nextSteps: [
+    "Save the report once the confirmed inputs match your underwriting file.",
+    "Open Performance for returns, then Analytics for market and risk context.",
+    "Send the saved property to WealthMax when you want portfolio-level tracking.",
+  ],
+  assumptions: "Generated after user confirmation from reviewed autofill values and manual edits.",
+});
+
 const getSourceFooter = (meta) => {
   const sources = meta?.sources || {};
   const generatedAt = meta?.generatedAt || new Date().toISOString();
@@ -2653,7 +2800,7 @@ const DEFAULTS = {
 };
 
 /**
- * @typedef {"idle" | "searching" | "found" | "not_found" | "manual" | "error"} LookupStatus
+ * @typedef {"idle" | "searching" | "review" | "found" | "not_found" | "manual" | "error"} LookupStatus
  * @typedef {{ id?: string, label: string, normalized: string, raw?: unknown }} SelectedAddress
  */
 const LOOKUP_STEPS = [
@@ -3009,7 +3156,16 @@ function MobileUnderwritingWizard({ values, setField, setFieldExternal, step, on
   );
 }
 
-function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
+function LegalFooter() {
+  return (
+    <footer className="appLegalFooter">
+      <span><strong>RentMax AI</strong> © {new Date().getFullYear()} RentMaxAI. All rights reserved.</span>
+      <span>Informational underwriting only. Verify all rents, expenses, taxes, financing, and market data before making investment decisions.</span>
+    </footer>
+  );
+}
+
+function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems }) {
   const previewMetrics = [
     { label: "Rent position", value: "Market supported" },
     { label: "Cash flow", value: "Visible while editing" },
@@ -3100,9 +3256,6 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
               <div className="marketingSectionEyebrow">Quick start</div>
               <h2 className="marketingSectionTitle">Start with one address and one rent decision.</h2>
             </div>
-            <button className="ghostBtn" type="button" onClick={onDismissChecklist}>
-              Hide
-            </button>
           </div>
           <div className="marketingChecklistGrid">
             {checklistItems.map((item) => (
@@ -3567,50 +3720,6 @@ function PricingPage({
   proAutofillLimit,
 }) {
   const isPaid = isPro || isPremier || isEnterprise;
-  const nextTier = (() => {
-    if (isEnterprise) {
-      return {
-        heading: "Enterprise benefits",
-        subheading: "Top-tier rollout support.",
-        benefits: [
-          "Dedicated onboarding + SLAs",
-          "Custom integrations + data flows",
-          "Security reviews + compliance",
-        ],
-      };
-    }
-    if (isPremier) {
-      return {
-        heading: "Next up: Enterprise",
-        subheading: "Custom rollout and security.",
-        benefits: [
-          "Dedicated onboarding + SLAs",
-          "Custom integrations + data flows",
-          "Security reviews + compliance",
-        ],
-      };
-    }
-    if (isPro) {
-      return {
-        heading: "Next up: Premier",
-        subheading: "Scale with advanced tooling.",
-        benefits: [
-          "Unlimited exports + autofill",
-          "Branding + Public API",
-          "Single Sign-On (SSO)",
-        ],
-      };
-    }
-    return {
-      heading: "Next up: Pro",
-      subheading: "Upgrade for higher limits.",
-      benefits: [
-        "Higher export + autofill limits",
-        "Executive summary + reports",
-        "Lender-ready export packets",
-      ],
-    };
-  })();
   const primaryCta = (() => {
     if (isEnterprise) {
       return { label: "You're Enterprise", onClick: () => {}, disabled: true };
@@ -3687,73 +3796,40 @@ function PricingPage({
 
   return (
     <div className="marketingPage marketingPagePricing">
-      <RevealBlock className="marketingHero marketingHeroCompact marketingHeroPricing" delay={40} startVisible>
-        <div className="marketingHeroGrid">
-          <div className="marketingHeroCopy">
+      <RevealBlock className="marketingSection pricingIntro" delay={40} startVisible>
+        <div className="pricingIntroBar">
+          <div>
             <div className="marketingKicker">Pricing</div>
             <h1 className="marketingTitle">Pricing that fits one rental or a growing portfolio.</h1>
             <p className="marketingLead">
               Start free, upgrade when you want more autofill, cleaner exports, and a better way to keep deals and holdings organized.
             </p>
-            <div className="marketingActionRow">
-              <button
-                className="btn btnPrimary marketingHeroButton"
-                type="button"
-                onClick={primaryCta.onClick}
-                disabled={primaryCta.disabled}
-              >
-                {primaryCta.label}
-              </button>
-              <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewReports}>
-                View reports
-              </button>
-              <button className="ghostBtn marketingGhostButton" type="button" onClick={onContactSales}>
-                Contact sales
-              </button>
-            </div>
           </div>
-
-          <div className="marketingHeroAside">
-            <MarketingMetricCard
-              label="Best next step"
-              value={nextTier.heading}
-              detail={nextTier.subheading}
-              tone="accent"
-              compact
-            />
-            <div className="marketingAsideActions">
-              <button
-                className="btn btnPrimary marketingPlanButton"
-                type="button"
-                onClick={primaryCta.onClick}
-                disabled={primaryCta.disabled}
-              >
-                {primaryCta.label}
-              </button>
-              <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewReports}>
-                View reports
-              </button>
-            </div>
-            {nextTier.benefits.map((benefit) => (
-              <MarketingCard
-                key={benefit}
-                eyebrow="Included"
-                title={benefit}
-                text="Included on the next tier."
-                accent="soft"
-                compact
-              />
-            ))}
+          <div className="marketingActionRow">
+            <button
+              className="btn btnPrimary marketingPlanButton"
+              type="button"
+              onClick={primaryCta.onClick}
+              disabled={primaryCta.disabled}
+            >
+              {primaryCta.label}
+            </button>
+            <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewReports}>
+              View reports
+            </button>
+            <button className="ghostBtn marketingGhostButton" type="button" onClick={onContactSales}>
+              Contact sales
+            </button>
           </div>
         </div>
       </RevealBlock>
 
-      <RevealBlock className="marketingSection" delay={80}>
+      <RevealBlock className="marketingSection pricingPlansTop" delay={70}>
         <div className="marketingSectionHeader">
           <div className="marketingSectionEyebrow">Plans</div>
-          <h2 className="marketingSectionTitle">Pick the level that fits how often you are evaluating deals.</h2>
+          <h2 className="marketingSectionTitle">Choose a tier.</h2>
           <p className="marketingSectionLead">
-            The free plan keeps the essentials accessible. Pro is built for regular underwriting. Premier opens up API, branding, and team controls.
+            Free for occasional checks, Pro for regular underwriting, Premier for higher-volume workflows.
           </p>
         </div>
         <div className="marketingPlans">
@@ -3793,38 +3869,7 @@ function PricingPage({
         </div>
       </RevealBlock>
 
-      <RevealBlock className="marketingSection" delay={120}>
-        <div className="marketingSectionGrid">
-          <div className="marketingSectionCopy">
-            <div className="marketingSectionEyebrow">How plans change</div>
-            <h2 className="marketingSectionTitle">Upgrade when your workflow starts repeating.</h2>
-            <p className="marketingSectionLead">
-              Free works when you are checking a few deals. Pro pays off when pricing and underwriting become a regular habit. Premier makes sense once branding, API, or shared access matter.
-            </p>
-          </div>
-          <div className="marketingInfoGrid">
-            <MarketingCard
-              eyebrow="Free"
-              title="Enough for occasional deal checks"
-              text="Use it when you want rent, cash flow, and a saved report without committing to a subscription."
-            />
-            <MarketingCard
-              eyebrow="Pro"
-              title="Best fit for active small landlords"
-              text="More runs, cleaner outputs, and a smoother workflow when you are making decisions every month."
-              accent="accent"
-            />
-            <MarketingCard
-              eyebrow="Premier"
-              title="Useful once a team is involved"
-              text="Bring in branding, API access, and shared controls when the workflow grows beyond one person."
-              accent="soft"
-            />
-          </div>
-        </div>
-      </RevealBlock>
-
-      <RevealBlock className="marketingCTA" delay={150}>
+      <RevealBlock className="marketingCTA" delay={120}>
         <div>
           <div className="marketingSectionEyebrow">Enterprise</div>
           <h2 className="marketingCTATitle">Need rollout support, security review, or custom integration work?</h2>
@@ -4842,6 +4887,7 @@ export default function App() {
   const [aiSummaryData, setAiSummaryData] = useState(null);
   const [aiSummaryError, setAiSummaryError] = useState("");
   const [autofillMeta, setAutofillMeta] = useState(null);
+  const [pendingAutofillReview, setPendingAutofillReview] = useState(null);
   const [user, setUser] = useState(null);
   const [guestBannerDismissed, setGuestBannerDismissed] = useState(() => {
     if (typeof window === "undefined") return true;
@@ -5317,19 +5363,12 @@ export default function App() {
   const [importMenuOpen, setImportMenuOpen] = useState(false);
   const [showPremiumBanner, setShowPremiumBanner] = useState(false);
   const [showChecklist, setShowChecklist] = useState(() => {
-    if (typeof window === "undefined") return true;
-    return safeStorageGet("rentmax_onboarding_dismissed") !== "1";
+    return true;
   });
   const [compareEver, setCompareEver] = useState(() => {
     if (typeof window === "undefined") return false;
     return safeStorageGet("rentmax_compare_used") === "1";
   });
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!showChecklist) {
-      safeStorageSet("rentmax_onboarding_dismissed", "1");
-    }
-  }, [showChecklist]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (compareEver) {
@@ -6357,6 +6396,7 @@ export default function App() {
     setAiSummaryError("");
     setAiSummary("");
     setAiSummaryData(null);
+    setPendingAutofillReview(null);
     setManualPropertyData(makeManualDefaults(address));
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
@@ -6414,14 +6454,6 @@ export default function App() {
           setFieldExternal("purchasePrice", maskThousands(String(normalized)));
         }
       }
-      if (json?.aiAnalysisStructured || json?.aiAnalysis) {
-        setAiSummaryData(normalizeAiPayload(json.aiAnalysisStructured || json.aiAnalysis));
-        setAiSummary(typeof json.aiAnalysis === "string" ? json.aiAnalysis : JSON.stringify(json.aiAnalysisStructured || {}));
-      } else {
-        setAiSummary("");
-        setAiSummaryData(null);
-        setAiSummaryError("AI summary unavailable. The underwriting metrics still update from available data.");
-      }
       if (dataAvailability.propertyData === false || !hasSpecs) {
         const firstWarning = Array.isArray(json?.warnings) ? json.warnings[0] : null;
         const message = typeof firstWarning === "string"
@@ -6431,9 +6463,23 @@ export default function App() {
         setLookupError(message);
         setManualPropertyData(makeManualDefaults(address, json));
       } else {
-        setLookupStatus("found");
+        const nextSummaryData = normalizeAiPayload(json?.aiAnalysisStructured || json?.aiAnalysis);
+        const nextSummaryText = typeof json?.aiAnalysis === "string"
+          ? json.aiAnalysis
+          : json?.aiAnalysisStructured
+            ? JSON.stringify(json.aiAnalysisStructured)
+            : "";
+        setPendingAutofillReview({
+          meta: nextMeta,
+          summaryData: nextSummaryData,
+          summaryText: nextSummaryText,
+        });
+        setLookupStatus("review");
         setLookupError("");
       }
+      setAiSummary("");
+      setAiSummaryData(null);
+      setAiSummaryError("");
       setAutofillStatus("success");
       incrementUsage("autofill");
       logEvent("autofill.success", { address });
@@ -6449,6 +6495,7 @@ export default function App() {
       setAutofillError(message);
       setAiSummary("");
       setAiSummaryData(null);
+      setPendingAutofillReview(null);
       setAutofillMeta(null);
       setManualPropertyData(makeManualDefaults(address));
       logEvent("autofill.error", { address, error: message });
@@ -6496,11 +6543,39 @@ export default function App() {
     setAiSummaryData(buildManualAiSummary(nextValues, manualCalc, Boolean(autofillMeta?.compsCount)));
     setAiSummary("Manual analysis generated from user-entered property details.");
     setAiSummaryError("");
+    setPendingAutofillReview(null);
     setLookupStatus("manual");
     setLookupError("");
     setAutofillStatus("success");
     setRentmaxTab("output");
     logEvent("autofill.manual_continue", { address: nextValues.address });
+  };
+
+  const confirmAutofillReview = () => {
+    if (guardReadOnly()) return;
+    const confirmedCalc = runCalc(form);
+    const baseMeta = pendingAutofillReview?.meta || autofillMeta || {};
+    const confirmedMeta = {
+      ...baseMeta,
+      source: baseMeta.source || "autofill",
+      matchedAddress: baseMeta.matchedAddress || selectedAddress?.label || form.address,
+      generatedAt: new Date().toISOString(),
+      userConfirmed: true,
+      sources: {
+        ...(baseMeta.sources || {}),
+        assumptions: "User-confirmed autofill values and manual edits",
+      },
+    };
+    setAutofillMeta(confirmedMeta);
+    setAiSummaryData(buildConfirmedAiSummary(form, confirmedCalc, confirmedMeta));
+    setAiSummary("Confirmed analysis generated from reviewed autofill values.");
+    setAiSummaryError("");
+    setPendingAutofillReview(null);
+    setLookupStatus("found");
+    setLookupError("");
+    setAutofillStatus("success");
+    setRentmaxTab("output");
+    logEvent("autofill.confirmed", { address: form.address });
   };
 
   const saveScenario = () => {
@@ -6555,6 +6630,7 @@ export default function App() {
     setAiSummary(item.aiSummary || "");
     setAiSummaryData(item.aiSummaryData || normalizeAiPayload(item.aiSummary || ""));
     setAiSummaryError("");
+    setPendingAutofillReview(null);
     setLookupStatus(item.propertyMeta?.manual ? "manual" : item.propertyMeta ? "found" : "idle");
     setLookupError("");
     setSelectedAddress(item.values?.address ? makeSelectedAddress(item.values.address) : null);
@@ -8008,21 +8084,41 @@ export default function App() {
     }
   }, [lastExportSnapshot, form]);
   const tourSteps = [
-    { title: "Start a report", body: "Use Quick Add to capture an address and rent assumptions in one step." },
-    { title: "Save and export", body: "Save your report, then export CSV/PDF from the top action bar." },
-    { title: "Manage access", body: "Use Account > Settings to control sharing, roles, and SSO." },
+    { label: "Demo", title: "Take the RentMax walkthrough", body: "A short guided path shows where underwriting starts, where results live, and how WealthMax connects.", view: "home" },
+    { label: "Underwriting", title: "Start with underwriting", body: "Enter an address, run autofill, then review the numbers before generating the analysis.", view: "rentmax", rentmaxTab: "input" },
+    { label: "Performance", title: "Read performance next", body: "Confirmed inputs generate cash flow, NOI, cap rate, DSCR, rent bands, and the AI summary.", view: "rentmax", rentmaxTab: "output" },
+    { label: "Analytics", title: "Use analytics for context", body: "Analytics keeps comps, market signals, risk flags, and source details beside the deal.", view: "rentmax", rentmaxTab: "analysis" },
+    { label: "WealthMax", title: "Track the portfolio", body: "WealthMax brings saved rentals and manual holdings into one finance view.", view: "wealthmax", wealthTab: "overview" },
+    { label: "Back", title: "Return to underwriting", body: "The workflow comes back to Underwriting so the next deal starts in the right place.", view: "rentmax", rentmaxTab: "input" },
   ];
   const currentTour = tourStep >= 0 ? tourSteps[tourStep] : null;
-  const showTourCard = currentTour && !["home", "insights", "pricing", "wealthmax", "contact"].includes(view);
+  const showTourCard = currentTour && !["pricing", "contact", "account"].includes(view);
+  const applyTourStep = (step) => {
+    if (!step) return;
+    if (step.view === "wealthmax") {
+      setPage("wealthmax", { wealthTab: step.wealthTab || "overview" });
+      return;
+    }
+    if (step.view === "rentmax") {
+      setRentmaxTab(step.rentmaxTab || "input");
+      setPage("rentmax");
+      return;
+    }
+    if (step.view === "home") {
+      setPage("home");
+    }
+  };
   const skipTour = () => setTourStep(-1);
   const nextTourStep = () => {
-    if (tourStep === 0) setPage("rentmax");
-    if (tourStep === 1) setRentmaxTab("output");
     if (tourStep >= tourSteps.length - 1) {
+      setRentmaxTab("input");
+      setPage("rentmax");
       setTourStep(-1);
       return;
     }
-    setTourStep((step) => step + 1);
+    const nextStep = tourStep + 1;
+    applyTourStep(tourSteps[nextStep]);
+    setTourStep(nextStep);
   };
   const submitNpsFeedback = () => {
     if (npsScore == null) return;
@@ -8685,12 +8781,25 @@ export default function App() {
 
         {showTourCard && (
           <div className="tourCard" role="status" aria-live="polite">
-            <div style={{ fontWeight: 700 }}>{currentTour.title}</div>
-            <div className="limitNote">{currentTour.body}</div>
+            <div className="tourTop">
+              <div>
+                <div className="tourMeta">{currentTour.label}</div>
+                <div className="tourTitle">{currentTour.title}</div>
+              </div>
+              <div className="tourDots" aria-hidden="true">
+                {tourSteps.map((step, index) => (
+                  <span key={step.label} className={`tourDot ${index === tourStep ? "active" : ""}`} />
+                ))}
+              </div>
+            </div>
+            <div className="tourProgress" aria-hidden="true">
+              <div className="tourProgressFill" style={{ width: `${((tourStep + 1) / tourSteps.length) * 100}%` }} />
+            </div>
+            <div className="tourBody">{currentTour.body}</div>
             <div className="reportActions">
               <button className="btn btnSecondary" type="button" onClick={skipTour}>Dismiss</button>
               <button className="btn btnPrimary" type="button" onClick={nextTourStep}>
-                {tourStep + 1 >= tourSteps.length ? "Done" : "Continue"}
+                {tourStep === 0 ? "Start demo" : tourStep + 1 >= tourSteps.length ? "Finish" : "Next"}
               </button>
             </div>
           </div>
@@ -8704,7 +8813,6 @@ export default function App() {
             isSignedIn={Boolean(user)}
             showChecklist={showChecklist && !checklistDone}
             checklistItems={checklistItems}
-            onDismissChecklist={() => setShowChecklist(false)}
           />
         ) : view === "wealthmax" ? (
           <Wealthmax
@@ -8880,7 +8988,10 @@ export default function App() {
               className={`rentmaxTab ${rentmaxTab === "output" ? "rentmaxTabActive" : ""}`}
               type="button"
               data-testid="rentmax-tab-output"
-              onClick={() => setRentmaxTab("output")}
+              onClick={() => {
+                if (lookupStatus === "review") confirmAutofillReview();
+                else setRentmaxTab("output");
+              }}
             >
               Performance
             </button>
@@ -8888,7 +8999,14 @@ export default function App() {
               className={`rentmaxTab ${rentmaxTab === "analysis" ? "rentmaxTabActive" : ""}`}
               type="button"
               data-testid="rentmax-tab-analysis"
-              onClick={() => setRentmaxTab("analysis")}
+              onClick={() => {
+                if (lookupStatus === "review") {
+                  confirmAutofillReview();
+                  window.setTimeout(() => setRentmaxTab("analysis"), 0);
+                } else {
+                  setRentmaxTab("analysis");
+                }
+              }}
             >
               Analytics
             </button>
@@ -8964,6 +9082,7 @@ export default function App() {
           setLookupStatus("idle");
           setLookupError("");
           setAutofillError("");
+          setPendingAutofillReview(null);
           setFormErrors((errs) => ({ ...errs, address: "" }));
           setShowSuggestions(true);
         }}
@@ -9044,6 +9163,38 @@ export default function App() {
       readOnly={isReadOnly}
       error={lookupError}
     />
+  )}
+  {lookupStatus === "review" && (
+    <div className="autofillReviewCard">
+      <div className="autofillReviewTop">
+        <div>
+          <div className="autofillReviewTitle">Review autofilled values before generating results</div>
+          <p className="autofillReviewText">
+            Edit the property specs, rent, expenses, or financing below. Performance, analytics, and the AI summary will generate after you confirm the reviewed inputs.
+          </p>
+        </div>
+        <span className="statusPill statusActive">Ready to review</span>
+      </div>
+      <div className="autofillReviewMetrics">
+        <div className="autofillReviewMetric">
+          <div className="label">Target rent</div>
+          <div className="metricValue">{fmtUSD(toNum(form.targetRent))}</div>
+        </div>
+        <div className="autofillReviewMetric">
+          <div className="label">Purchase price</div>
+          <div className="metricValue">{fmtUSD(toNum(form.purchasePrice))}</div>
+        </div>
+        <div className="autofillReviewMetric">
+          <div className="label">Monthly cash flow</div>
+          <div className={`metricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</div>
+        </div>
+      </div>
+      <div className="marketingActionRow">
+        <button className="btn btnPrimary" type="button" onClick={confirmAutofillReview}>
+          Confirm and generate analysis
+        </button>
+      </div>
+    </div>
   )}
   <div className="sectionRule" />
   <div className="desktopUnderwritingForm">
@@ -10317,6 +10468,7 @@ export default function App() {
           )}
           </div>
         )}
+          <LegalFooter />
           </div>
         </div>
       </div>
