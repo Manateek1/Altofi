@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { beginRequest, sendError } from "./_lib/request.js";
+import { beginRequest, sendError, safeCompare } from "./_lib/request.js";
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -12,7 +12,10 @@ export default async function handler(req, res) {
   }
 
   const authHeader = req.headers.authorization || "";
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (
+    !process.env.CRON_SECRET ||
+    !safeCompare(authHeader, `Bearer ${process.env.CRON_SECRET}`)
+  ) {
     return sendError(res, ctx, 401, "UNAUTHORIZED", "Unauthorized.");
   }
 

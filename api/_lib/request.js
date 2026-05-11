@@ -1,4 +1,28 @@
+import crypto from "node:crypto";
+
 const REQUEST_ID_HEADER = "x-request-id";
+
+/**
+ * Perform a timing-safe comparison of two strings.
+ * This helps prevent timing attacks that could reveal secrets.
+ */
+export function safeCompare(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") {
+    return false;
+  }
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+
+  if (bufA.length !== bufB.length) {
+    // Use timingSafeEqual on bufA itself to consume similar time,
+    // though the length difference will still be visible.
+    // This is generally acceptable as secret lengths are often public or easily guessed.
+    crypto.timingSafeEqual(bufA, bufA);
+    return false;
+  }
+
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 export function beginRequest(req, res, endpoint) {
   const incoming =
