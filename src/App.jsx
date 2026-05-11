@@ -35,20 +35,28 @@ function getUpgradeAuthMessage(tier = "pro") {
 function Styles() {
   return (
     <style>{`
-      @import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+      @import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700;800&display=swap");
 
       :root {
-        --bg: #f4f3ef;
-        --bg-2: #ebe7df;
-        --ink: #1d1f22;
-        --muted: #5f666e;
+        --bg: #f6f8f6;
+        --bg-2: #e9efeb;
+        --ink: #17211d;
+        --muted: #65716c;
         --card: #ffffff;
-        --border: #dcd6cb;
-        --border-soft: rgba(206, 199, 188, 0.7);
+        --surface: #f8faf8;
+        --border: #d8e0db;
+        --border-soft: rgba(196, 208, 201, 0.72);
         --input-bg: #ffffff;
-        --accent: #2c6c61;
-        --accent-2: #1f3e44;
-        --shadow: rgba(40, 34, 25, 0.18);
+        --accent: #2D5A4C;
+        --accent-2: #1E3D34;
+        --accent-soft: rgba(45, 90, 76, 0.1);
+        --success: #187f5a;
+        --danger: #b5473c;
+        --warning: #b9822e;
+        --shadow: rgba(23, 33, 29, 0.14);
+        --radius-card: 8px;
+        --radius-panel: 12px;
+        --radius-shell: 18px;
         --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
         --ease-quick: cubic-bezier(0.2, 0.9, 0.24, 1);
         --motion-quick: 190ms;
@@ -57,16 +65,21 @@ function Styles() {
         --motion-reveal: 2000ms;
       }
       .theme-dark {
-        --bg: #07090f;
-        --bg-2: #0b0f17;
-        --ink: #f8fafc;
-        --muted: #c5cfdd;
-        --card: #111826;
-        --border: #233247;
-        --border-soft: rgba(35, 50, 71, 0.65);
-        --input-bg: #0f1826;
-        --accent: #7cc4ff;
-        --accent-2: #3a6ea7;
+        --bg: #08100d;
+        --bg-2: #101a16;
+        --ink: #f6fbf8;
+        --muted: #aebbb5;
+        --card: #111b17;
+        --surface: #0d1713;
+        --border: #25342e;
+        --border-soft: rgba(55, 75, 67, 0.68);
+        --input-bg: #0d1713;
+        --accent: #2D5A4C;
+        --accent-2: #74C6A7;
+        --accent-soft: rgba(116, 198, 167, 0.12);
+        --success: #8bd8b8;
+        --danger: #f08a80;
+        --warning: #e3b66f;
         --shadow: rgba(3, 6, 10, 0.75);
       }
 
@@ -76,18 +89,22 @@ function Styles() {
       body {
         margin: 0;
         color: var(--ink);
-        font: 16px/1.6 "Space Grotesk", ui-sans-serif, system-ui;
+        font: 15px/1.55 "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         background:
-          radial-gradient(900px 520px at 12% -12%, rgba(233, 216, 183, 0.35) 0%, rgba(244,243,239,0) 60%),
-          radial-gradient(820px 520px at 100% 0%, rgba(229, 236, 244, 0.85) 0%, rgba(244,243,239,0) 65%),
+          radial-gradient(900px 520px at 12% -12%, rgba(45, 90, 76, 0.12) 0%, rgba(246,248,246,0) 60%),
+          radial-gradient(820px 520px at 100% 0%, rgba(148, 163, 184, 0.18) 0%, rgba(246,248,246,0) 65%),
           linear-gradient(180deg, var(--bg), var(--bg-2));
       }
       .theme-dark body {
         background:
-          radial-gradient(900px 520px at 12% -12%, rgba(52, 93, 140, 0.35) 0%, rgba(12,18,26,0) 60%),
-          radial-gradient(820px 520px at 100% 0%, rgba(16, 26, 40, 0.9) 0%, rgba(12,18,26,0) 65%),
+          radial-gradient(900px 520px at 12% -12%, rgba(45, 90, 76, 0.26) 0%, rgba(8,16,13,0) 60%),
+          radial-gradient(820px 520px at 100% 0%, rgba(70, 93, 84, 0.24) 0%, rgba(8,16,13,0) 65%),
           linear-gradient(180deg, var(--bg), var(--bg-2));
       }
+      a { color: var(--accent); }
+      button, input, select, textarea { font: inherit; }
+      input, select, textarea { min-width: 0; }
+      ::selection { background: rgba(45,90,76,0.2); }
       .appShell {
         min-height: 100%;
       }
@@ -125,8 +142,8 @@ function Styles() {
         color: var(--ink);
         text-align: left;
       }
-      .sideNavItem.active { background: rgba(44,108,97,0.12); border-color: rgba(44,108,97,0.3); }
-      .theme-dark .sideNavItem.active { background: rgba(124,196,255,0.2); border-color: rgba(124,196,255,0.35); }
+      .sideNavItem.active { background: var(--accent-soft); border-color: rgba(45,90,76,0.3); }
+      .theme-dark .sideNavItem.active { background: var(--accent-soft); border-color: rgba(116,198,167,0.3); }
       .sideNavText { font-weight: 600; }
       .sideNavItem .pillTag { font-size: 10px; padding: 2px 8px; }
       .sideNavSection { display: grid; gap: 8px; }
@@ -170,8 +187,8 @@ function Styles() {
         font-weight: 600;
         border: 1px solid transparent;
       }
-      .statusActive { background: rgba(44,108,97,0.16); border-color: rgba(44,108,97,0.4); }
-      .statusTrial { background: rgba(124,196,255,0.18); border-color: rgba(124,196,255,0.55); }
+      .statusActive { background: rgba(45,90,76,0.16); border-color: rgba(45,90,76,0.4); }
+      .statusTrial { background: rgba(116,198,167,0.18); border-color: rgba(116,198,167,0.55); }
       .statusWarn { background: rgba(219,165,91,0.2); border-color: rgba(219,165,91,0.5); }
       .statusInactive { background: rgba(95,102,110,0.18); border-color: rgba(95,102,110,0.4); }
       .offlineBanner,
@@ -189,7 +206,7 @@ function Styles() {
       }
       .offlineBanner { background: rgba(219,165,91,0.15); border-color: rgba(219,165,91,0.4); }
       .shareBanner { background: rgba(76,125,177,0.14); border-color: rgba(76,125,177,0.45); }
-      .undoBanner { background: rgba(44,108,97,0.14); border-color: rgba(44,108,97,0.45); }
+      .undoBanner { background: rgba(45,90,76,0.14); border-color: rgba(45,90,76,0.45); }
       .bannerTitle { font-weight: 600; }
       .bannerMeta { font-size: 13px; color: var(--muted); }
       .bannerActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -236,8 +253,18 @@ function Styles() {
       }
       .saveStatus { font-size: 13px; color: var(--muted); }
 
-      .btnSecondary { background: var(--card); border-color: var(--border); color: var(--ink); }
-      .theme-dark .btnSecondary { background: #142033; border-color: var(--border); color: var(--ink); }
+      .btn.btnSecondary,
+      .btnSecondary {
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--ink);
+      }
+      .theme-dark .btn.btnSecondary,
+      .theme-dark .btnSecondary {
+        background: #16221d;
+        border-color: var(--border);
+        color: var(--ink);
+      }
 
       .iconBtn {
         border: 1px solid var(--border);
@@ -301,9 +328,9 @@ function Styles() {
         border-radius: 999px;
         padding: 3px 8px;
         font-size: 11px;
-        background: rgba(44,108,97,0.12);
+        background: rgba(45,90,76,0.12);
       }
-      .theme-dark .tagChip { background: rgba(124,196,255,0.16); }
+      .theme-dark .tagChip { background: rgba(116,198,167,0.16); }
 
       .inlineEdit {
         width: 100%;
@@ -338,15 +365,33 @@ function Styles() {
         .financeGrid { grid-template-columns: 1fr; }
         .breakdownGrid { grid-template-columns: 1fr; }
         .underwritingSplit { grid-template-columns: 1fr; }
+        .underwritingWorkspace { grid-template-columns: 1fr; }
+        .underwritingResultsPanel { position: relative; top: 0; }
+        .chartGrid { grid-template-columns: 1fr; }
       }
       @media (max-width: 620px) {
+        .wrap { padding: 18px 14px 64px; }
+        .card,
+        .homeCard,
+        .marketingCard,
+        .marketingMetricCard,
+        .marketingPlanCard,
+        .marketingChecklistItem,
+        .underwritingPanel,
+        .underwritingResultsPanel {
+          padding: 16px;
+        }
+        .barSticky { margin: -16px -16px 16px -16px; padding: 12px 16px; }
         .metricGrid { grid-template-columns: 1fr; }
         .metricGridCompact { grid-template-columns: 1fr; }
+        .underwritingResultGrid { grid-template-columns: 1fr; }
+        .rentBandRow { grid-template-columns: 66px minmax(0, 1fr); }
+        .rentBandRow .mono { grid-column: 1 / -1; text-align: right; }
         .snapshotActions { justify-content: flex-start; }
       }
 
-      .wrap { width: 100%; max-width: 1680px; margin: 0 auto; padding: 32px 24px 80px; }
-      .title { font-family: "DM Serif Display", "Space Grotesk", serif; font-size: 38px; font-weight: 400; margin: 0 0 6px; }
+      .wrap { width: 100%; max-width: 1680px; margin: 0 auto; padding: 28px 24px 80px; }
+      .title { font-family: "DM Serif Display", "Inter", serif; font-size: 38px; font-weight: 400; margin: 0 0 6px; }
       .sub { color: var(--muted); margin: 0 0 16px; }
       .grid { display: grid; gap: 24px; align-items: start; }
       @media (min-width: 980px) { .grid { grid-template-columns: minmax(520px, 620px) minmax(0,1fr); } }
@@ -354,16 +399,16 @@ function Styles() {
       .card {
         background: var(--card);
         border: 1px solid var(--border-soft);
-        border-radius: 18px;
-        padding: 18px;
-        box-shadow: 0 12px 24px -24px var(--shadow);
+        border-radius: var(--radius-card);
+        padding: 24px;
+        box-shadow: 0 16px 36px -30px var(--shadow);
       }
       .row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; }
       .label { color: var(--muted); font-size: 13px; }
       .theme-dark .row { color: var(--ink); }
       .hr { border-top: 1px solid var(--border); margin: 12px 0; }
-      .pos { color: #187f5a; font-weight: 700; }
-      .neg { color: #b5473c; font-weight: 700; }
+      .pos { color: var(--success); font-weight: 700; }
+      .neg { color: var(--danger); font-weight: 700; }
       .mono { font-variant-numeric: tabular-nums; }
       .theme-dark .mono { color: var(--ink); }
 
@@ -372,21 +417,28 @@ function Styles() {
         top: 0;
         z-index: 5;
         background: var(--card);
-        margin: -18px -18px 12px -18px;
-        padding: 12px 18px 12px;
+        margin: -24px -24px 18px -24px;
+        padding: 14px 24px;
         border-bottom: 1px solid var(--border);
-        border-top-left-radius: 18px;
-        border-top-right-radius: 18px;
+        border-top-left-radius: var(--radius-card);
+        border-top-right-radius: var(--radius-card);
       }
       .bar { display:flex; gap:10px; align-items:center; flex-wrap: wrap; justify-content:flex-end; }
       .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 38px;
         background: var(--card);
         color: var(--ink);
         border: 1px solid var(--border);
         border-radius: 10px;
-        padding: 8px 12px;
+        padding: 8px 14px;
         cursor: pointer;
-        font-weight: 600;
+        font-weight: 700;
+        line-height: 1.2;
+        text-decoration: none;
         transition:
           transform var(--motion-quick) var(--ease-quick),
           box-shadow var(--motion-base) var(--ease-standard),
@@ -395,11 +447,11 @@ function Styles() {
           color var(--motion-quick) ease;
       }
       .theme-dark .btn {
-        background: #172336;
-        border-color: #2b3b52;
+        background: #16221d;
+        border-color: var(--border);
         color: var(--ink);
       }
-      .btn:hover { transform: translateY(-2px); border-color: #cbbfaf; box-shadow: 0 14px 22px -16px var(--shadow); }
+      .btn:hover { transform: translateY(-1px); border-color: rgba(45,90,76,0.35); box-shadow: 0 14px 22px -18px var(--shadow); }
       .theme-dark .btn:hover { border-color: var(--accent); box-shadow: 0 10px 20px -14px var(--shadow); }
       .btn:active { transform: translateY(0) scale(0.985); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -422,16 +474,16 @@ function Styles() {
         color: var(--ink);
         border-color: var(--border);
       }
-      .inputSm:hover, .selectSm:hover { border-color: rgba(44,108,97,0.28); }
-      .theme-dark .inputSm:hover, .theme-dark .selectSm:hover { border-color: rgba(124,196,255,0.34); }
+      .inputSm:hover, .selectSm:hover { border-color: rgba(45,90,76,0.28); }
+      .theme-dark .inputSm:hover, .theme-dark .selectSm:hover { border-color: rgba(116,198,167,0.34); }
       .inputSm:focus, .selectSm:focus {
-        border-color: rgba(44,108,97,0.48);
-        box-shadow: 0 12px 24px -20px rgba(44,108,97,0.35);
+        border-color: rgba(45,90,76,0.48);
+        box-shadow: 0 0 0 3px rgba(45,90,76,0.12);
         transform: translateY(-1px);
       }
       .theme-dark .inputSm:focus, .theme-dark .selectSm:focus {
-        border-color: rgba(124,196,255,0.55);
-        box-shadow: 0 14px 28px -24px rgba(124,196,255,0.32);
+        border-color: rgba(116,198,167,0.55);
+        box-shadow: 0 0 0 3px rgba(116,198,167,0.14);
       }
       .autoWrap { position: relative; flex: 1; min-width: 0; }
       .autoRow { display:flex; gap:10px; align-items:center; }
@@ -462,8 +514,8 @@ function Styles() {
           background-color var(--motion-quick) ease,
           color var(--motion-quick) ease;
       }
-      .autoItem:hover { transform: translateX(2px); background: rgba(124,196,255,0.12); }
-      .theme-dark .autoItem:hover { background: rgba(124,196,255,0.12); }
+      .autoItem:hover { transform: translateX(2px); background: var(--accent-soft); }
+      .theme-dark .autoItem:hover { background: var(--accent-soft); }
       .spinner { width: 14px; height: 14px; border: 2px solid #d6d1c8; border-top-color: var(--accent); border-radius: 50%; display: inline-block; animation: spin 0.8s linear infinite; }
       .errorInline { color: #b5473c; font-size: 12px; margin-top: 6px; }
       @keyframes spin { to { transform: rotate(360deg); } }
@@ -647,27 +699,39 @@ function Styles() {
       }
       .theme-dark .rentmaxOverlay { background: rgba(10, 15, 22, 0.7); }
       .rentmaxOverlayCard {
-        display: flex;
+        display: grid;
+        justify-items: center;
         align-items: center;
-        gap: 10px;
-        padding: 14px 18px;
-        border-radius: 999px;
+        gap: 12px;
+        width: min(360px, calc(100% - 32px));
+        padding: 20px;
+        border-radius: var(--radius-card);
         border: 1px solid var(--border);
         background: var(--card);
         font-weight: 600;
         box-shadow: 0 16px 28px -22px var(--shadow);
         text-align: center;
       }
+      .loadingLines {
+        display: grid;
+        gap: 8px;
+        width: 100%;
+      }
+      .loadingLine {
+        height: 10px;
+        border-radius: 999px;
+      }
       .rentmaxTabs { display:flex; gap:10px; flex-wrap:wrap; margin: 18px 0 6px; }
       .rentmaxTab {
         border: 1px solid var(--border);
-        background: rgba(255,255,255,0.92);
+        background: rgba(255,255,255,0.9);
         color: var(--ink);
-        padding: 8px 16px;
-        border-radius: 999px;
+        padding: 9px 16px;
+        border-radius: 10px;
         font-size: 12px;
         letter-spacing: 0.12em;
         text-transform: uppercase;
+        font-weight: 800;
         cursor: pointer;
         transition:
           transform var(--motion-quick) var(--ease-quick),
@@ -676,10 +740,10 @@ function Styles() {
           background-color var(--motion-quick) ease,
           color var(--motion-quick) ease;
       }
-      .theme-dark .rentmaxTab { background: rgba(18,26,40,0.9); }
-      .rentmaxTabActive { background: var(--accent); border-color: var(--accent); color: #fff; }
-      .rentmaxTab:hover { transform: translateY(-1px); border-color: rgba(44,108,97,0.34); box-shadow: 0 12px 20px -18px var(--shadow); }
-      .theme-dark .rentmaxTab:hover { border-color: rgba(124,196,255,0.42); }
+      .theme-dark .rentmaxTab { background: rgba(13,23,19,0.9); }
+      .rentmaxTabActive { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 14px 22px -18px rgba(45,90,76,0.55); }
+      .rentmaxTab:hover { transform: translateY(-1px); border-color: rgba(45,90,76,0.34); box-shadow: 0 12px 20px -18px var(--shadow); }
+      .theme-dark .rentmaxTab:hover { border-color: rgba(116,198,167,0.42); }
       .rentmaxTab:active { transform: translateY(0) scale(0.985); }
       .cloudBox { border:1px solid var(--border); border-radius:14px; padding:14px; background: var(--card); }
       .cloudTitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.12em; }
@@ -703,49 +767,50 @@ function Styles() {
       .brandMark {
         width: 42px;
         height: 42px;
-        border-radius: 12px;
+        border-radius: 10px;
         display: grid;
         place-items: center;
         font-weight: 700;
         letter-spacing: 0.05em;
-        background: var(--accent-2);
+        background: var(--accent);
         color: #fff;
       }
-      .theme-dark .brandMark { background: var(--accent-2); }
+      .theme-dark .brandMark { background: var(--accent); }
       .brandText { display:flex; flex-direction:column; }
       .brandName { font-family: "DM Serif Display", serif; font-size: 24px; margin: 0; }
       .brandTag { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
       .topLinks { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
       .navTabs {
         display:flex;
-        gap:6px;
-        padding: 6px;
-        border-radius: 999px;
+        gap:4px;
+        padding: 5px;
+        border-radius: 14px;
         border: 1px solid var(--border);
-        background: rgba(255,255,255,0.82);
+        background: rgba(255,255,255,0.86);
         box-shadow: 0 12px 24px -20px var(--shadow);
       }
-      .theme-dark .navTabs { background: rgba(10,15,22,0.9); box-shadow: none; }
+      .theme-dark .navTabs { background: rgba(13,23,19,0.92); box-shadow: none; }
       .navMenuWrap { position: relative; }
       .navBtn {
         border: 0;
         background: transparent;
         color: var(--ink);
-        padding: 6px 12px;
-        border-radius: 999px;
+        padding: 8px 12px;
+        border-radius: 10px;
         cursor: pointer;
         font-weight: 600;
+        white-space: nowrap;
         transition:
           transform var(--motion-quick) var(--ease-quick),
           background-color var(--motion-quick) ease,
           color var(--motion-quick) ease,
           box-shadow var(--motion-base) var(--ease-standard);
       }
-      .navBtn:hover { transform: translateY(-1px); background: rgba(44,108,97,0.08); }
-      .navBtn.active { background: var(--accent-2); color: #fff; }
+      .navBtn:hover { transform: translateY(-1px); background: var(--accent-soft); }
+      .navBtn.active { background: var(--accent); color: #fff; box-shadow: 0 8px 18px -14px rgba(45,90,76,0.72); }
       .theme-dark .navBtn { color: var(--ink); }
-      .theme-dark .navBtn:hover { background: rgba(124,196,255,0.12); }
-      .theme-dark .navBtn.active { background: var(--accent-2); color: #f3f7ff; }
+      .theme-dark .navBtn:hover { background: rgba(116,198,167,0.12); }
+      .theme-dark .navBtn.active { background: var(--accent); color: #f8fbf9; }
       .navMenu {
         position: absolute;
         left: 0;
@@ -776,16 +841,17 @@ function Styles() {
           background-color var(--motion-quick) ease,
           color var(--motion-quick) ease;
       }
-      .navMenuItem:hover { transform: translateX(2px); background: rgba(124,196,255,0.12); }
-      .theme-dark .navMenuItem:hover { background: rgba(124,196,255,0.12); }
+      .navMenuItem:hover { transform: translateX(2px); background: var(--accent-soft); }
+      .theme-dark .navMenuItem:hover { background: var(--accent-soft); }
       .topActions { display:flex; align-items:center; gap:8px; }
       .ghostBtn {
         border: 1px solid var(--border);
-        background: transparent;
+        background: rgba(255,255,255,0.42);
         color: var(--ink);
-        border-radius: 999px;
+        border-radius: 10px;
         padding: 8px 12px;
         cursor: pointer;
+        font-weight: 700;
         transition:
           transform var(--motion-quick) var(--ease-quick),
           box-shadow var(--motion-base) var(--ease-standard),
@@ -795,26 +861,26 @@ function Styles() {
       }
       .ghostBtn:hover {
         transform: translateY(-1px);
-        border-color: rgba(44,108,97,0.3);
-        background: rgba(255,255,255,0.72);
+        border-color: rgba(45,90,76,0.3);
+        background: rgba(255,255,255,0.78);
         box-shadow: 0 12px 22px -18px var(--shadow);
       }
       .ghostBtn:active { transform: translateY(0) scale(0.985); }
       .theme-dark .ghostBtn { color: var(--ink); border-color: var(--border); }
       .theme-dark .ghostBtn:hover {
-        border-color: rgba(124,196,255,0.42);
+        border-color: rgba(116,198,167,0.42);
         background: rgba(17,24,38,0.88);
       }
       .authBtn {
-        border: 1px solid #0f141b;
-        background: #0f141b;
+        border: 1px solid var(--accent);
+        background: var(--accent);
         color: #f8f7f2;
-        border-radius: 999px;
+        border-radius: 10px;
         padding: 8px 14px;
         font-weight: 600;
         cursor: pointer;
       }
-      .theme-dark .authBtn { background: var(--accent-2); color: #f7fbff; border-color: var(--accent-2); }
+      .theme-dark .authBtn { background: var(--accent); color: #f7fbff; border-color: var(--accent); }
       .profileWrap { position: relative; display:flex; align-items:center; gap:8px; }
       .avatarBtn {
         width: 38px;
@@ -832,10 +898,10 @@ function Styles() {
           border-color var(--motion-quick) ease,
           background-color var(--motion-quick) ease;
       }
-      .avatarBtn:hover { transform: translateY(-1px); border-color: rgba(44,108,97,0.32); box-shadow: 0 12px 20px -18px var(--shadow); }
+      .avatarBtn:hover { transform: translateY(-1px); border-color: rgba(45,90,76,0.32); box-shadow: 0 12px 20px -18px var(--shadow); }
       .avatarBtn:active { transform: translateY(0) scale(0.985); }
       .theme-dark .avatarBtn { color: var(--ink); }
-      .theme-dark .avatarBtn:hover { border-color: rgba(124,196,255,0.42); }
+      .theme-dark .avatarBtn:hover { border-color: rgba(116,198,167,0.42); }
       .avatarIcon { width: 20px; height: 20px; }
       .profileMenu {
         position: absolute;
@@ -855,8 +921,8 @@ function Styles() {
         gap: 6px;
         padding: 4px 10px;
         border-radius: 999px;
-        background: rgba(124,196,255,0.15);
-        border: 1px solid rgba(124,196,255,0.6);
+        background: var(--accent-soft);
+        border: 1px solid rgba(45,90,76,0.32);
         color: var(--ink);
         font-size: 11px;
         letter-spacing: 0.12em;
@@ -890,32 +956,34 @@ function Styles() {
 
       .homeHero {
         border: 1px solid var(--border);
-        border-radius: 24px;
-        padding: 28px;
+        border-radius: var(--radius-shell);
+        padding: clamp(22px, 4vw, 34px);
         background:
-          linear-gradient(135deg, rgba(124,196,255,0.22) 0%, rgba(199,222,245,0.9) 56%, rgba(255,255,255,0.98) 100%);
+          radial-gradient(720px 320px at 100% 0%, rgba(45,90,76,0.12), transparent 62%),
+          linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(240,245,242,0.96) 100%);
         display: grid;
         gap: 24px;
       }
       .theme-dark .homeHero {
         background:
-          linear-gradient(135deg, rgba(124,196,255,0.22) 0%, rgba(28,62,96,0.65) 55%, rgba(9,14,20,0.98) 100%);
+          radial-gradient(720px 320px at 100% 0%, rgba(116,198,167,0.14), transparent 62%),
+          linear-gradient(135deg, rgba(17,27,23,0.98) 0%, rgba(12,21,17,0.98) 100%);
       }
       .homeHeroContent { display: grid; gap: 12px; }
       .homeEyebrow { font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--muted); }
-      .homeTitle { font-size: clamp(2rem, 4vw, 3.2rem); margin: 0; }
+      .homeTitle { font-size: clamp(2rem, 5vw, 3.8rem); margin: 0; line-height: 1.02; letter-spacing: 0; }
       .homeSubtitle { font-size: 1.05rem; color: var(--muted); margin: 0; max-width: 520px; }
       .homeActions { display:flex; flex-wrap:wrap; gap:10px; margin-top: 6px; }
       .btnPrimary { background: var(--accent); border-color: var(--accent); color: #fff; }
       .btnPrimary:hover {
         border-color: var(--accent);
-        background: #255c53;
-        box-shadow: 0 18px 28px -20px rgba(44,108,97,0.52);
+        background: #244d40;
+        box-shadow: 0 18px 28px -20px rgba(45,90,76,0.52);
       }
       .theme-dark .btnPrimary:hover {
-        background: #62b3f3;
-        border-color: #62b3f3;
-        color: #0b1726;
+        background: #3b7563;
+        border-color: #3b7563;
+        color: #ffffff;
       }
       .btnDanger { background: #d1584b; border-color: #d1584b; color: #fff; }
       .btnGhost { background: transparent; border-color: var(--border); }
@@ -923,8 +991,8 @@ function Styles() {
       .homeStat {
         background: var(--card);
         border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 14px;
+        border-radius: var(--radius-card);
+        padding: 16px;
       }
       .homeStatLabel { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
       .homeStatValue { font-size: 20px; font-weight: 700; margin-top: 6px; }
@@ -934,10 +1002,11 @@ function Styles() {
         background: rgba(255,255,255,0.92);
         color: var(--ink);
         padding: 8px 16px;
-        border-radius: 999px;
+        border-radius: 10px;
         font-size: 12px;
         letter-spacing: 0.12em;
         text-transform: uppercase;
+        font-weight: 800;
         cursor: pointer;
         transition:
           transform var(--motion-quick) var(--ease-quick),
@@ -946,8 +1015,8 @@ function Styles() {
           background-color var(--motion-quick) ease,
           color var(--motion-quick) ease;
       }
-      .theme-dark .homeTab { background: rgba(18,26,40,0.9); border-color: var(--border); color: var(--ink); }
-      .homeTab:hover { transform: translateY(-1px); border-color: #cbbfaf; box-shadow: 0 10px 18px -18px var(--shadow); }
+      .theme-dark .homeTab { background: rgba(13,23,19,0.9); border-color: var(--border); color: var(--ink); }
+      .homeTab:hover { transform: translateY(-1px); border-color: rgba(45,90,76,0.35); box-shadow: 0 10px 18px -18px var(--shadow); }
       .theme-dark .homeTab:hover { border-color: var(--accent); }
       .homeTabActive { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 12px 20px -18px var(--shadow); }
       .theme-dark .homeTabActive { color: #fff; }
@@ -960,7 +1029,7 @@ function Styles() {
         background: rgba(255,255,255,0.88);
         color: var(--ink);
         padding: 6px 12px;
-        border-radius: 999px;
+        border-radius: 10px;
         font-size: 12px;
         letter-spacing: 0.08em;
         text-transform: uppercase;
@@ -972,26 +1041,104 @@ function Styles() {
           background-color var(--motion-quick) ease,
           color var(--motion-quick) ease;
       }
-      .theme-dark .subTab { background: rgba(18,26,40,0.8); }
-      .subTab:hover { transform: translateY(-1px); border-color: rgba(44,108,97,0.32); box-shadow: 0 10px 18px -18px var(--shadow); }
-      .theme-dark .subTab:hover { border-color: rgba(124,196,255,0.4); }
-      .subTabActive { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+      .theme-dark .subTab { background: rgba(13,23,19,0.8); }
+      .subTab:hover { transform: translateY(-1px); border-color: rgba(45,90,76,0.32); box-shadow: 0 10px 18px -18px var(--shadow); }
+      .theme-dark .subTab:hover { border-color: rgba(116,198,167,0.4); }
+      .subTabActive { background: var(--accent); border-color: var(--accent); color: #fff; }
       .homeGrid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 22px; }
       .homeCard {
         background: var(--card);
         border: 1px solid var(--border-soft);
-        border-radius: 18px;
-        padding: 18px;
+        border-radius: var(--radius-card);
+        padding: 24px;
         box-shadow: 0 12px 24px -24px var(--shadow);
         transition:
           transform var(--motion-base) var(--ease-quick),
           box-shadow var(--motion-soft) var(--ease-standard),
           border-color var(--motion-base) ease;
       }
-      .homeCard:hover { transform: translateY(-2px); box-shadow: 0 18px 30px -26px var(--shadow); border-color: rgba(44,108,97,0.12); }
-      .theme-dark .homeCard:hover { border-color: rgba(124,196,255,0.18); }
+      .homeCard:hover { transform: translateY(-2px); box-shadow: 0 18px 30px -26px var(--shadow); border-color: rgba(45,90,76,0.18); }
+      .theme-dark .homeCard:hover { border-color: rgba(116,198,167,0.2); }
       .homeCardTitle { margin: 0 0 6px; font-size: 17px; }
       .homeCardText { margin: 0; color: var(--muted); font-size: 15px; }
+      .productPreview {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: rgba(255,255,255,0.78);
+        box-shadow: 0 24px 48px -38px var(--shadow);
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+      }
+      .theme-dark .productPreview { background: rgba(17,27,23,0.9); }
+      .productPreviewTop,
+      .productPreviewRow,
+      .productPreviewMetric,
+      .productPreviewFooter {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .productPreviewTitle { font-weight: 800; }
+      .productPreviewMeta { color: var(--muted); font-size: 12px; }
+      .productPreviewTabs { display: flex; gap: 6px; flex-wrap: wrap; }
+      .productPreviewTab {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 8px;
+        font-size: 11px;
+        color: var(--muted);
+        background: var(--surface);
+      }
+      .productPreviewTab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .productPreviewPanel {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        padding: 14px;
+        display: grid;
+        gap: 12px;
+      }
+      .productPreviewMetric {
+        border-bottom: 1px solid var(--border-soft);
+        padding-bottom: 10px;
+      }
+      .productPreviewMetric:last-child { border-bottom: 0; padding-bottom: 0; }
+      .productPreviewLabel {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+      }
+      .productPreviewValue {
+        font-weight: 800;
+        text-align: right;
+      }
+      .rentBandPreview {
+        display: grid;
+        gap: 8px;
+      }
+      .rentBandPreviewRow {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .rentBandPreviewTrack {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--border-soft);
+        overflow: hidden;
+      }
+      .rentBandPreviewFill {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent);
+      }
       .revealBlock {
         opacity: 0;
         transform: translate3d(0, 18px, 0);
@@ -1010,22 +1157,22 @@ function Styles() {
       .marketingCTA {
         position: relative;
         overflow: hidden;
-        border-radius: 28px;
+        border-radius: var(--radius-shell);
         border: 1px solid var(--border-soft);
         box-shadow: 0 24px 50px -36px var(--shadow);
       }
       .marketingHero {
         padding: clamp(28px, 5vw, 44px);
         background:
-          radial-gradient(560px 320px at 0% 0%, rgba(124,196,255,0.26) 0%, rgba(255,255,255,0) 72%),
-          radial-gradient(620px 360px at 100% 0%, rgba(232, 225, 213, 0.95) 0%, rgba(255,255,255,0) 70%),
-          linear-gradient(135deg, rgba(211,223,239,0.9) 0%, rgba(248,247,243,0.98) 56%, rgba(255,255,255,0.98) 100%);
+          radial-gradient(560px 320px at 0% 0%, rgba(45,90,76,0.12) 0%, rgba(255,255,255,0) 72%),
+          radial-gradient(620px 360px at 100% 0%, rgba(148, 163, 184, 0.16) 0%, rgba(255,255,255,0) 70%),
+          linear-gradient(135deg, rgba(255,255,255,0.94) 0%, rgba(242,246,243,0.98) 100%);
       }
       .theme-dark .marketingHero {
         background:
-          radial-gradient(560px 320px at 0% 0%, rgba(124,196,255,0.3) 0%, rgba(11,18,28,0) 72%),
-          radial-gradient(620px 360px at 100% 0%, rgba(42,64,98,0.55) 0%, rgba(11,18,28,0) 70%),
-          linear-gradient(135deg, rgba(19,28,41,0.96) 0%, rgba(11,18,28,0.98) 100%);
+          radial-gradient(560px 320px at 0% 0%, rgba(116,198,167,0.14) 0%, rgba(11,18,28,0) 72%),
+          radial-gradient(620px 360px at 100% 0%, rgba(55,75,67,0.42) 0%, rgba(11,18,28,0) 70%),
+          linear-gradient(135deg, rgba(17,27,23,0.96) 0%, rgba(8,16,13,0.98) 100%);
       }
       .marketingHeroCompact .marketingTitle { max-width: 12ch; }
       .marketingHeroGrid {
@@ -1057,7 +1204,7 @@ function Styles() {
       .marketingTitle,
       .marketingSectionTitle,
       .marketingCTATitle {
-        font-family: "DM Serif Display", "Space Grotesk", serif;
+        font-family: "DM Serif Display", "Inter", serif;
         font-weight: 400;
         line-height: 0.98;
         margin: 0;
@@ -1068,7 +1215,7 @@ function Styles() {
         max-width: 11ch;
       }
       .marketingHeroHome .marketingTitle {
-        font-size: clamp(2.35rem, 4.9vw, 4.35rem);
+        font-size: clamp(2.4rem, 5vw, 4.4rem);
         max-width: 14ch;
       }
       .marketingHeroHome .marketingHeroCopy { gap: 10px; }
@@ -1119,9 +1266,9 @@ function Styles() {
         min-height: 58px;
         padding: 17px 28px;
         font-size: 1.03rem;
-        box-shadow: 0 24px 42px -28px rgba(44,108,97,0.68);
+        box-shadow: 0 24px 42px -28px rgba(45,90,76,0.68);
       }
-      .theme-dark .marketingHeroButton { box-shadow: 0 18px 38px -26px rgba(124,196,255,0.55); }
+      .theme-dark .marketingHeroButton { box-shadow: 0 18px 38px -26px rgba(45,90,76,0.75); }
       .marketingSecondaryButton,
       .marketingGhostButton { background: rgba(255,255,255,0.7); }
       .theme-dark .marketingSecondaryButton,
@@ -1130,7 +1277,7 @@ function Styles() {
       .marketingCard,
       .marketingPlanCard,
       .marketingChecklistItem {
-        border-radius: 20px;
+        border-radius: var(--radius-card);
         border: 1px solid var(--border-soft);
         background: rgba(255,255,255,0.78);
         box-shadow: 0 18px 34px -30px var(--shadow);
@@ -1164,16 +1311,16 @@ function Styles() {
         border-radius: 18px;
       }
       .marketingMetric-accent {
-        background: linear-gradient(145deg, rgba(44,108,97,0.12) 0%, rgba(255,255,255,0.9) 100%);
+        background: linear-gradient(145deg, rgba(45,90,76,0.1) 0%, rgba(255,255,255,0.9) 100%);
       }
       .marketingMetric-soft {
-        background: linear-gradient(145deg, rgba(124,196,255,0.18) 0%, rgba(255,255,255,0.88) 100%);
+        background: linear-gradient(145deg, rgba(99,115,129,0.1) 0%, rgba(255,255,255,0.88) 100%);
       }
       .theme-dark .marketingMetric-accent {
-        background: linear-gradient(145deg, rgba(124,196,255,0.12) 0%, rgba(17,24,38,0.95) 100%);
+        background: linear-gradient(145deg, rgba(116,198,167,0.1) 0%, rgba(17,27,23,0.95) 100%);
       }
       .theme-dark .marketingMetric-soft {
-        background: linear-gradient(145deg, rgba(58,110,167,0.22) 0%, rgba(17,24,38,0.95) 100%);
+        background: linear-gradient(145deg, rgba(99,115,129,0.16) 0%, rgba(17,27,23,0.95) 100%);
       }
       .marketingMetricValue,
       .marketingPanelValue,
@@ -1204,7 +1351,7 @@ function Styles() {
         background: rgba(255,255,255,0.62);
         backdrop-filter: blur(8px);
       }
-      .theme-dark .marketingSection { background: rgba(11,18,28,0.72); }
+      .theme-dark .marketingSection { background: rgba(13,23,19,0.72); }
       .marketingChecklistSection { padding-bottom: 22px; }
       .marketingSectionHeader { display: grid; gap: 10px; margin-bottom: 18px; }
       .marketingSectionHeaderInline {
@@ -1228,13 +1375,13 @@ function Styles() {
         border-radius: 18px;
       }
       .marketingCard-accent {
-        background: linear-gradient(145deg, rgba(44,108,97,0.12) 0%, rgba(255,255,255,0.9) 100%);
+        background: linear-gradient(145deg, rgba(45,90,76,0.1) 0%, rgba(255,255,255,0.9) 100%);
       }
       .marketingCard-soft {
-        background: linear-gradient(145deg, rgba(124,196,255,0.18) 0%, rgba(255,255,255,0.9) 100%);
+        background: linear-gradient(145deg, rgba(99,115,129,0.1) 0%, rgba(255,255,255,0.9) 100%);
       }
       .theme-dark .marketingCard-accent {
-        background: linear-gradient(145deg, rgba(124,196,255,0.12) 0%, rgba(17,24,38,0.95) 100%);
+        background: linear-gradient(145deg, rgba(116,198,167,0.1) 0%, rgba(17,27,23,0.95) 100%);
       }
       .theme-dark .marketingCard-soft {
         background: linear-gradient(145deg, rgba(58,110,167,0.22) 0%, rgba(17,24,38,0.95) 100%);
@@ -1274,12 +1421,12 @@ function Styles() {
         background: rgba(44,108,97,0.1);
       }
       .marketingChecklistItem.isDone {
-        border-color: rgba(44,108,97,0.3);
-        background: rgba(44,108,97,0.08);
+        border-color: rgba(45,90,76,0.3);
+        background: rgba(45,90,76,0.08);
       }
       .theme-dark .marketingChecklistItem.isDone {
-        border-color: rgba(124,196,255,0.32);
-        background: rgba(124,196,255,0.08);
+        border-color: rgba(116,198,167,0.32);
+        background: rgba(116,198,167,0.08);
       }
       .marketingChecklist {
         display: grid;
@@ -1300,8 +1447,8 @@ function Styles() {
         width: 34px;
         height: 34px;
         border-radius: 999px;
-        border: 1px solid rgba(44,108,97,0.24);
-        background: rgba(44,108,97,0.08);
+        border: 1px solid rgba(45,90,76,0.24);
+        background: rgba(45,90,76,0.08);
         color: var(--ink);
         display: grid;
         place-items: center;
@@ -1309,30 +1456,30 @@ function Styles() {
         font-weight: 700;
       }
       .theme-dark .marketingChecklistNumber {
-        border-color: rgba(124,196,255,0.28);
-        background: rgba(124,196,255,0.1);
+        border-color: rgba(116,198,167,0.28);
+        background: rgba(116,198,167,0.1);
       }
       .marketingPanel {
         height: 100%;
         padding: 22px;
-        border-radius: 24px;
+        border-radius: var(--radius-card);
         border: 1px solid var(--border-soft);
         background:
-          radial-gradient(420px 180px at 0% 0%, rgba(124,196,255,0.2) 0%, rgba(255,255,255,0) 72%),
+          radial-gradient(420px 180px at 0% 0%, rgba(45,90,76,0.12) 0%, rgba(255,255,255,0) 72%),
           rgba(255,255,255,0.8);
         display: grid;
         gap: 14px;
       }
       .theme-dark .marketingPanel {
         background:
-          radial-gradient(420px 180px at 0% 0%, rgba(124,196,255,0.18) 0%, rgba(11,18,28,0) 72%),
-          rgba(17,24,38,0.92);
+          radial-gradient(420px 180px at 0% 0%, rgba(116,198,167,0.12) 0%, rgba(11,18,28,0) 72%),
+          rgba(17,27,23,0.92);
       }
       .marketingPanelGrid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
       .marketingCTA {
         padding: clamp(24px, 4vw, 34px);
         background:
-          radial-gradient(480px 220px at 0% 0%, rgba(124,196,255,0.24) 0%, rgba(255,255,255,0) 72%),
+          radial-gradient(480px 220px at 0% 0%, rgba(45,90,76,0.12) 0%, rgba(255,255,255,0) 72%),
           linear-gradient(135deg, rgba(232,238,245,0.95) 0%, rgba(255,255,255,0.98) 100%);
         display: flex;
         flex-wrap: wrap;
@@ -1342,7 +1489,7 @@ function Styles() {
       }
       .theme-dark .marketingCTA {
         background:
-          radial-gradient(480px 220px at 0% 0%, rgba(124,196,255,0.22) 0%, rgba(11,18,28,0) 72%),
+          radial-gradient(480px 220px at 0% 0%, rgba(116,198,167,0.14) 0%, rgba(11,18,28,0) 72%),
           linear-gradient(135deg, rgba(19,28,41,0.96) 0%, rgba(11,18,28,0.98) 100%);
       }
       .marketingPlans { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -1353,15 +1500,15 @@ function Styles() {
         min-height: 100%;
       }
       .marketingPlanCard-accent {
-        border-color: rgba(44,108,97,0.32);
-        box-shadow: 0 26px 46px -36px rgba(44,108,97,0.5);
+        border-color: rgba(45,90,76,0.32);
+        box-shadow: 0 26px 46px -36px rgba(45,90,76,0.5);
       }
       .theme-dark .marketingPlanCard-accent {
-        border-color: rgba(124,196,255,0.32);
-        box-shadow: 0 26px 46px -36px rgba(124,196,255,0.35);
+        border-color: rgba(116,198,167,0.32);
+        box-shadow: 0 26px 46px -36px rgba(116,198,167,0.25);
       }
       .marketingPlanCard-soft {
-        border-color: rgba(124,196,255,0.28);
+        border-color: rgba(99,115,129,0.28);
       }
       .marketingPlanTop {
         display: flex;
@@ -1418,14 +1565,14 @@ function Styles() {
         border-radius: 26px;
         padding: 36px;
         background:
-          radial-gradient(520px 320px at 10% 0%, rgba(124,196,255,0.26) 0%, rgba(255,255,255,0) 70%),
+          radial-gradient(520px 320px at 10% 0%, rgba(45,90,76,0.12) 0%, rgba(255,255,255,0) 70%),
           linear-gradient(135deg, rgba(191,211,236,0.64) 0%, rgba(255,255,255,0.98) 60%);
         display: grid;
         gap: 22px;
       }
       .theme-dark .heroMega {
         background:
-          radial-gradient(520px 320px at 10% 0%, rgba(124,196,255,0.35) 0%, rgba(12,16,24,0) 70%),
+          radial-gradient(520px 320px at 10% 0%, rgba(116,198,167,0.14) 0%, rgba(12,16,24,0) 70%),
           linear-gradient(135deg, rgba(58,92,140,0.4) 0%, rgba(10,15,22,0.98) 60%);
       }
       .heroMegaTitle { font-size: clamp(2.6rem, 4.8vw, 4rem); margin: 0; }
@@ -1459,14 +1606,14 @@ function Styles() {
       .preferenceBox .selectSm { width: 100%; }
       .premiumBanner {
         border-radius: 18px;
-        border: 1px solid rgba(124,196,255,0.45);
+        border: 1px solid rgba(116,198,167,0.45);
         padding: 16px 18px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         background:
-          radial-gradient(320px 160px at 0% 0%, rgba(124,196,255,0.35) 0%, rgba(12,16,24,0) 70%),
+          radial-gradient(320px 160px at 0% 0%, rgba(116,198,167,0.2) 0%, rgba(12,16,24,0) 70%),
           linear-gradient(120deg, rgba(18,26,40,0.8) 0%, rgba(10,14,20,0.98) 60%);
         color: #f7fbff;
         box-shadow: 0 20px 50px -30px rgba(0,0,0,0.7);
@@ -1505,15 +1652,29 @@ function Styles() {
       .snapshotLabel { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
       .metricGrid { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
       .metricGridCompact { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
-      .metricCard { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--card); }
-      .metricValue { font-size: 18px; font-weight: 700; }
+      .metricCard {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        padding: 16px;
+        background: var(--surface);
+        transition: transform var(--motion-quick) var(--ease-quick), box-shadow var(--motion-base) var(--ease-standard), border-color var(--motion-quick) ease;
+      }
+      .metricCard:hover { transform: translateY(-1px); border-color: rgba(45,90,76,0.22); box-shadow: 0 16px 26px -24px var(--shadow); }
+      .metricValue { font-size: clamp(1.08rem, 1.8vw, 1.45rem); font-weight: 800; letter-spacing: 0; }
       .metricHint { font-size: 12px; color: var(--muted); margin-top: 4px; }
       .analysisCards { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
-      .analysisCard { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--card); }
-      .analysisValue { font-size: 18px; font-weight: 700; }
+      .analysisCard {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        padding: 16px;
+        background: var(--surface);
+        transition: transform var(--motion-quick) var(--ease-quick), box-shadow var(--motion-base) var(--ease-standard), border-color var(--motion-quick) ease;
+      }
+      .analysisCard:hover { transform: translateY(-1px); border-color: rgba(45,90,76,0.22); box-shadow: 0 16px 26px -24px var(--shadow); }
+      .analysisValue { font-size: clamp(1.08rem, 1.8vw, 1.42rem); font-weight: 800; }
       .analysisHint { font-size: 12px; color: var(--muted); margin-top: 4px; }
       .analysisSplit { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
-      .analysisPanel { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: var(--card); }
+      .analysisPanel { border: 1px solid var(--border-soft); border-radius: var(--radius-card); padding: 16px; background: var(--surface); }
       .analysisPanelHeader { display:flex; align-items:center; justify-content:space-between; gap: 10px; margin-bottom: 8px; }
       .analysisList { display:grid; gap: 6px; }
       .analysisRow { display:flex; align-items:center; justify-content:space-between; gap: 12px; font-size: 13px; }
@@ -1531,6 +1692,74 @@ function Styles() {
       .breakdownGrid .row { padding: 6px 0; }
       .breakdownWide { grid-column: 1 / -1; }
       .underwritingSplit { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+      .underwritingWorkspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
+        gap: 18px;
+        align-items: start;
+      }
+      .underwritingInputs {
+        display: grid;
+        gap: 18px;
+      }
+      .underwritingPanel,
+      .underwritingResultsPanel {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        padding: 18px;
+      }
+      .underwritingResultsPanel {
+        position: sticky;
+        top: 92px;
+        display: grid;
+        gap: 16px;
+      }
+      .liveMetricHero {
+        border: 1px solid rgba(45,90,76,0.22);
+        border-radius: var(--radius-card);
+        padding: 16px;
+        background: linear-gradient(145deg, rgba(45,90,76,0.1), rgba(255,255,255,0.66));
+      }
+      .theme-dark .liveMetricHero { background: linear-gradient(145deg, rgba(116,198,167,0.08), rgba(17,27,23,0.66)); }
+      .liveMetricValue {
+        margin-top: 4px;
+        font-size: clamp(1.8rem, 3vw, 2.5rem);
+        font-weight: 800;
+        line-height: 1;
+      }
+      .liveMetricMeta {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 8px;
+      }
+      .rentBandGrid {
+        display: grid;
+        gap: 10px;
+      }
+      .rentBandRow {
+        display: grid;
+        grid-template-columns: 76px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .rentBandTrack {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--border-soft);
+        overflow: hidden;
+      }
+      .rentBandFill {
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent);
+      }
+      .underwritingResultGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
       .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
       .fieldStack { display: grid; gap: 6px; }
       .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
@@ -1543,6 +1772,39 @@ function Styles() {
         text-transform: uppercase;
         color: var(--muted);
         background: var(--card);
+      }
+      .chartGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .chartCard {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        padding: 16px;
+        min-height: 270px;
+      }
+      .chartTitle {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+      .chartEmpty {
+        border: 1px dashed var(--border);
+        border-radius: var(--radius-card);
+        padding: 18px;
+        color: var(--muted);
+        background: var(--surface);
+        text-align: center;
+      }
+      .previewGrid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       }
       .reportMeta { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; }
       .reportRow { display:flex; justify-content:space-between; gap: 10px; }
@@ -1557,7 +1819,7 @@ function Styles() {
         padding: 32px;
         border: 1px solid var(--border);
         background:
-          radial-gradient(420px 240px at 10% 0%, rgba(124,196,255,0.45) 0%, rgba(12,16,24,0) 70%),
+          radial-gradient(420px 240px at 10% 0%, rgba(116,198,167,0.22) 0%, rgba(12,16,24,0) 70%),
           radial-gradient(520px 280px at 100% 0%, rgba(98,255,204,0.4) 0%, rgba(12,16,24,0) 70%),
           linear-gradient(135deg, rgba(60,88,140,0.35) 0%, rgba(18,24,36,0.9) 55%, rgba(8,12,18,1) 100%);
         color: #f7fbff;
@@ -1571,8 +1833,8 @@ function Styles() {
         gap: 10px;
         padding: 6px 14px;
         border-radius: 999px;
-        background: rgba(124,196,255,0.18);
-        border: 1px solid rgba(124,196,255,0.45);
+        background: rgba(116,198,167,0.18);
+        border: 1px solid rgba(116,198,167,0.45);
         text-transform: uppercase;
         letter-spacing: 0.18em;
         font-size: 11px;
@@ -1602,7 +1864,7 @@ function Styles() {
       .premiumBadge {
         border-radius: 16px;
         padding: 14px;
-        border: 1px solid rgba(124,196,255,0.4);
+        border: 1px solid rgba(116,198,167,0.4);
         background: rgba(10,16,24,0.85);
       }
       .premiumStats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 20px; }
@@ -1728,7 +1990,7 @@ function Styles() {
         margin-top: 14px;
         border: 1px solid var(--border-soft);
         border-radius: 14px;
-        background: rgba(124,196,255,0.08);
+        background: rgba(45,90,76,0.08);
         padding: 12px;
         display: grid;
         gap: 10px;
@@ -1758,7 +2020,7 @@ function Styles() {
       .passwordFill {
         height: 100%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #b5473c 0%, #dba55b 55%, #2c6c61 100%);
+        background: linear-gradient(90deg, #b5473c 0%, #dba55b 55%, #2D5A4C 100%);
       }
       .passwordHint { font-size: 12px; color: var(--muted); }
 
@@ -1912,14 +2174,14 @@ function Styles() {
       .jobItem { border:1px solid var(--border); border-radius:12px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
       .jobStatus { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; padding:2px 8px; border-radius:999px; border:1px solid transparent; }
       .jobStatus.running { background: rgba(76,125,177,0.18); border-color: rgba(76,125,177,0.45); }
-      .jobStatus.completed { background: rgba(44,108,97,0.16); border-color: rgba(44,108,97,0.4); }
+      .jobStatus.completed { background: rgba(45,90,76,0.16); border-color: rgba(45,90,76,0.4); }
       .jobStatus.error { background: rgba(197,78,78,0.16); border-color: rgba(197,78,78,0.4); }
 
       .pagination { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
       .pageInfo { font-size:12px; color: var(--muted); }
 
       .contrastBadge { display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; border:1px solid transparent; }
-      .contrastGood { background: rgba(44,108,97,0.16); border-color: rgba(44,108,97,0.4); }
+      .contrastGood { background: rgba(45,90,76,0.16); border-color: rgba(45,90,76,0.4); }
       .contrastWarn { background: rgba(219,165,91,0.2); border-color: rgba(219,165,91,0.5); }
       .contrastBad { background: rgba(197,78,78,0.18); border-color: rgba(197,78,78,0.45); }
 
@@ -2748,22 +3010,15 @@ function MobileUnderwritingWizard({ values, setField, setFieldExternal, step, on
 }
 
 function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
-  const heroMetrics = [
-    {
-      label: "Local comps",
-      value: "Right rent from nearby listings",
-      tone: "accent",
-    },
-    {
-      label: "Cash flow",
-      value: "Monthly returns in one clean view",
-      tone: "default",
-    },
-    {
-      label: "ROI",
-      value: "ROI you can scan before you commit",
-      tone: "soft",
-    },
+  const previewMetrics = [
+    { label: "Rent position", value: "Market supported" },
+    { label: "Cash flow", value: "Visible while editing" },
+    { label: "Portfolio", value: "Saved and comparable" },
+  ];
+  const rentBands = [
+    { label: "Low", width: 48, tone: "soft" },
+    { label: "Market", width: 72, tone: "accent" },
+    { label: "Stretch", width: 88, tone: "strong" },
   ];
   const onboardingComplete = checklistItems.every((item) => item.done);
 
@@ -2772,19 +3027,17 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
       <RevealBlock className="marketingHero marketingHeroHome" delay={40} startVisible>
         <div className="marketingHeroGrid">
           <div className="marketingHeroCopy">
-            <div className="marketingKicker">Built for small landlords</div>
-            <h1 className="marketingTitle">
-              RentMax helps small landlords price rent, see cash flow, and move faster on good deals.
-            </h1>
-            <p className="marketingMicrocopy">
-              Compare local rent, monthly cash flow, and ROI in one calm workflow.
+            <div className="marketingKicker">Rental market intelligence</div>
+            <h1 className="marketingTitle">RentMax helps small landlords underwrite rentals with better numbers.</h1>
+            <p className="marketingLead">
+              A cleaner underwriting workspace for rental pricing, cash-flow pressure tests, saved reports, and WealthMax portfolio tracking.
             </p>
             <div className="marketingActionRow">
               <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
                 Start Analysis
               </button>
               <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
-                Dashboard
+                Add Holding
               </button>
               {!isSignedIn ? (
                 <button className="ghostBtn marketingGhostButton" type="button" onClick={onShowAuth}>
@@ -2794,16 +3047,48 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
             </div>
           </div>
 
-          <div className="marketingHeroAside">
-            {heroMetrics.map((metric) => (
-              <MarketingMetricCard
-                key={metric.label}
-                label={metric.label}
-                value={metric.value}
-                tone={metric.tone}
-                compact
-              />
-            ))}
+          <div className="productPreview" aria-label="RentMax product preview">
+            <div className="productPreviewTop">
+              <div>
+                <div className="productPreviewTitle">Underwriting workspace</div>
+                <div className="productPreviewMeta">Live deal readout</div>
+              </div>
+              <span className="statusPill statusActive">Active</span>
+            </div>
+            <div className="productPreviewTabs">
+              <span className="productPreviewTab active">Underwrite</span>
+              <span className="productPreviewTab">Compare</span>
+              <span className="productPreviewTab">Track</span>
+            </div>
+            <div className="productPreviewPanel">
+              {previewMetrics.map((metric) => (
+                <div key={metric.label} className="productPreviewMetric">
+                  <span className="productPreviewLabel">{metric.label}</span>
+                  <span className="productPreviewValue">{metric.value}</span>
+                </div>
+              ))}
+            </div>
+            <div className="rentBandPreview">
+              {rentBands.map((band) => (
+                <div key={band.label} className="rentBandPreviewRow">
+                  <span>{band.label}</span>
+                  <span className="rentBandPreviewTrack">
+                    <span
+                      className="rentBandPreviewFill"
+                      style={{
+                        width: `${band.width}%`,
+                        opacity: band.tone === "soft" ? 0.55 : band.tone === "strong" ? 1 : 0.82,
+                      }}
+                    />
+                  </span>
+                  <span>{band.tone === "accent" ? "Target" : "Range"}</span>
+                </div>
+              ))}
+            </div>
+            <div className="productPreviewFooter">
+              <span className="productPreviewMeta">Reports, exports, holdings</span>
+              <span className="productPreviewMeta">Unified UI</span>
+            </div>
           </div>
         </div>
       </RevealBlock>
@@ -2834,151 +3119,87 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
       ) : null}
 
       <RevealBlock className="marketingSection" delay={120}>
-        <div className="marketingSectionGrid">
-          <div className="marketingSectionCopy">
-            <div className="marketingSectionEyebrow">Right rent</div>
-            <h2 className="marketingSectionTitle">See the market before you set the listing.</h2>
-            <p className="marketingSectionLead">
-              Pull nearby comps, spot pricing gaps, and land on a realistic low, mid, or stretch rent without bouncing between tabs.
-            </p>
-            <div className="marketingChecklist">
-              <div className="marketingChecklistRow">
-                <span className="marketingChecklistNumber">1</span>
-                <p>Check local comps instead of relying on broad market averages.</p>
-              </div>
-              <div className="marketingChecklistRow">
-                <span className="marketingChecklistNumber">2</span>
-                <p>See where your target rent sits versus the market before you list or renew.</p>
-              </div>
-              <div className="marketingChecklistRow">
-                <span className="marketingChecklistNumber">3</span>
-                <p>Adjust quickly when the neighborhood is soft, tight, or moving fast.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="marketingCardGrid">
-            <MarketingCard
-              eyebrow="Comp set"
-              title="Local comps that actually matter"
-              text="Stay focused on nearby rentals with useful pricing context instead of generic averages."
-              accent="accent"
-            />
-            <MarketingCard
-              eyebrow="Rent band"
-              title="Low, mid, and stretch in one view"
-              text="Set a realistic floor, aim for market, or test the upside without rebuilding your model."
-            />
-            <MarketingCard
-              eyebrow="Pricing gap"
-              title="Catch underpriced and overreaching deals"
-              text="Compare your target against comps fast so you know when a number is off."
-              accent="soft"
-            />
-          </div>
+        <div className="marketingSectionHeader">
+          <div className="marketingSectionEyebrow">Platform workflow</div>
+          <h2 className="marketingSectionTitle">From rent signal to portfolio decision.</h2>
+          <p className="marketingSectionLead">
+            RentMax keeps the core rental workflow compact: market-backed rent, operating assumptions, return metrics, saved reports, and portfolio context.
+          </p>
+        </div>
+        <div className="marketingCardGrid marketingCardGridWide">
+          <MarketingCard
+            eyebrow="RentMax"
+            title="Underwrite with the market in view"
+            text="Compare rent bands, expenses, financing, and risk flags without switching tools."
+            accent="accent"
+          />
+          <MarketingCard
+            eyebrow="Reports"
+            title="Save decisions as clean records"
+            text="Keep property assumptions, outputs, notes, and exports organized for later review."
+          />
+          <MarketingCard
+            eyebrow="WealthMax"
+            title="Track holdings beside properties"
+            text="Bring saved rentals and manual positions into one portfolio dashboard."
+            accent="soft"
+          />
+          <MarketingCard
+            eyebrow="Consistency"
+            title="Move through one unified interface"
+            text="RentMax and WealthMax now share navigation, actions, tabs, tables, and loading states."
+          />
         </div>
       </RevealBlock>
 
       <RevealBlock className="marketingSection" delay={150}>
         <div className="marketingSectionGrid marketingSectionGridReverse">
           <div className="marketingPanel">
-            <div className="marketingPanelEyebrow">Cash flow</div>
-            <div className="marketingPanelValue">One monthly view</div>
+            <div className="marketingPanelEyebrow">Decision model</div>
+            <div className="marketingPanelValue">Edit once, read everywhere</div>
             <p className="marketingPanelText">
-              Rent, vacancy, taxes, insurance, maintenance, and financing stay in one clean model so you can see what the property really earns.
+              Every assumption feeds the same live results, saved-report library, comparison charts, and WealthMax real-estate positions.
             </p>
             <div className="marketingPanelGrid">
               <MarketingMetricCard
-                label="Rent target"
-                value="Market-backed"
-                detail="Price with the comp set in view."
+                label="Inputs"
+                value="Property + financing"
+                detail="Core assumptions stay grouped and editable."
                 tone="accent"
               />
               <MarketingMetricCard
-                label="Expense drag"
-                value="Fully visible"
-                detail="Vacancy and operating costs in the same decision."
+                label="Outputs"
+                value="Cash flow + ROI"
+                detail="Important results stay visible while you work."
               />
               <MarketingMetricCard
-                label="Monthly outcome"
-                value="Fast to read"
-                detail="Know if the deal works before you commit."
+                label="Portfolio"
+                value="Holdings + reports"
+                detail="Real estate and market assets share one view."
                 tone="soft"
               />
             </div>
           </div>
 
           <div className="marketingSectionCopy">
-            <div className="marketingSectionEyebrow">Cash flow</div>
-            <h2 className="marketingSectionTitle">Pressure-test monthly returns before you commit.</h2>
+            <div className="marketingSectionEyebrow">Why it matters</div>
+            <h2 className="marketingSectionTitle">Less spreadsheet friction, more underwriting clarity.</h2>
             <p className="marketingSectionLead">
-              See how rent, vacancy, financing, and operating costs change the monthly picture so you can move forward with fewer surprises.
+              The app is built for repeated rental decisions: quick enough for screening, structured enough for saved reports, and dense enough for portfolio review.
             </p>
             <div className="marketingInfoGrid">
               <MarketingCard
-                eyebrow="Vacancy"
-                title="Know the downside before it hits"
-                text="Model softer occupancy and see whether the property still supports the plan."
+                eyebrow="Scan"
+                title="Important numbers are easier to compare"
+                text="Rent, cash flow, cap rate, DSCR, and cash invested sit in a consistent hierarchy."
               />
               <MarketingCard
-                eyebrow="Expenses"
-                title="Keep recurring costs in view"
-                text="Taxes, insurance, HOA, maintenance, and management stay in the same workflow."
+                eyebrow="Act"
+                title="Primary actions are predictable"
+                text="Buttons, tabs, active states, and exports use one interaction pattern across modules."
               />
             </div>
           </div>
-        </div>
-      </RevealBlock>
-
-      <RevealBlock className="marketingSection" delay={180}>
-        <div className="marketingSectionHeader">
-          <div className="marketingSectionEyebrow">ROI</div>
-          <h2 className="marketingSectionTitle">Move from address to return without losing the thread.</h2>
-          <p className="marketingSectionLead">
-            Every assumption, return metric, and saved report stays organized so you can compare options quickly and share the right deal with confidence.
-          </p>
-        </div>
-        <div className="marketingCardGrid marketingCardGridWide">
-          <MarketingCard
-            eyebrow="Return snapshot"
-            title="See cap rate and cash-on-cash fast"
-            text="Review the core return numbers without hunting through a spreadsheet."
-            accent="accent"
-          />
-          <MarketingCard
-            eyebrow="Scenario compare"
-            title="Test rent cases side by side"
-            text="Save multiple assumptions, compare outcomes, and keep the best version."
-          />
-          <MarketingCard
-            eyebrow="Saved reports"
-            title="Keep clean records for each property"
-            text="Return to deals later with the same math, context, and notes still attached."
-            accent="soft"
-          />
-          <MarketingCard
-            eyebrow="Sharing"
-            title="Export something a lender or partner can actually read"
-            text="Produce a cleaner output without manual cleanup before you send it on."
-          />
-        </div>
-      </RevealBlock>
-
-      <RevealBlock className="marketingCTA" delay={210}>
-        <div>
-          <div className="marketingSectionEyebrow">Ready</div>
-          <h2 className="marketingCTATitle">Start the next rental with better numbers.</h2>
-          <p className="marketingCTAText">
-            Start an analysis to price the deal, or open the dashboard to keep your portfolio organized.
-          </p>
-        </div>
-        <div className="marketingActionRow marketingActionRowCompact">
-          <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
-            Start Analysis
-          </button>
-          <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
-            Dashboard
-          </button>
         </div>
       </RevealBlock>
     </div>
@@ -4603,8 +4824,6 @@ export default function App() {
       return [];
     }
   });
-  const [rentmaxMenuOpen, setRentmaxMenuOpen] = useState(false);
-  const [wealthmaxMenuOpen, setWealthmaxMenuOpen] = useState(false);
   const globalSearchRef = useRef(null);
   const undoTimerRef = useRef(null);
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
@@ -4706,8 +4925,6 @@ export default function App() {
       setWealthTab(nextWealthTab);
     }
     setView(next);
-    setRentmaxMenuOpen(false);
-    setWealthmaxMenuOpen(false);
     if (typeof window !== "undefined") {
       const nextPath = getPathForView(next, { wealthTab: nextWealthTab });
       if (window.location.pathname !== nextPath) {
@@ -7334,9 +7551,9 @@ export default function App() {
 
   const expenseMix = useMemo(() => {
     const items = [
-      { label: "Debt service", value: calc.monthlyPI, color: "#1f3e44" },
+      { label: "Debt service", value: calc.monthlyPI, color: "#1E3D34" },
       { label: "Taxes", value: calc.taxMonthly, color: "#b08b5b" },
-      { label: "Ops + PMI", value: calc.otherFixed, color: "#2c6c61" },
+      { label: "Ops + PMI", value: calc.otherFixed, color: "#2D5A4C" },
     ];
     const total = items.reduce((sum, item) => sum + item.value, 0);
     return {
@@ -7538,7 +7755,10 @@ export default function App() {
 
   /* ----- Right-card finance inputs (masked on blur) ----- */
   const maskOnBlur = (key) => (e) => setFieldExternal(key, maskThousands(e.target.value));
-  const unmaskOnFocus = (key) => (e) => setFieldExternal(key, String(e.target.value).replace(/,/g,""));
+  const unmaskOnFocus = (key) => (e) => {
+    clearStickyFocus();
+    setFieldExternal(key, String(e.target.value).replace(/,/g,""));
+  };
 
   const summaryLines = useMemo(() => {
     if (!aiSummary) return [];
@@ -7741,8 +7961,8 @@ export default function App() {
   const isDark = resolvedTheme === "dark";
   const chartText = isDark ? "#f8fafc" : "#1d1f22";
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
-  const chartBarA = isDark ? "#7cc4ff" : "#2c6c61";
-  const chartBarB = isDark ? "#9ad8ff" : "#1f3e44";
+  const chartBarA = isDark ? "#74C6A7" : "#2D5A4C";
+  const chartBarB = isDark ? "#9AD8BE" : "#1E3D34";
   const exportLimit = hasPremier ? Infinity : (isPro ? PRO_EXPORT_LIMIT : FREE_EXPORT_LIMIT);
   const autofillLimit = hasPremier ? Infinity : (isPro ? PRO_AUTOFILL_LIMIT : FREE_AUTOFILL_LIMIT);
   const exportsLeft = exportLimit === Infinity ? null : Math.max(0, exportLimit - usage.exports);
@@ -7853,8 +8073,8 @@ export default function App() {
   ];
   const brandStyles = (activeBrand?.accent || activeBrand?.accent2)
     ? {
-        "--accent": activeBrand.accent || "#2c6c61",
-        "--accent-2": activeBrand.accent2 || activeBrand.accent || "#1f3e44",
+        "--accent": activeBrand.accent || "#2D5A4C",
+        "--accent-2": activeBrand.accent2 || activeBrand.accent || "#1E3D34",
       }
     : undefined;
 
@@ -7881,74 +8101,29 @@ export default function App() {
                 <button className={`navBtn ${view === "home" ? "active" : ""}`} type="button" onClick={() => setPage("home")}>
                   Home
                 </button>
-                <div className="navMenuWrap">
-                  <button
-                    className={`navBtn ${["rentmax","reports","insights"].includes(view) ? "active" : ""}`}
-                    type="button"
-                    onClick={() => {
-                      setRentmaxMenuOpen((v) => !v);
-                      setWealthmaxMenuOpen(false);
-                    }}
-                  >
-                    RentMax
-                  </button>
-                  {rentmaxMenuOpen && (
-                    <div className="navMenu">
-                      <button className="navMenuItem" type="button" onClick={() => setPage("rentmax")}>
-                        Start Analysis
-                      </button>
-                      <button className="navMenuItem" type="button" onClick={() => setPage("reports")}>
-                        Reports
-                      </button>
-                      <button className="navMenuItem" type="button" onClick={() => setPage("insights")}>
-                        Insights
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div className="navMenuWrap">
-                  <button
-                    className={`navBtn ${view === "wealthmax" ? "active" : ""}`}
-                    type="button"
-                    onClick={() => {
-                      setWealthmaxMenuOpen((v) => !v);
-                      setRentmaxMenuOpen(false);
-                    }}
-                  >
-                    WealthMax
-                  </button>
-                  {wealthmaxMenuOpen && (
-                    <div className="navMenu">
-                      <button
-                        className="navMenuItem"
-                        type="button"
-                        onClick={() => {
-                          setPage("wealthmax", { wealthTab: "overview" });
-                        }}
-                      >
-                        Dashboard
-                      </button>
-                      <button
-                        className="navMenuItem"
-                        type="button"
-                        onClick={() => {
-                          setPage("wealthmax", { wealthTab: "holdings" });
-                        }}
-                      >
-                        Holdings
-                      </button>
-                      <button
-                        className="navMenuItem"
-                        type="button"
-                        onClick={() => {
-                          setPage("wealthmax", { wealthTab: "properties" });
-                        }}
-                      >
-                        Properties
-                      </button>
-                    </div>
-                  )}
-                </div>
+                <button className={`navBtn ${view === "rentmax" ? "active" : ""}`} type="button" onClick={() => setPage("rentmax")}>
+                  RentMax
+                </button>
+                <button className={`navBtn ${view === "reports" ? "active" : ""}`} type="button" onClick={() => setPage("reports")}>
+                  Reports
+                </button>
+                <button className={`navBtn ${view === "insights" ? "active" : ""}`} type="button" onClick={() => setPage("insights")}>
+                  Insights
+                </button>
+                <button
+                  className={`navBtn ${view === "wealthmax" && wealthTab !== "holdings" ? "active" : ""}`}
+                  type="button"
+                  onClick={() => setPage("wealthmax", { wealthTab: "overview" })}
+                >
+                  WealthMax
+                </button>
+                <button
+                  className={`navBtn ${view === "wealthmax" && wealthTab === "holdings" ? "active" : ""}`}
+                  type="button"
+                  onClick={() => setPage("wealthmax", { wealthTab: "holdings" })}
+                >
+                  Holdings
+                </button>
                 <button className={`navBtn ${view === "pricing" ? "active" : ""}`} type="button" onClick={() => setPage("pricing")}>
                   Pricing
                 </button>
@@ -8494,7 +8669,7 @@ export default function App() {
         )}
 
         {showTourCard && (
-          <div className="tourCard" role="dialog" aria-live="polite">
+          <div className="tourCard" role="status" aria-live="polite">
             <div style={{ fontWeight: 700 }}>{currentTour.title}</div>
             <div className="limitNote">{currentTour.body}</div>
             <div className="reportActions">
@@ -8509,7 +8684,7 @@ export default function App() {
         {view === "home" ? (
           <Home
             onLaunchRentmax={() => setPage("rentmax")}
-            onLaunchWealthmax={() => setPage("wealthmax", { wealthTab: "overview" })}
+            onLaunchWealthmax={() => setPage("wealthmax", { wealthTab: "holdings" })}
             onShowAuth={() => setShowAuthModal(true)}
             isSignedIn={Boolean(user)}
             showChecklist={showChecklist && !checklistDone}
@@ -8525,7 +8700,7 @@ export default function App() {
             orgId={activeOrgId}
             locale={locale}
             currency={currency}
-            theme={theme}
+            theme={resolvedTheme}
             propertyReports={scenariosForOrg}
             onOpenProperty={(id) => {
               loadScenario(id);
@@ -8597,6 +8772,7 @@ export default function App() {
             onContactSupport={() => setPage("contact")}
             emailVerified={emailVerified}
             onResendVerification={() => resendVerificationEmail(user?.email)}
+            locale={locale}
             currency={currency}
             unitSystem={unitSystem}
             onLocaleChange={setLocale}
@@ -8855,138 +9031,221 @@ export default function App() {
     />
   )}
   <div className="sectionRule" />
-  <div className="underwritingSplit">
-    <div className="desktopUnderwritingForm">
-      <div className="sectionEyebrow">Property specs</div>
-      <Inputs
-        values={form}
-        setField={setField}
-        activeField={activeField}
-        selection={selection}
-        onFocusField={setActiveField}
-        errors={inlineErrors}
-        readOnly={isReadOnly}
-        areaLabel={areaLabel}
-      />
-    </div>
-    <div className="desktopUnderwritingForm">
-      <div className="sectionEyebrow">Financing & leverage</div>
-      <div className="financeGrid">
-        <label className="fieldStack">
-          <span className="label">Purchase Price</span>
-          <input
-            className="inputSm mono"
-            type="text"
-            inputMode="numeric"
-            dir="ltr"
-            value={form.purchasePrice}
-            onFocus={unmaskOnFocus("purchasePrice")}
-            onBlur={maskOnBlur("purchasePrice")}
-            onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
-            disabled={isReadOnly}
+  <div className="desktopUnderwritingForm">
+    <div className="underwritingWorkspace">
+      <div className="underwritingInputs">
+        <div className="underwritingPanel">
+          <div className="sectionEyebrow">Property specs</div>
+          <Inputs
+            values={form}
+            setField={setField}
+            activeField={activeField}
+            selection={selection}
+            onFocusField={setActiveField}
+            errors={inlineErrors}
+            readOnly={isReadOnly}
+            areaLabel={areaLabel}
           />
-        </label>
-        <label className="fieldStack">
-          <span className="label">Down %</span>
-          <input
-            className="inputSm mono"
-            type="text"
-            inputMode="numeric"
-            value={form.downPct}
-            onChange={(e) => setFieldExternal("downPct", e.target.value)}
-            disabled={isReadOnly}
-          />
-        </label>
-        <label className="fieldStack">
-          <span className="label">Rate %</span>
-          <input
-            className="inputSm mono"
-            type="text"
-            inputMode="numeric"
-            value={form.ratePct}
-            onChange={(e) => setFieldExternal("ratePct", e.target.value)}
-            disabled={isReadOnly}
-          />
-        </label>
-        <label className="fieldStack">
-          <span className="label">Term (years)</span>
-          <input
-            className="inputSm mono"
-            type="text"
-            inputMode="numeric"
-            value={form.termYears}
-            onChange={(e) => setFieldExternal("termYears", e.target.value)}
-            disabled={isReadOnly}
-          />
-        </label>
-        <label className="fieldStack">
-          <span className="label">PMI % (annual)</span>
-          <input
-            className="inputSm mono"
-            type="text"
-            inputMode="numeric"
-            value={form.pmiAnnualPct}
-            onChange={(e) => setFieldExternal("pmiAnnualPct", e.target.value)}
-            disabled={isReadOnly}
-          />
-        </label>
-        <label className="fieldStack">
-          <span className="label">Closing %</span>
-          <input
-            className="inputSm mono"
-            type="text"
-            inputMode="numeric"
-            value={form.closingCostPct}
-            onChange={(e) => setFieldExternal("closingCostPct", e.target.value)}
-            disabled={isReadOnly}
-          />
-        </label>
-        <label className="fieldStack">
-          <span className="label">Use Loan</span>
-          <select
-            className="selectSm"
-            value={form.useLoan}
-            onChange={(e) => setFieldExternal("useLoan", e.target.value)}
-            disabled={isReadOnly}
-          >
-            <option value="1">Yes</option>
-            <option value="0">No (use P&I field)</option>
-          </select>
-        </label>
-        <label className="fieldStack">
-          <span className="label">CapEx (annual)</span>
-          <input
-            className="inputSm mono"
-            type="text"
-            inputMode="numeric"
-            value={form.capexAnnual}
-            onFocus={unmaskOnFocus("capexAnnual")}
-            onBlur={maskOnBlur("capexAnnual")}
-            onChange={(e) => setFieldExternal("capexAnnual", e.target.value)}
-            placeholder="0"
-            disabled={isReadOnly}
-          />
-        </label>
+        </div>
+        <div className="underwritingPanel">
+          <div className="sectionEyebrow">Financing & leverage</div>
+          <div className="financeGrid">
+            <label className="fieldStack">
+              <span className="label">Purchase Price</span>
+              <input
+                className="inputSm mono"
+                type="text"
+                inputMode="numeric"
+                dir="ltr"
+                value={form.purchasePrice}
+                onFocus={unmaskOnFocus("purchasePrice")}
+                onBlur={maskOnBlur("purchasePrice")}
+                onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
+                disabled={isReadOnly}
+              />
+            </label>
+            <label className="fieldStack">
+              <span className="label">Down %</span>
+              <input
+                className="inputSm mono"
+                type="text"
+                inputMode="numeric"
+                value={form.downPct}
+                onFocus={clearStickyFocus}
+                onChange={(e) => setFieldExternal("downPct", e.target.value)}
+                disabled={isReadOnly}
+              />
+            </label>
+            <label className="fieldStack">
+              <span className="label">Rate %</span>
+              <input
+                className="inputSm mono"
+                type="text"
+                inputMode="numeric"
+                value={form.ratePct}
+                onFocus={clearStickyFocus}
+                onChange={(e) => setFieldExternal("ratePct", e.target.value)}
+                disabled={isReadOnly}
+              />
+            </label>
+            <label className="fieldStack">
+              <span className="label">Term (years)</span>
+              <input
+                className="inputSm mono"
+                type="text"
+                inputMode="numeric"
+                value={form.termYears}
+                onFocus={clearStickyFocus}
+                onChange={(e) => setFieldExternal("termYears", e.target.value)}
+                disabled={isReadOnly}
+              />
+            </label>
+            <label className="fieldStack">
+              <span className="label">PMI % (annual)</span>
+              <input
+                className="inputSm mono"
+                type="text"
+                inputMode="numeric"
+                value={form.pmiAnnualPct}
+                onFocus={clearStickyFocus}
+                onChange={(e) => setFieldExternal("pmiAnnualPct", e.target.value)}
+                disabled={isReadOnly}
+              />
+            </label>
+            <label className="fieldStack">
+              <span className="label">Closing %</span>
+              <input
+                className="inputSm mono"
+                type="text"
+                inputMode="numeric"
+                value={form.closingCostPct}
+                onFocus={clearStickyFocus}
+                onChange={(e) => setFieldExternal("closingCostPct", e.target.value)}
+                disabled={isReadOnly}
+              />
+            </label>
+            <label className="fieldStack">
+              <span className="label">Use Loan</span>
+              <select
+                className="selectSm"
+                value={form.useLoan}
+                onFocus={clearStickyFocus}
+                onChange={(e) => setFieldExternal("useLoan", e.target.value)}
+                disabled={isReadOnly}
+              >
+                <option value="1">Yes</option>
+                <option value="0">No (use P&I field)</option>
+              </select>
+            </label>
+            <label className="fieldStack">
+              <span className="label">CapEx (annual)</span>
+              <input
+                className="inputSm mono"
+                type="text"
+                inputMode="numeric"
+                value={form.capexAnnual}
+                onFocus={unmaskOnFocus("capexAnnual")}
+                onBlur={maskOnBlur("capexAnnual")}
+                onChange={(e) => setFieldExternal("capexAnnual", e.target.value)}
+                placeholder="0"
+                disabled={isReadOnly}
+              />
+            </label>
+          </div>
+        </div>
       </div>
+
+      <aside className="underwritingResultsPanel" aria-label="Live underwriting results">
+        <div>
+          <div className="sectionEyebrow">Live analysis</div>
+          <div className="liveMetricHero">
+            <div className="label">Monthly cash flow</div>
+            <div className={`liveMetricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>
+              {fmtUSD(calc.monthlyCashFlow)}
+            </div>
+            <div className="liveMetricMeta">Updates as rent, expenses, and financing change.</div>
+          </div>
+        </div>
+
+        <div>
+          <div className="sectionEyebrow">Rent band</div>
+          <div className="rentBandGrid">
+            <div className="rentBandRow">
+              <span className="label">Low</span>
+              <span className="rentBandTrack"><span className="rentBandFill" style={{ width: "48%", opacity: 0.55 }} /></span>
+              <span className="mono">{fmtUSD(calc.rentLow)}</span>
+            </div>
+            <div className="rentBandRow">
+              <span className="label">Target</span>
+              <span className="rentBandTrack"><span className="rentBandFill" style={{ width: "72%" }} /></span>
+              <span className="mono">{fmtUSD(calc.rentMid)}</span>
+            </div>
+            <div className="rentBandRow">
+              <span className="label">High</span>
+              <span className="rentBandTrack"><span className="rentBandFill" style={{ width: "88%", opacity: 0.85 }} /></span>
+              <span className="mono">{fmtUSD(calc.rentHigh)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="underwritingResultGrid">
+          <div className="metricCard">
+            <div className="label">NOI</div>
+            <div className="metricValue">{fmtUSD(calc.noi)}</div>
+            <div className="metricHint">Annual</div>
+          </div>
+          <div className="metricCard">
+            <div className="label">Cap rate</div>
+            <div className="metricValue">{calc.capRate == null ? "-" : fmtPct(Math.round(calc.capRate * 100) / 100)}</div>
+            <div className="metricHint">NOI / price</div>
+          </div>
+          <div className="metricCard">
+            <div className="label">DSCR</div>
+            <div className="metricValue">{calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2)}</div>
+            <div className="metricHint">Debt coverage</div>
+          </div>
+          <div className="metricCard">
+            <div className="label">Cash invested</div>
+            <div className="metricValue">{fmtUSD(calc.cashInvested)}</div>
+            <div className="metricHint">Down + closing</div>
+          </div>
+        </div>
+
+        <div className="analysisPanel">
+          <div className="analysisPanelHeader">
+            <span className="label">Risk read</span>
+            <span className="mono">{riskFlags.length ? `${riskFlags.length} flags` : "Clear"}</span>
+          </div>
+          {riskFlags.length ? (
+            <div className="flagList">
+              {riskFlags.map((flag) => (
+                <span key={flag} className="flagChip">{flag}</span>
+              ))}
+            </div>
+          ) : (
+            <div className="limitNote">No major risk flags detected from current assumptions.</div>
+          )}
+        </div>
+      </aside>
     </div>
-    <MobileUnderwritingWizard
-      values={form}
-      setField={setField}
-      setFieldExternal={setFieldExternal}
-      step={mobileWizardStep}
-      onStepChange={setMobileWizardStep}
-      errors={inlineErrors}
-      readOnly={isReadOnly}
-      areaLabel={areaLabel}
-      onRunAnalysis={() => {
-        const nextErrors = {};
-        if (!String(form.address || "").trim()) nextErrors.address = "Add an address before running analysis.";
-        if (!String(form.targetRent || "").trim() || toNum(form.targetRent) <= 0) nextErrors.targetRent = "Add a rent estimate before running analysis.";
-        setFormErrors(nextErrors);
-        if (Object.keys(nextErrors).length === 0) setRentmaxTab("output");
-      }}
-    />
   </div>
+  <MobileUnderwritingWizard
+    values={form}
+    setField={setField}
+    setFieldExternal={setFieldExternal}
+    step={mobileWizardStep}
+    onStepChange={setMobileWizardStep}
+    errors={inlineErrors}
+    readOnly={isReadOnly}
+    areaLabel={areaLabel}
+    onRunAnalysis={() => {
+      const nextErrors = {};
+      if (!String(form.address || "").trim()) nextErrors.address = "Add an address before running analysis.";
+      if (!String(form.targetRent || "").trim() || toNum(form.targetRent) <= 0) nextErrors.targetRent = "Add a rent estimate before running analysis.";
+      setFormErrors(nextErrors);
+      if (Object.keys(nextErrors).length === 0) setRentmaxTab("output");
+    }}
+  />
 
           </section>
           )}
@@ -10028,7 +10287,16 @@ export default function App() {
           {autofillStatus === "loading" && (
             <div className="rentmaxOverlay">
               <div className="rentmaxOverlayCard">
-                <span className="spinner" aria-hidden="true" /> {LOOKUP_STEPS[Math.min(lookupStep, LOOKUP_STEPS.length - 1)]}
+                <span className="spinner" aria-hidden="true" />
+                <div>
+                  <div>{LOOKUP_STEPS[Math.min(lookupStep, LOOKUP_STEPS.length - 1)] || "Analyzing property data"}</div>
+                  <div className="limitNote">Pulling comps, rent bands, and market signals.</div>
+                </div>
+                <div className="loadingLines" aria-hidden="true">
+                  <div className="skeleton loadingLine" />
+                  <div className="skeleton loadingLine" style={{ width: "82%" }} />
+                  <div className="skeleton loadingLine" style={{ width: "64%" }} />
+                </div>
               </div>
             </div>
           )}

@@ -34,11 +34,11 @@ const HOLDING_TYPES = [
   { id: "metal", label: "Metal" },
 ];
 const TYPE_META = {
-  equity: { label: "Equity", plural: "Equities", color: "#7cc4ff", badge: "Live" },
-  crypto: { label: "Crypto", plural: "Crypto", color: "#58d8b2", badge: "Live" },
-  bond: { label: "Bond", plural: "Bonds", color: "#d3b36a", badge: "Manual" },
-  metal: { label: "Metal", plural: "Metals", color: "#f0cf78", badge: "Live" },
-  real_estate: { label: "Real estate", plural: "Real estate", color: "#59a97d", badge: "RentMax" },
+  equity: { label: "Equity", plural: "Equities", color: "#3C7281", badge: "Live" },
+  crypto: { label: "Crypto", plural: "Crypto", color: "#2D5A4C", badge: "Live" },
+  bond: { label: "Bond", plural: "Bonds", color: "#A27A3D", badge: "Manual" },
+  metal: { label: "Metal", plural: "Metals", color: "#B08A42", badge: "Live" },
+  real_estate: { label: "Real estate", plural: "Real estate", color: "#2D5A4C", badge: "RentMax" },
 };
 const CRYPTO_REGISTRY = [
   { id: "bitcoin", symbol: "BTC", name: "Bitcoin" },
@@ -371,21 +371,16 @@ function WealthmaxStyles() {
       .wealthHero {
         position: relative;
         overflow: hidden;
-        border-radius: 24px;
+        border-radius: var(--radius-shell);
         border: 1px solid var(--border-soft);
         background:
-          radial-gradient(620px 220px at 85% -10%, rgba(124,196,255,0.18), transparent 60%),
-          linear-gradient(135deg, rgba(58,110,167,0.18), rgba(17,24,38,0.94));
+          radial-gradient(620px 220px at 85% -10%, rgba(45,90,76,0.12), transparent 60%),
+          linear-gradient(135deg, rgba(255,255,255,0.96), rgba(241,246,243,0.96));
       }
-      .wealthHero::after {
-        content: "";
-        position: absolute;
-        inset: auto -60px -70px auto;
-        width: 220px;
-        height: 220px;
-        border-radius: 999px;
-        background: rgba(89,169,125,0.08);
-        filter: blur(4px);
+      .theme-dark .wealthHero {
+        background:
+          radial-gradient(620px 220px at 85% -10%, rgba(116,198,167,0.13), transparent 60%),
+          linear-gradient(135deg, rgba(17,27,23,0.96), rgba(9,16,13,0.98));
       }
       .wealthHeroInner {
         position: relative;
@@ -408,7 +403,7 @@ function WealthmaxStyles() {
       }
       .wealthHeroTitle {
         margin: 0;
-        font-family: "DM Serif Display", "Space Grotesk", serif;
+        font-family: "DM Serif Display", "Inter", serif;
         font-size: clamp(2rem, 4vw, 3rem);
         font-weight: 400;
         line-height: 1.05;
@@ -437,18 +432,19 @@ function WealthmaxStyles() {
         padding: 7px 12px;
         border-radius: 999px;
         border: 1px solid var(--border);
-        background: rgba(17,24,38,0.72);
-        color: #f7fbff;
+        background: var(--surface);
+        color: var(--ink);
         font-size: 12px;
       }
       .wealthSummaryGrid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
+        gap: 12px;
       }
       .wealthStatCard {
         display: grid;
-        gap: 10px;
+        gap: 8px;
+        min-height: 0;
       }
       .wealthStatLabel {
         font-size: 12px;
@@ -457,8 +453,8 @@ function WealthmaxStyles() {
         color: var(--muted);
       }
       .wealthStatValue {
-        font-size: clamp(1.6rem, 3vw, 2.15rem);
-        font-weight: 700;
+        font-size: clamp(1.12rem, 2.2vw, 1.65rem);
+        font-weight: 800;
         line-height: 1.05;
       }
       .wealthStatMeta {
@@ -504,27 +500,27 @@ function WealthmaxStyles() {
       }
       .wealthFilterBtn {
         border: 1px solid var(--border);
-        background: rgba(17,24,38,0.82);
-        color: #f7fbff;
-        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 10px;
         padding: 8px 12px;
         font-size: 12px;
         letter-spacing: 0.08em;
         text-transform: uppercase;
+        font-weight: 800;
         cursor: pointer;
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
       }
       .wealthFilterBtn:hover {
-        background: rgba(11, 17, 28, 0.9);
-        border-color: rgba(17,24,38,0.92);
+        background: var(--accent-soft);
+        border-color: rgba(45,90,76,0.35);
       }
       .wealthFilterBtn:focus-visible {
-        outline: 2px solid rgba(124,196,255,0.85);
+        outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
       .wealthFilterBtn.active {
-        background: var(--accent-2);
-        border-color: var(--accent-2);
+        background: var(--accent);
+        border-color: var(--accent);
         color: #f8fbff;
       }
       .wealthAssetGrid {
@@ -540,10 +536,10 @@ function WealthmaxStyles() {
       }
       .wealthAssetCard:hover {
         transform: translateY(-2px);
-        border-color: rgba(124,196,255,0.55);
+        border-color: rgba(45,90,76,0.35);
       }
       .wealthAssetCard.selected {
-        border-color: rgba(124,196,255,0.85);
+        border-color: rgba(45,90,76,0.55);
         box-shadow: 0 18px 28px -24px var(--shadow);
       }
       .wealthAssetTop,
@@ -584,8 +580,8 @@ function WealthmaxStyles() {
         font-size: 11px;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: #f7fbff;
-        background: rgba(17,24,38,0.76);
+        color: var(--ink);
+        background: var(--surface);
       }
       .wealthBadgeDot {
         width: 8px;
@@ -594,7 +590,7 @@ function WealthmaxStyles() {
         flex: 0 0 auto;
       }
       .wealthValue {
-        font-size: 24px;
+        font-size: 20px;
         font-weight: 700;
       }
       .wealthValueMeta {
@@ -604,8 +600,8 @@ function WealthmaxStyles() {
       .wealthChange {
         font-weight: 700;
       }
-      .wealthChange.pos { color: #82e1b7; }
-      .wealthChange.neg { color: #f08a80; }
+      .wealthChange.pos { color: var(--success); }
+      .wealthChange.neg { color: var(--danger); }
       .wealthMiniGrid,
       .wealthKeyStats,
       .wealthPropertyGrid,
@@ -617,9 +613,9 @@ function WealthmaxStyles() {
       .wealthMiniItem,
       .wealthKeyStat {
         border: 1px solid var(--border-soft);
-        border-radius: 14px;
+        border-radius: var(--radius-card);
         padding: 12px;
-        background: rgba(255,255,255,0.02);
+        background: var(--surface);
       }
       .wealthMiniLabel,
       .wealthKeyStatLabel,
@@ -644,7 +640,7 @@ function WealthmaxStyles() {
       .wealthAllocationBar {
         height: 10px;
         border-radius: 999px;
-        background: rgba(124,196,255,0.1);
+        background: var(--border-soft);
         overflow: hidden;
       }
       .wealthAllocationFill {
@@ -691,9 +687,9 @@ function WealthmaxStyles() {
       }
       .wealthError {
         border: 1px solid rgba(181,71,60,0.45);
-        background: rgba(70,19,24,0.86);
-        color: #ffd4cf;
-        border-radius: 14px;
+        background: rgba(181,71,60,0.1);
+        color: var(--danger);
+        border-radius: var(--radius-card);
         padding: 10px 12px;
         font-size: 13px;
       }
@@ -715,6 +711,81 @@ function WealthmaxStyles() {
       .wealthInlineBtn {
         padding: 7px 11px;
         font-size: 12px;
+      }
+      .wealthLoadingBar {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        padding: 12px 14px;
+        background: var(--surface);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .wealthLoadingCopy {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .wealthLoadingSkeletons {
+        display: flex;
+        gap: 8px;
+        flex: 1;
+        justify-content: flex-end;
+      }
+      .wealthLoadingSkeletons .skeleton {
+        height: 10px;
+        width: min(110px, 18vw);
+        border-radius: 999px;
+      }
+      .wealthHoldingsWrap {
+        border-radius: var(--radius-card);
+      }
+      .wealthHoldingsTable {
+        min-width: 1080px;
+      }
+      .wealthHoldingsTable th,
+      .wealthHoldingsTable td {
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      .wealthHoldingsTable tbody tr {
+        cursor: pointer;
+        transition: background-color 160ms ease;
+      }
+      .wealthHoldingsTable tbody tr:hover,
+      .wealthHoldingsTable tbody tr.selected {
+        background: var(--accent-soft);
+      }
+      .wealthHoldingName {
+        display: grid;
+        gap: 3px;
+      }
+      .wealthHoldingTitle {
+        font-weight: 800;
+        color: var(--ink);
+      }
+      .wealthHoldingSub {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .wealthTypeCell {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .wealthTableSpark {
+        width: 120px;
+        height: 38px;
+        margin-left: auto;
+      }
+      .wealthTableActions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
       }
       @media (max-width: 1080px) {
         .wealthSummaryGrid,
@@ -740,6 +811,14 @@ function WealthmaxStyles() {
           grid-template-columns: 1fr;
         }
         .wealthHeroActions {
+          justify-content: flex-start;
+        }
+        .wealthLoadingBar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .wealthLoadingSkeletons {
+          width: 100%;
           justify-content: flex-start;
         }
       }
@@ -907,6 +986,93 @@ function AssetCard({ asset, selected, locale, currency, onSelect, onEdit, onRemo
         )}
       </div>
     </article>
+  );
+}
+
+function HoldingsTable({ assets, selectedAssetId, locale, currency, portfolioValue, onSelect, onEdit, onRemove }) {
+  return (
+    <div className="tableWrap wealthHoldingsWrap">
+      <table className="wealthHoldingsTable">
+        <thead>
+          <tr>
+            <th>Holding</th>
+            <th>Type</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Value</th>
+            <th>Cost basis</th>
+            <th>Appreciation</th>
+            <th>Allocation</th>
+            <th>Trend</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {assets.map((asset) => {
+            const allocationPct = portfolioValue > 0 ? (asset.currentValue / portfolioValue) * 100 : 0;
+            const changeClass = asset.gain >= 0 ? "pos" : "neg";
+            return (
+              <tr
+                key={asset.id}
+                className={asset.id === selectedAssetId ? "selected" : ""}
+                onClick={() => onSelect(asset.id)}
+              >
+                <td style={{ textAlign: "left" }}>
+                  <div className="wealthHoldingName">
+                    <span className="wealthHoldingTitle wealthAssetName">{asset.name}</span>
+                    <span className="wealthHoldingSub">{asset.subtitle || asset.symbol || "Manual holding"}</span>
+                  </div>
+                </td>
+                <td style={{ textAlign: "left" }}>
+                  <span className="wealthTypeCell">
+                    <span className="wealthBadgeDot" style={{ background: asset.typeMeta.color }} />
+                    {asset.typeMeta.label}
+                  </span>
+                </td>
+                <td className="mono">{formatQuantity(asset.quantity)}</td>
+                <td className="mono">{formatCurrency(asset.currentPrice, locale, currency)}</td>
+                <td className="mono">{formatCurrency(asset.currentValue, locale, currency)}</td>
+                <td className="mono">{formatCurrency(asset.costBasis, locale, currency)}</td>
+                <td className={`mono ${changeClass}`}>
+                  {formatCurrency(asset.gain, locale, currency)}
+                  <div className="wealthHoldingSub">{formatPercent(asset.returnPct)}</div>
+                </td>
+                <td className="mono">{formatPercent(allocationPct)}</td>
+                <td>
+                  <div className="wealthTableSpark">
+                    <Sparkline data={asset.timeline} color={asset.typeMeta.color} height={38} />
+                  </div>
+                </td>
+                <td>
+                  <div className="wealthTableActions">
+                    <button
+                      className="btn btnSecondary wealthInlineBtn"
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onEdit(asset);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="btn wealthInlineBtn"
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onRemove(asset.id);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -1224,7 +1390,7 @@ export default function Wealthmax({
         label: TYPE_META[type]?.plural || TYPE_META[type]?.label || type,
         value,
         pct: (value / totalValue) * 100,
-        color: TYPE_META[type]?.color || "#7cc4ff",
+        color: TYPE_META[type]?.color || "#2D5A4C",
       }))
       .sort((a, b) => b.value - a.value);
   }, [allAssets, totalValue]);
@@ -1388,8 +1554,8 @@ export default function Wealthmax({
             <AreaChart data={portfolioTimeline}>
               <defs>
                 <linearGradient id="wealthmax-portfolio-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#7cc4ff" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#7cc4ff" stopOpacity={0.04} />
+                  <stop offset="5%" stopColor="#2D5A4C" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#2D5A4C" stopOpacity={0.04} />
                 </linearGradient>
               </defs>
               <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
@@ -1402,7 +1568,7 @@ export default function Wealthmax({
                 contentStyle={tooltipStyle}
                 formatter={(value) => formatCurrency(Number(value), locale, currency)}
               />
-              <Area type="monotone" dataKey="value" stroke="#7cc4ff" strokeWidth={2.4} fill="url(#wealthmax-portfolio-fill)" />
+              <Area type="monotone" dataKey="value" stroke="#2D5A4C" strokeWidth={2.4} fill="url(#wealthmax-portfolio-fill)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -1659,22 +1825,16 @@ export default function Wealthmax({
             <p className="wealthEmptyText">Use the form above to add the first position to WealthMax.</p>
           </div>
         ) : (
-          <div className="wealthAssetGrid">
-            {visibleManualAssets.map((asset) => (
-              <AssetCard
-                key={asset.id}
-                asset={asset}
-                selected={asset.id === selectedAssetId}
-                locale={locale}
-                currency={currency}
-                portfolioValue={totalValue}
-                onSelect={setSelectedAssetId}
-                onEdit={handleEditHolding}
-                onRemove={handleRemoveHolding}
-                onOpenProperty={onOpenProperty}
-              />
-            ))}
-          </div>
+          <HoldingsTable
+            assets={visibleManualAssets}
+            selectedAssetId={selectedAssetId}
+            locale={locale}
+            currency={currency}
+            portfolioValue={totalValue}
+            onSelect={setSelectedAssetId}
+            onEdit={handleEditHolding}
+            onRemove={handleRemoveHolding}
+          />
         )}
       </article>
     </>
@@ -1842,6 +2002,20 @@ export default function Wealthmax({
           {quoteError ? <div className="wealthError">{quoteError}</div> : null}
         </div>
       </section>
+
+      {(!storageReady || quoteStatus === "loading") ? (
+        <div className="wealthLoadingBar" role="status" aria-live="polite">
+          <div className="wealthLoadingCopy">
+            <span className="spinner" aria-hidden="true" />
+            <span>{!storageReady ? "Loading portfolio" : "Refreshing market prices"}</span>
+          </div>
+          <div className="wealthLoadingSkeletons" aria-hidden="true">
+            <span className="skeleton" />
+            <span className="skeleton" />
+            <span className="skeleton" />
+          </div>
+        </div>
+      ) : null}
 
       <section className="wealthSummaryGrid">
         <StatCard
