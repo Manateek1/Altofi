@@ -1,9 +1,12 @@
 import Stripe from "stripe";
+import { createClient } from "@supabase/supabase-js";
 import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2023-10-16",
 });
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 export default async function handler(req, res) {
   const ctx = beginRequest(req, res, "billing-info");
@@ -16,13 +19,24 @@ export default async function handler(req, res) {
     if (!process.env.STRIPE_SECRET_KEY) {
       return sendError(res, ctx, 500, "CONFIG_STRIPE_KEY_MISSING", "Missing STRIPE_SECRET_KEY env.");
     }
-    const body = parseRequestBody(req);
-    if (body == null) {
-      return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
+    if (!supabaseUrl || !serviceRoleKey) {
+      return sendError(res, ctx, 500, "CONFIG_SUPABASE_MISSING", "Missing Supabase service credentials.");
     }
-    const email = body?.email || "";
+
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!token) {
+      return sendError(res, ctx, 401, "UNAUTHORIZED", "Missing auth token.");
+    }
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !authData?.user) {
+      return sendError(res, ctx, 401, "UNAUTHORIZED", "Invalid or expired session.");
+    }
+
+    const email = authData.user.email;
     if (!email) {
-      return sendError(res, ctx, 400, "MISSING_EMAIL", "Missing email.");
+      return sendError(res, ctx, 400, "MISSING_EMAIL", "User email missing from session.");
     }
 
     const customers = await stripe.customers.list({ email, limit: 1 });
