@@ -2521,7 +2521,7 @@ const extractAutofillMeta = (payload) => {
   const zpid = property?.zpid || payload.zpid || null;
   const detailUrl = property?.detailUrl || property?.hdpUrl || payload.zillowURL || "";
   return {
-    source: payload.source || "",
+    source: safeSourceLabel(payload.source || "", "RentMax market data"),
     matchedAddress: payload.matchedAddress || "",
     address,
     city,
@@ -2630,6 +2630,15 @@ const normalizeAiPayload = (value) => {
   };
 };
 
+const safeSourceLabel = (value, fallback = "RentMax market data") => {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  if (/rapidapi|private-zillow|zillow|https?:\/\/|www\.|\.com|\.net|\.io/i.test(text)) {
+    return fallback;
+  }
+  return text;
+};
+
 const buildManualAiSummary = (values, calc, partialRent = false) => ({
   dealSummary: partialRent
     ? "Property records were incomplete. RentMax used available rent support and your manual inputs to keep the analysis moving."
@@ -2682,9 +2691,9 @@ const getSourceFooter = (meta) => {
   const sources = meta?.sources || {};
   const generatedAt = meta?.generatedAt || new Date().toISOString();
   return [
-    `Property data: ${sources.propertyData || (meta?.manual ? "User-entered values" : meta?.source ? "external property API" : "Source unavailable")}`,
-    `Rent estimate: ${sources.rentEstimate || (meta?.compsCount > 0 ? "nearby rental comps" : meta?.manual ? "User-entered values" : "Source unavailable")}`,
-    `Assumptions: ${sources.assumptions || (meta?.manual ? "User-entered values" : "AI-generated estimate")}`,
+    `Property data: ${safeSourceLabel(sources.propertyData, "RentMax property data") || (meta?.manual ? "User-entered values" : meta?.source ? "RentMax market data" : "Source unavailable")}`,
+    `Rent estimate: ${safeSourceLabel(sources.rentEstimate, "RentMax rent signals") || (meta?.compsCount > 0 ? "nearby rental comps" : meta?.manual ? "User-entered values" : "Source unavailable")}`,
+    `Assumptions: ${safeSourceLabel(sources.assumptions, "RentMax assumptions") || (meta?.manual ? "User-entered values" : "AI-generated estimate")}`,
     `Date generated: ${formatDate(generatedAt, { dateStyle: "medium", timeStyle: "short" })}`,
   ];
 };
@@ -9865,7 +9874,7 @@ export default function App() {
             <div className="analysisPanel" style={{ marginTop: 16 }}>
               <div className="analysisPanelHeader">
                 <span className="label">Property signals</span>
-                <span className="mono">{autofillMeta?.source ? autofillMeta.source : "Autofill required"}</span>
+                <span className="mono">{autofillMeta?.source ? safeSourceLabel(autofillMeta.source, "RentMax market data") : "Autofill required"}</span>
               </div>
               {autofillMeta ? (
                 <div className="analysisList">
