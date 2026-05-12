@@ -13,6 +13,7 @@ import Inputs from "./utils/Inputs.jsx";
 import Wealthmax from "./wealthmax/Wealthmax.jsx";
 import { runCalc } from "./utils/calc.js";
 import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { supabase } from "./utils/supabaseClient.js";
 import { requestJson, supportMessage } from "./utils/http.js";
 // If you're on localhost, call the deployed API instead.
@@ -8202,6 +8203,7 @@ export default function App() {
     <>
       <Styles />
       <Analytics />
+      <SpeedInsights />
       <ErrorBoundary>
       <div className={`appShell ${resolvedTheme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
       {isActionBusy && <div className="busyGuard" />}
