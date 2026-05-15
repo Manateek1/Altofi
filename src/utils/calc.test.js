@@ -49,6 +49,68 @@ describe("runCalc", () => {
     closeTo(result.breakEvenRent, result.monthlyFixed / denom, 3);
   });
 
+  it("does not turn purchase price into a monthly expense without loan details", () => {
+    const result = runCalc({
+      targetRent: "1800",
+      purchasePrice: "250000",
+      vacancyRatePct: "5",
+      mgmtFeePct: "0",
+      insurance: "120",
+      hoa: "0",
+      maintenance: "100",
+      propertyTaxAnnual: "3600",
+      useLoan: "1",
+    });
+
+    closeTo(result.monthlyPI, 0);
+    closeTo(result.monthlyCashFlow, 1800 - 90 - 120 - 100 - 300);
+    expect(result.capRate).not.toBeNull();
+    expect(result.cashOnCash).toBeNull();
+  });
+
+  it("subtracts capex reserves from monthly cash flow", () => {
+    const result = runCalc({
+      targetRent: "2000",
+      vacancyRatePct: "0",
+      mgmtFeePct: "0",
+      insurance: "100",
+      hoa: "0",
+      maintenance: "100",
+      propertyTaxAnnual: "2400",
+      capexAnnual: "1200",
+      mortgagePI: "500",
+      useLoan: "0",
+    });
+
+    closeTo(result.capexMonthly, 100);
+    closeTo(result.monthlyOperatingExpenses, 500);
+    closeTo(result.monthlyCashFlow, 1000);
+  });
+
+  it("keeps PMI in financing instead of operating expenses", () => {
+    const result = runCalc({
+      targetRent: "2500",
+      vacancyRatePct: "0",
+      mgmtFeePct: "0",
+      insurance: "100",
+      hoa: "50",
+      maintenance: "150",
+      propertyTaxAnnual: "3600",
+      purchasePrice: "300000",
+      downPct: "10",
+      ratePct: "6",
+      termYears: "30",
+      pmiAnnualPct: "0.5",
+      closingCostPct: "3",
+      useLoan: "1",
+      capexAnnual: "1200",
+    });
+
+    closeTo(result.monthlyOperatingExpenses, 700);
+    expect(result.monthlyDebtService).toBeGreaterThan(result.monthlyPI);
+    closeTo(result.noi, (2500 * 12) - (700 * 12));
+  });
+
   it("clamps invalid inputs", () => {
     const result = runCalc({
       targetRent: "-500",

@@ -35,30 +35,36 @@ export function runCalc(values) {
   const hoa = Math.max(0, toNum(v.hoa));
   const maint = Math.max(0, toNum(v.maintenance));
   const mortOverride = Math.max(0, toNum(v.mortgagePI));
+  const capexMonthly = Math.max(0, toNum(v.capexAnnual)) / 12;
 
   const purchasePrice = Math.max(0, toNum(v.purchasePrice));
   const downPct = Math.max(0, toNum(v.downPct));
   const ratePct = Math.max(0, toNum(v.ratePct));
-  const termYears = Math.max(1, toNum(v.termYears));
+  const termYearsRaw = toNum(v.termYears);
+  const termYears = Math.max(0, termYearsRaw);
   const closingPct = Math.max(0, toNum(v.closingCostPct));
   const pmiPct = Math.max(0, toNum(v.pmiAnnualPct));
   const useLoan = String(v.useLoan || "1") === "1";
 
   const loanAmount = Math.max(0, purchasePrice * (1 - downPct / 100));
-  const monthlyPI = useLoan && purchasePrice > 0 ? mortgagePI(loanAmount, ratePct, termYears) : mortOverride;
-  const monthlyPMI = useLoan && downPct < 20 && pmiPct > 0 ? (loanAmount * (pmiPct / 100)) / 12 : 0;
+  const hasLoanInputs = useLoan && purchasePrice > 0 && loanAmount > 0 && ratePct > 0 && termYears > 0;
+  const monthlyPI = hasLoanInputs ? mortgagePI(loanAmount, ratePct, termYears) : mortOverride;
+  const monthlyPMI = hasLoanInputs && downPct < 20 && pmiPct > 0 ? (loanAmount * (pmiPct / 100)) / 12 : 0;
 
-  const otherFixed = ins + hoa + maint + monthlyPMI;
-  const monthlyFixed = taxMonthly + otherFixed + monthlyPI;
+  const monthlyOperatingExpenses = taxMonthly + ins + hoa + maint + capexMonthly;
+  const monthlyDebtService = monthlyPI + monthlyPMI;
+  const otherFixed = ins + hoa + maint + capexMonthly;
+  const monthlyFixed = monthlyOperatingExpenses + monthlyDebtService;
+  const monthlyExpenses = monthlyFixed;
 
   const monthlyCashFlow = effectiveRentMid - monthlyFixed;
   const annualProfit = monthlyCashFlow * 12;
 
   const capexAnnual = Math.max(0, toNum(v.capexAnnual));
-  const noi = (effectiveRentMid * 12) - toNum(v.propertyTaxAnnual) - ((ins + hoa + maint) * 12);
+  const noi = (effectiveRentMid * 12) - toNum(v.propertyTaxAnnual) - ((ins + hoa + maint + capexMonthly) * 12);
   const capRate = purchasePrice > 0 ? (noi / purchasePrice) * 100 : null;
 
-  const annualDebt = monthlyPI * 12;
+  const annualDebt = monthlyDebtService * 12;
   const dscr = annualDebt > 0 ? noi / annualDebt : null;
 
   const cashInvested = purchasePrice > 0 ? (purchasePrice * (downPct / 100)) + (purchasePrice * (closingPct / 100)) : 0;
@@ -68,15 +74,26 @@ export function runCalc(values) {
   const breakEvenRent = denom > 0 ? monthlyFixed / denom : null;
   const breakEvenOcc = rentMid > 0 ? Math.max(0, Math.min(1, (monthlyFixed / rentMid) + (mgmtPct / 100))) : null;
 
-  const opExAnnual = toNum(v.propertyTaxAnnual) + ((ins + hoa + maint) * 12);
+  const opExAnnual = toNum(v.propertyTaxAnnual) + ((ins + hoa + maint + capexMonthly) * 12);
   const expenseRatio = rentMid > 0 ? (opExAnnual / (rentMid * 12)) * 100 : null;
   const grossYield = purchasePrice > 0 ? ((rentMid * 12) / purchasePrice) * 100 : null;
+  const projection = buildProjection({
+    purchasePrice,
+    loanAmount: hasLoanInputs ? loanAmount : 0,
+    ratePct,
+    termYears,
+    rentMid,
+    monthlyCashFlow,
+    monthlyOperatingExpenses,
+    annualDebt,
+  });
 
   return {
     rentLow, rentMid, rentHigh,
     vacancy, mgmtFee, effectiveRentMid,
     taxMonthly, otherFixed, monthlyFixed,
     monthlyPI, monthlyPMI,
+    monthlyOperatingExpenses, monthlyDebtService, monthlyExpenses, capexMonthly,
     monthlyCashFlow, annualProfit,
     vacPct, mgmtPct,
     noi, capRate,
@@ -84,5 +101,48 @@ export function runCalc(values) {
     breakEvenRent, breakEvenOcc,
     purchasePrice, loanAmount, downPct, ratePct, termYears, closingPct, pmiPct, capexAnnual,
     annualDebt, cashInvested, opExAnnual, expenseRatio, grossYield,
+    hasLoanInputs, projection,
   };
+}
+
+function remainingLoanBalance(principal, ratePct, termYears, paymentsMade) {
+  if (principal <= 0) return 0;
+  const n = Math.max(1, Math.round(termYears * 12));
+  const p = Math.min(Math.max(0, paymentsMade), n);
+  const r = Math.max(0, ratePct) / 100 / 12;
+  if (r === 0) return Math.max(0, principal * (1 - p / n));
+  const payment = mortgagePI(principal, ratePct, termYears);
+  const balance = principal * Math.pow(1 + r, p) - payment * ((Math.pow(1 + r, p) - 1) / r);
+  return Math.max(0, balance);
+}
+
+function buildProjection({
+  purchasePrice,
+  loanAmount,
+  ratePct,
+  termYears,
+  rentMid,
+  monthlyCashFlow,
+  monthlyOperatingExpenses,
+  annualDebt,
+}) {
+  const appreciationPct = 3;
+  const rentGrowthPct = 2;
+  const expenseGrowthPct = 2;
+  const rows = [];
+  for (let year = 1; year <= 10; year += 1) {
+    const value = purchasePrice > 0 ? purchasePrice * Math.pow(1 + appreciationPct / 100, year) : 0;
+    const loanBalance = loanAmount > 0 ? remainingLoanBalance(loanAmount, ratePct, termYears, year * 12) : 0;
+    const annualRent = rentMid * 12 * Math.pow(1 + rentGrowthPct / 100, year - 1);
+    const annualExpenses = monthlyOperatingExpenses * 12 * Math.pow(1 + expenseGrowthPct / 100, year - 1);
+    const cashFlow = annualRent - annualExpenses - annualDebt;
+    rows.push({
+      year,
+      propertyValue: value,
+      loanBalance,
+      equity: Math.max(0, value - loanBalance),
+      annualCashFlow: Number.isFinite(cashFlow) ? cashFlow : monthlyCashFlow * 12,
+    });
+  }
+  return rows;
 }

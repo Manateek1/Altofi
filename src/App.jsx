@@ -3,6 +3,8 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  LineChart,
+  Line,
   Legend,
   XAxis,
   YAxis,
@@ -10,10 +12,8 @@ import {
   CartesianGrid,
 } from "recharts";
 import Inputs from "./utils/Inputs.jsx";
-import Wealthmax from "./wealthmax/Wealthmax.jsx";
 import { runCalc } from "./utils/calc.js";
 import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/react";
 import { supabase } from "./utils/supabaseClient.js";
 import { requestJson, supportMessage } from "./utils/http.js";
 // If you're on localhost, call the deployed API instead.
@@ -369,6 +369,8 @@ function Styles() {
         .underwritingWorkspace { grid-template-columns: 1fr; }
         .underwritingResultsPanel { position: relative; top: 0; }
         .chartGrid { grid-template-columns: 1fr; }
+        .draftInsightPanel { position: static; }
+        .breakdownSections { grid-template-columns: 1fr; }
       }
       @media (max-width: 620px) {
         .wrap { padding: 18px 14px 64px; }
@@ -389,6 +391,7 @@ function Styles() {
         .rentBandRow { grid-template-columns: 66px minmax(0, 1fr); }
         .rentBandRow .mono { grid-column: 1 / -1; text-align: right; }
         .snapshotActions { justify-content: flex-start; }
+        .simpleReportItem { grid-template-columns: 1fr; align-items: stretch; }
       }
 
       .wrap { width: 100%; max-width: 1680px; margin: 0 auto; padding: 28px 24px 80px; }
@@ -685,6 +688,34 @@ function Styles() {
       }
       .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+      .appFooter {
+        margin-top: 32px;
+        padding: 24px 0 0;
+        border-top: 1px solid var(--border-soft);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .footerBrand { display: grid; gap: 4px; max-width: 360px; }
+      .footerBrandName { color: var(--ink); font-weight: 700; font-size: 16px; }
+      .footerLinks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 16px; }
+      .footerLink {
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        color: var(--muted);
+        background: transparent;
+        text-decoration: none;
+        font-weight: 650;
+      }
+      .footerLink:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+      @media (max-width: 700px) {
+        .appFooter { flex-direction: column; }
+        .footerLinks { justify-content: flex-start; }
+      }
       .rentmaxShell { position: relative; }
       .rentmaxContent { position: relative; z-index: 1; }
       .rentmaxShell.loading .rentmaxContent { filter: blur(2px); pointer-events: none; }
@@ -997,6 +1028,26 @@ function Styles() {
       }
       .homeStatLabel { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
       .homeStatValue { font-size: 20px; font-weight: 700; margin-top: 6px; }
+      .contactTopicStack {
+        display: grid;
+        gap: 10px;
+        align-content: center;
+      }
+      .contactTopicBox {
+        min-height: 56px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 18px;
+        background: var(--card);
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 18px;
+        font-weight: 750;
+        text-decoration: none;
+      }
+      .contactTopicBox:hover { border-color: rgba(45,90,76,0.35); color: var(--accent); }
       .homeTabs { display:flex; gap:10px; flex-wrap:wrap; margin-top: 18px; }
       .homeTab {
         border: 1px solid var(--border);
@@ -1339,6 +1390,12 @@ function Styles() {
       .marketingMetricCardCompact .marketingMetricDetail {
         font-size: 12.5px;
       }
+      .marketingPlanStandard {
+        color: var(--muted);
+        text-decoration: line-through;
+        font-size: 14px;
+        text-align: right;
+      }
       .marketingAsideActions {
         display: grid;
         gap: 10px;
@@ -1544,6 +1601,7 @@ function Styles() {
         background: rgba(255,255,255,0.65);
       }
       .theme-dark .marketingPlanBadge { background: rgba(17,24,38,0.9); }
+      .marketingPlanTop > div:last-child { text-align: right; }
       .marketingPlanNote { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.14em; }
       .marketingFeatureList {
         margin: 0;
@@ -1614,7 +1672,8 @@ function Styles() {
       .contactWide { grid-column: span 2; }
       @media (max-width: 960px) { .contactWide { grid-column: span 1; } }
       .contactField { display:grid; gap:6px; }
-      .preferencesList { display:grid; gap:10px; }
+      .contactEmailNote { font-size: 15px; line-height: 1.55; }
+      .preferencesList { display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
       .preferenceBox {
         border: 1px solid var(--border);
         border-radius: 14px;
@@ -1710,7 +1769,7 @@ function Styles() {
       .breakdownGrid .hr { grid-column: 1 / -1; }
       .breakdownGrid .row { padding: 6px 0; }
       .breakdownWide { grid-column: 1 / -1; }
-      .underwritingSplit { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+      .underwritingSplit { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.75fr); gap: 16px; align-items: start; }
       .underwritingWorkspace {
         display: grid;
         grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
@@ -1779,7 +1838,48 @@ function Styles() {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
+      .underwritingMain { display: grid; gap: 16px; }
       .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+      .draftInsightPanel {
+        position: sticky;
+        top: 18px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--card);
+        padding: 14px;
+        box-shadow: 0 16px 28px -24px var(--shadow);
+        display: grid;
+        gap: 12px;
+      }
+      .draftMetricList { display: grid; gap: 8px; }
+      .draftMetricRow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .draftMetricRow strong { font-size: 18px; }
+      .draftBar { height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: var(--border-soft); }
+      .draftBarSegment { height: 100%; min-width: 2px; }
+      .breakdownSections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+      .breakdownSection {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px;
+        background: var(--card);
+      }
+      .breakdownSectionWide { grid-column: 1 / -1; }
+      .breakdownSectionTitle { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+      .simpleReportList { display: grid; gap: 8px; margin-top: 12px; }
+      .simpleReportItem {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 12px;
+        align-items: center;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: var(--card);
+      }
+      .simpleReportMain { min-width: 0; }
+      .simpleReportTitle { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .simpleReportMeta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .simpleCompareBox { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: rgba(44,108,97,0.08); }
       .fieldStack { display: grid; gap: 6px; }
       .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
       .pillTag {
@@ -2082,22 +2182,6 @@ function Styles() {
         padding: 12px;
         background: var(--surface);
       }
-      .pricingIntro {
-        padding: clamp(22px, 3.5vw, 32px);
-        display: grid;
-        gap: 12px;
-      }
-      .pricingIntro .marketingTitle {
-        font-size: clamp(2rem, 3.8vw, 3.4rem);
-        max-width: 18ch;
-      }
-      .pricingIntroBar {
-        display: flex;
-        justify-content: space-between;
-        align-items: end;
-        gap: 16px;
-        flex-wrap: wrap;
-      }
       .pricingPlansTop { padding-top: clamp(18px, 3vw, 28px); }
       @keyframes tourIn {
         from { opacity: 0; transform: translateY(10px); }
@@ -2293,6 +2377,26 @@ function Styles() {
       .progressFill { height: 100%; background: var(--accent); transition: width 220ms ease; }
       .exportProgress { display:grid; gap:6px; margin-top: 8px; }
 
+      .printReport { display: none; }
+      .printHeader { display:flex; justify-content:space-between; gap:24px; border-bottom:2px solid #1f3e44; padding-bottom:18px; margin-bottom:18px; }
+      .printHeader h1 { margin:6px 0; font-size:30px; line-height:1.1; }
+      .printHeader p { margin:0; color:#4b5563; }
+      .printEyebrow { text-transform:uppercase; letter-spacing:0.16em; font-size:11px; color:#2c6c61; font-weight:700; }
+      .printMeta { text-align:right; font-size:12px; color:#4b5563; display:grid; gap:4px; align-content:start; }
+      .printMetricGrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin:18px 0; }
+      .printMetric { border:1px solid #d7d2c8; padding:10px; border-radius:8px; display:grid; gap:4px; }
+      .printMetric span { color:#4b5563; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; }
+      .printMetric strong { font-size:18px; }
+      .printSection { margin-top:18px; page-break-inside:avoid; }
+      .printSection h2 { margin:0 0 8px; font-size:18px; }
+      .printSection h3 { margin:12px 0 6px; font-size:14px; }
+      .printSection p { margin:0 0 8px; line-height:1.55; }
+      .printSection table { width:100%; border-collapse:collapse; font-size:12px; }
+      .printSection th, .printSection td { border-bottom:1px solid #e4ded4; padding:7px 6px; text-align:left; }
+      .printSection td:last-child, .printSection th:last-child { text-align:right; font-weight:700; }
+      .printSection ul { margin:0; padding-left:18px; }
+      .printFooter { margin-top:18px; padding-top:10px; border-top:1px solid #d7d2c8; display:grid; gap:4px; color:#4b5563; font-size:11px; }
+
       .jobList { display:grid; gap:8px; }
       .jobItem { border:1px solid var(--border); border-radius:12px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
       .jobStatus { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; padding:2px 8px; border-radius:999px; border:1px solid transparent; }
@@ -2315,13 +2419,12 @@ function Styles() {
 
       /* print */
       @media print {
+        @page { size: letter; margin: 0.45in; }
         html, body { background:#fff !important; color:#000 !important; }
-        .wrap { padding: 0; }
-        .card { box-shadow:none; border:1px solid #ddd; }
-        .topBar, .sideNav, .breadcrumbs, .saveBar, .offlineBanner, .shareBanner { display:none !important; }
-        .barSticky, .chips, .slider, .sub, .portfolio, .mini { display:none !important; }
-        .grid { grid-template-columns: 1fr !important; gap: 0; }
-        .printWatermark { display:block; position: fixed; bottom: 18px; right: 20px; font-size: 12px; opacity: 0.3; letter-spacing: 0.08em; text-transform: uppercase; }
+        .wrap { display:none !important; }
+        .printReport { display:block; font-family: "Space Grotesk", Arial, sans-serif; color:#111827; }
+        .printMetricGrid { grid-template-columns:repeat(2, 1fr); }
+        .printWatermark { display:none !important; }
       }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
@@ -2642,13 +2745,12 @@ const safeSourceLabel = (value, fallback = "RentMax market data") => {
 
 const buildManualAiSummary = (values, calc, partialRent = false) => ({
   dealSummary: partialRent
-    ? "Property records were incomplete. RentMax used available rent support and your manual inputs to keep the analysis moving."
+    ? "Property records were incomplete. RentMax AI used available rent support and your manual inputs to keep the analysis moving."
     : "Manual analysis is ready. The return metrics are based on the values entered in the underwriting form.",
   keyMetrics: [
     { label: "Target rent", value: fmtUSD(toNum(values.targetRent)) },
     { label: "Monthly cash flow", value: fmtUSD(calc.monthlyCashFlow) },
     { label: "Cap rate", value: calc.capRate == null ? "-" : fmtPct(calc.capRate) },
-    { label: "DSCR", value: calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2) },
   ],
   strengths: calc.monthlyCashFlow >= 0 ? ["Projected monthly cash flow is positive with the current assumptions."] : [],
   risks: [
@@ -2663,30 +2765,99 @@ const buildManualAiSummary = (values, calc, partialRent = false) => ({
   assumptions: "Manual and estimated values are clearly labeled because external property data was unavailable.",
 });
 
-const buildConfirmedAiSummary = (values, calc, meta = {}) => ({
-  dealSummary: "Confirmed analysis is ready. RentMax generated the performance readout from the reviewed property, rent, and financing inputs.",
-  keyMetrics: [
-    { label: "Target rent", value: fmtUSD(toNum(values.targetRent)) },
-    { label: "Monthly cash flow", value: fmtUSD(calc.monthlyCashFlow) },
-    { label: "NOI", value: fmtUSD(calc.noi) },
-    { label: "Cap rate", value: calc.capRate == null ? "-" : fmtPct(calc.capRate) },
-    { label: "DSCR", value: calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2) },
-  ],
-  strengths: [
-    ...(calc.monthlyCashFlow >= 0 ? ["Current assumptions produce positive monthly cash flow."] : []),
-    ...(meta?.compsCount ? [`Rent estimate includes ${meta.compsCount} comparable signal${meta.compsCount === 1 ? "" : "s"}.`] : []),
-  ],
-  risks: [
-    ...(calc.monthlyCashFlow < 0 ? ["Current assumptions produce negative monthly cash flow."] : []),
-    "Review taxes, insurance, HOA, maintenance, and financing quotes before relying on the report.",
-  ],
-  nextSteps: [
-    "Save the report once the confirmed inputs match your underwriting file.",
-    "Open Performance for returns, then Analytics for market and risk context.",
-    "Send the saved property to WealthMax when you want portfolio-level tracking.",
-  ],
-  assumptions: "Generated after user confirmation from reviewed autofill values and manual edits.",
-});
+const buildGeneratedSummary = (values, calc, meta = null) => {
+  const cashFlowPositive = calc.monthlyCashFlow >= 0;
+  const hasFinancing = calc.monthlyDebtService > 0;
+  const hasPurchase = toNum(values.purchasePrice) > 0;
+  const dealSummary = cashFlowPositive
+    ? `This property is projected to produce ${fmtUSD(calc.monthlyCashFlow)} in monthly cash flow after vacancy, operating expenses, reserves, and debt service.`
+    : `This property is projected to run ${fmtUSD(Math.abs(calc.monthlyCashFlow))} short each month after vacancy, operating expenses, reserves, and debt service.`;
+  const risks = [];
+  if (!cashFlowPositive) risks.push("Cash flow is negative with the current rent and expense assumptions.");
+  if (!hasPurchase) risks.push("Purchase price is missing, so cap rate and equity projection are limited.");
+  if (hasPurchase && !hasFinancing) risks.push("Financing details are incomplete, so mortgage payment may need manual entry.");
+  if (calc.expenseRatio != null && calc.expenseRatio > 55) risks.push("Operating expenses look high compared with rent. Verify taxes, insurance, HOA, and repairs.");
+  if (calc.breakEvenRent != null && calc.breakEvenRent > calc.rentMid) risks.push("Break-even rent is above the target rent.");
+  return {
+    dealSummary,
+    keyMetrics: [
+      { label: "Monthly rent", value: fmtUSD(calc.rentMid) },
+      { label: "Monthly expenses", value: fmtUSD(calc.monthlyOperatingExpenses) },
+      { label: "Mortgage payment", value: fmtUSD(calc.monthlyDebtService) },
+      { label: "Net cash flow", value: fmtUSD(calc.monthlyCashFlow) },
+      { label: "Cap rate", value: calc.capRate == null ? "-" : fmtPct(calc.capRate) },
+      ...(calc.cashOnCash === null ? [] : [{ label: "Cash-on-cash", value: fmtPct(calc.cashOnCash) }]),
+    ],
+    strengths: [
+      ...(cashFlowPositive ? ["Projected monthly cash flow is positive."] : []),
+      ...(calc.capRate != null && calc.capRate >= 5 ? ["Cap rate is in a reasonable range for a first-pass rental screen."] : []),
+      ...(meta?.compsCount ? [`Autofill found ${meta.compsCount} comparable rent signal${meta.compsCount === 1 ? "" : "s"}.`] : []),
+    ],
+    risks: risks.length ? risks : ["No major red flags from the entered numbers. Still verify rent, taxes, insurance, and repairs before deciding."],
+    nextSteps: [
+      "Confirm rent with active listings and recently leased properties nearby.",
+      "Replace estimates with actual tax, insurance, HOA, and repair quotes.",
+      "Check financing terms before relying on cash-on-cash return.",
+    ],
+    assumptions: "Cash flow subtracts vacancy, management, operating expenses, CapEx reserve, PMI, and mortgage/debt payment. Purchase price is not treated as a monthly expense.",
+  };
+};
+
+const validateAnalysisValues = (values, calc) => {
+  const errors = {};
+  const warnings = [];
+  const requiredRent = toNum(values.targetRent);
+  const numberFields = [
+    "targetRent",
+    "vacancyRatePct",
+    "mgmtFeePct",
+    "insurance",
+    "hoa",
+    "maintenance",
+    "mortgagePI",
+    "propertyTaxAnnual",
+    "purchasePrice",
+    "downPct",
+    "ratePct",
+    "termYears",
+    "pmiAnnualPct",
+    "closingCostPct",
+    "capexAnnual",
+  ];
+
+  if (!String(values.address || "").trim()) errors.address = "Add the property address before generating analysis.";
+  if (!String(values.targetRent || "").trim() || requiredRent <= 0) errors.targetRent = "Add a monthly rent greater than $0.";
+
+  numberFields.forEach((key) => {
+    const raw = String(values[key] ?? "").trim();
+    if (!raw) return;
+    if (toNum(raw) < 0) errors[key] = `${FIELD_LABELS[key] || key} cannot be negative.`;
+  });
+
+  const vac = toNum(values.vacancyRatePct);
+  const mgmt = toNum(values.mgmtFeePct);
+  const downPct = toNum(values.downPct);
+  const ratePct = toNum(values.ratePct);
+  const termYears = toNum(values.termYears);
+  const purchasePrice = toNum(values.purchasePrice);
+  if (vac > 50) warnings.push("Vacancy is above 50%. That may be intentional, but it will heavily reduce cash flow.");
+  if (vac > 100) errors.vacancyRatePct = "Vacancy must be between 0 and 100%.";
+  if (mgmt > 25) warnings.push("Management fee is above 25%. Verify this is not a dollar amount.");
+  if (mgmt > 100) errors.mgmtFeePct = "Management fee must be between 0 and 100%.";
+  if (downPct > 100) errors.downPct = "Down payment must be 100% or less.";
+  if (ratePct > 20) warnings.push("Interest rate is above 20%. Verify this is an annual percentage, not a monthly payment.");
+  if (termYears > 50) warnings.push("Loan term is above 50 years. Verify the term before relying on the mortgage payment.");
+  if (purchasePrice > 0 && requiredRent > 0 && purchasePrice / (requiredRent * 12) > 25) {
+    warnings.push("Price is high compared with rent. Check that rent and purchase price are entered correctly.");
+  }
+  if (!purchasePrice) warnings.push("Purchase price is missing. Cap rate and equity projection will be limited.");
+  if (String(values.useLoan || "1") === "1" && purchasePrice > 0 && !calc.hasLoanInputs && !toNum(values.mortgagePI)) {
+    warnings.push("Financing is turned on, but loan details are incomplete. Add rate, term, and down payment or enter a manual mortgage payment.");
+  }
+  if (calc.expenseRatio != null && calc.expenseRatio > 65) warnings.push("Expenses are more than 65% of rent. Check for annual amounts entered as monthly amounts.");
+
+  return { errors, warnings };
+};
 
 const getSourceFooter = (meta) => {
   const sources = meta?.sources || {};
@@ -2740,13 +2911,6 @@ const FIELD_LABELS = {
   pmiAnnualPct: "PMI %",
   closingCostPct: "Closing Cost %",
   capexAnnual: "CapEx Annual",
-};
-
-const METRIC_DOCS = {
-  noi: "https://www.investopedia.com/terms/n/noi.asp",
-  capRate: "https://www.investopedia.com/terms/c/capitalizationrate.asp",
-  dscr: "https://www.investopedia.com/terms/d/dscr.asp",
-  cashOnCash: "https://www.investopedia.com/terms/c/cashoncashreturn.asp",
 };
 
 function diffSnapshots(previous, current) {
@@ -3118,6 +3282,146 @@ function StructuredAISummary({ summary, metrics, warning, sourceLines, emptyActi
   );
 }
 
+function PrintableReport({ name, values, calc, summary, warnings, sourceLines, generatedAt }) {
+  const normalized = normalizeAiPayload(summary) || buildGeneratedSummary(values || {}, calc || runCalc(values || {}));
+  const projectionRows = (calc?.projection || []).slice(0, 5);
+  const rows = [
+    ["Monthly rent", fmtUSD(calc.rentMid)],
+    ["Monthly expenses", fmtUSD(calc.monthlyOperatingExpenses)],
+    ["Mortgage payment", fmtUSD(calc.monthlyDebtService)],
+    ["Net monthly cash flow", fmtUSD(calc.monthlyCashFlow)],
+    ["Annual cash flow", fmtUSD(calc.annualProfit)],
+    ["Cap rate", calc.capRate === null ? "-" : fmtPct(calc.capRate)],
+    ...(calc.cashOnCash === null ? [] : [["Cash-on-cash", fmtPct(calc.cashOnCash)]]),
+    ["Break-even rent", calc.breakEvenRent === null ? "-" : fmtUSD(calc.breakEvenRent)],
+  ];
+
+  return (
+    <article className="printReport" aria-hidden="true">
+      <header className="printHeader">
+        <div>
+          <div className="printEyebrow">RentMax AI Rental Analysis</div>
+          <h1>{name || values?.address || "Rental Property Report"}</h1>
+          <p>{values?.address || "Address not provided"}</p>
+        </div>
+        <div className="printMeta">
+          <div>Generated {formatDate(generatedAt || new Date(), { dateStyle: "medium", timeStyle: "short" })}</div>
+          <div>Printable landlord report</div>
+        </div>
+      </header>
+
+      <section className="printMetricGrid">
+        {rows.map(([label, value]) => (
+          <div className="printMetric" key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
+      </section>
+
+      <section className="printSection">
+        <h2>Purchase / Acquisition</h2>
+        <table>
+          <tbody>
+            <tr><td>Purchase price</td><td>{values?.purchasePrice ? fmtUSD(toNum(values.purchasePrice)) : "-"}</td></tr>
+            <tr><td>Down payment</td><td>{calc.cashInvested ? fmtUSD(toNum(values.purchasePrice) * (calc.downPct / 100)) : "-"}</td></tr>
+            <tr><td>Estimated closing costs</td><td>{calc.purchasePrice ? fmtUSD(calc.purchasePrice * (calc.closingPct / 100)) : "-"}</td></tr>
+            <tr><td>Total cash invested</td><td>{calc.cashInvested ? fmtUSD(calc.cashInvested) : "-"}</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section className="printSection">
+        <h2>Income And Expenses</h2>
+        <table>
+          <tbody>
+            <tr><td>Gross monthly rent</td><td>{fmtUSD(calc.rentMid)}</td></tr>
+            <tr><td>Vacancy reserve</td><td>-{fmtUSD(calc.vacancy)}</td></tr>
+            <tr><td>Management fee</td><td>-{fmtUSD(calc.mgmtFee)}</td></tr>
+            <tr><td>Effective rent</td><td>{fmtUSD(calc.effectiveRentMid)}</td></tr>
+            <tr><td>Property tax</td><td>-{fmtUSD(calc.taxMonthly)}</td></tr>
+            <tr><td>Insurance / HOA / repairs / reserves</td><td>-{fmtUSD(calc.otherFixed)}</td></tr>
+            <tr><td>Monthly operating expenses</td><td>-{fmtUSD(calc.monthlyOperatingExpenses)}</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section className="printSection">
+        <h2>Financing And Cash Flow</h2>
+        <table>
+          <tbody>
+            <tr><td>Loan amount</td><td>{calc.loanAmount ? fmtUSD(calc.loanAmount) : "-"}</td></tr>
+            <tr><td>Principal + interest</td><td>-{fmtUSD(calc.monthlyPI)}</td></tr>
+            <tr><td>PMI</td><td>-{fmtUSD(calc.monthlyPMI)}</td></tr>
+            <tr><td>Total mortgage/debt payment</td><td>-{fmtUSD(calc.monthlyDebtService)}</td></tr>
+            <tr><td>Net monthly cash flow</td><td>{fmtUSD(calc.monthlyCashFlow)}</td></tr>
+            <tr><td>Annual cash flow</td><td>{fmtUSD(calc.annualProfit)}</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section className="printSection printPageBreakAvoid">
+        <h2>Projection</h2>
+        <table>
+          <thead>
+            <tr><th>Year</th><th>Annual Cash Flow</th><th>Equity</th><th>Loan Balance</th></tr>
+          </thead>
+          <tbody>
+            {projectionRows.map((row) => (
+              <tr key={row.year}>
+                <td>{row.year}</td>
+                <td>{fmtUSD(row.annualCashFlow)}</td>
+                <td>{row.equity ? fmtUSD(row.equity) : "-"}</td>
+                <td>{row.loanBalance ? fmtUSD(row.loanBalance) : "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="printSection">
+        <h2>Summary</h2>
+        <p>{normalized.dealSummary || "Summary unavailable."}</p>
+        <h3>Risks / Checks</h3>
+        <ul>
+          {([...new Set([...(normalized.risks || []), ...(warnings || [])])]).slice(0, 6).map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <h3>Assumptions</h3>
+        <p>{normalized.assumptions || "Purchase price is used for return metrics and projection; monthly cash flow uses rent minus operating expenses and debt service."}</p>
+      </section>
+
+      <footer className="printFooter">
+        {(sourceLines || []).map((line) => <span key={line}>{line}</span>)}
+      </footer>
+    </article>
+  );
+}
+
+function AppFooter({ onNavigate }) {
+  const go = (view) => (event) => {
+    event.preventDefault();
+    onNavigate?.(view);
+  };
+  return (
+    <footer className="appFooter">
+      <div className="footerBrand">
+        <div className="footerBrandName">RentMax AI</div>
+        <div>Simple rental property analysis for small landlords.</div>
+        <div>&copy; 2026 RentMax AI. All rights reserved.</div>
+      </div>
+      <nav className="footerLinks" aria-label="Footer">
+        <a className="footerLink" href="/home" onClick={go("home")}>Home</a>
+        <a className="footerLink" href="/rentmax" onClick={go("rentmax")}>Start Analysis</a>
+        <a className="footerLink" href="/reports" onClick={go("reports")}>Reports</a>
+        <a className="footerLink" href="/pricing" onClick={go("pricing")}>Pricing</a>
+        <a className="footerLink" href="/contact" onClick={go("contact")}>Contact</a>
+      </nav>
+    </footer>
+  );
+}
+
 function MobileUnderwritingWizard({ values, setField, setFieldExternal, step, onStepChange, errors, readOnly, areaLabel, onRunAnalysis }) {
   const steps = [
     { title: "Property basics", fields: [["beds", "Beds", "numeric"], ["baths", "Baths", "decimal"], ["sqft", areaLabel, "numeric"], ["targetRent", "Estimated rent", "numeric"]] },
@@ -3159,32 +3463,30 @@ function MobileUnderwritingWizard({ values, setField, setFieldExternal, step, on
       <div className="wizardSticky">
         <button className="btn btnSecondary" type="button" onClick={() => onStepChange(Math.max(0, step - 1))} disabled={step === 0}>Back</button>
         <button className="btn btnPrimary" type="button" onClick={() => (isLast ? onRunAnalysis() : onStepChange(step + 1))} disabled={readOnly}>
-          {isLast ? "Run Analysis" : "Next"}
+          {isLast ? "Generate Analysis" : "Next"}
         </button>
       </div>
     </div>
   );
 }
 
-function LegalFooter() {
-  return (
-    <footer className="appLegalFooter">
-      <span><strong>RentMax AI</strong> © {new Date().getFullYear()} RentMaxAI. All rights reserved.</span>
-      <span>Informational underwriting only. Verify all rents, expenses, taxes, financing, and market data before making investment decisions.</span>
-    </footer>
-  );
-}
-
-function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, showChecklist, checklistItems }) {
-  const previewMetrics = [
-    { label: "Rent position", value: "Market supported" },
-    { label: "Cash flow", value: "Visible while editing" },
-    { label: "Portfolio", value: "Saved and comparable" },
-  ];
-  const rentBands = [
-    { label: "Low", width: 48, tone: "soft" },
-    { label: "Market", width: 72, tone: "accent" },
-    { label: "Stretch", width: 88, tone: "strong" },
+function Home({ onLaunchRentmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
+  const heroMetrics = [
+    {
+      label: "Local comps",
+      value: "Right rent from nearby listings",
+      tone: "accent",
+    },
+    {
+      label: "Cash flow",
+      value: "Monthly returns in one clean view",
+      tone: "default",
+    },
+    {
+      label: "ROI",
+      value: "ROI you can scan before you commit",
+      tone: "soft",
+    },
   ];
   const onboardingComplete = checklistItems.every((item) => item.done);
 
@@ -3193,17 +3495,16 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
       <RevealBlock className="marketingHero marketingHeroHome" delay={40} startVisible>
         <div className="marketingHeroGrid">
           <div className="marketingHeroCopy">
-            <div className="marketingKicker">Rental market intelligence</div>
-            <h1 className="marketingTitle">RentMax helps small landlords underwrite rentals with better numbers.</h1>
-            <p className="marketingLead">
-              A cleaner underwriting workspace for rental pricing, cash-flow pressure tests, saved reports, and WealthMax portfolio tracking.
+            <div className="marketingKicker">Built for small landlords</div>
+            <h1 className="marketingTitle">
+              RentMax AI helps small landlords price rent and see cash flow.
+            </h1>
+            <p className="marketingMicrocopy">
+              Compare local rent, monthly cash flow, and ROI in one calm workflow.
             </p>
             <div className="marketingActionRow">
               <button className="btn btnPrimary marketingHeroButton" type="button" onClick={onLaunchRentmax}>
                 Start Analysis
-              </button>
-              <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onLaunchWealthmax}>
-                Add Holding
               </button>
               {!isSignedIn ? (
                 <button className="ghostBtn marketingGhostButton" type="button" onClick={onShowAuth}>
@@ -3227,33 +3528,16 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
               <span className="productPreviewTab">Track</span>
             </div>
             <div className="productPreviewPanel">
-              {previewMetrics.map((metric) => (
+              {heroMetrics.map((metric) => (
                 <div key={metric.label} className="productPreviewMetric">
                   <span className="productPreviewLabel">{metric.label}</span>
                   <span className="productPreviewValue">{metric.value}</span>
                 </div>
               ))}
             </div>
-            <div className="rentBandPreview">
-              {rentBands.map((band) => (
-                <div key={band.label} className="rentBandPreviewRow">
-                  <span>{band.label}</span>
-                  <span className="rentBandPreviewTrack">
-                    <span
-                      className="rentBandPreviewFill"
-                      style={{
-                        width: `${band.width}%`,
-                        opacity: band.tone === "soft" ? 0.55 : band.tone === "strong" ? 1 : 0.82,
-                      }}
-                    />
-                  </span>
-                  <span>{band.tone === "accent" ? "Target" : "Range"}</span>
-                </div>
-              ))}
-            </div>
             <div className="productPreviewFooter">
-              <span className="productPreviewMeta">Reports, exports, holdings</span>
-              <span className="productPreviewMeta">Unified UI</span>
+              <span className="productPreviewMeta">Review first</span>
+              <span className="productPreviewMeta">Generate when ready</span>
             </div>
           </div>
         </div>
@@ -3369,7 +3653,7 @@ function Home({ onLaunchRentmax, onLaunchWealthmax, onShowAuth, isSignedIn, show
   );
 }
 
-function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSearch, onStartReport, loading }) {
+function ReportsPage({ reports, onLoadReport, onDeleteReport, globalSearch, onStartReport, loading }) {
   const [reportsTab, setReportsTab] = useState("library");
   const filteredReports = useMemo(() => {
     const terms = String(globalSearch || "")
@@ -3388,7 +3672,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
     const cashFlows = [];
     const caps = [];
     const cocs = [];
-    const dscrs = [];
     let positiveCf = 0;
     reports.forEach((report) => {
       if (Number.isFinite(report.rent)) rents.push(report.rent);
@@ -3398,7 +3681,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
       }
       if (Number.isFinite(report.cap)) caps.push(report.cap);
       if (Number.isFinite(report.coc)) cocs.push(report.coc);
-      if (Number.isFinite(report.dscr)) dscrs.push(report.dscr);
     });
     const avg = (arr) => (arr.length ? arr.reduce((sum, v) => sum + v, 0) / arr.length : null);
     const median = (arr) => {
@@ -3412,7 +3694,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
       avgCashFlow: avg(cashFlows),
       medianCap: median(caps),
       avgCoc: avg(cocs),
-      avgDscr: avg(dscrs),
       positiveCfPct: reports.length ? (positiveCf / reports.length) * 100 : 0,
     };
   }, [reports]);
@@ -3427,7 +3708,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
         capRate: report.cap == null ? null : Math.round(report.cap * 100) / 100,
         coc: report.coc == null ? null : Math.round(report.coc * 100) / 100,
         noi: Math.round(report.noi || 0),
-        dscr: report.dscr == null ? null : Math.round(report.dscr * 100) / 100,
       };
     });
   }, [reports]);
@@ -3585,18 +3865,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-                    <div className="chartCard">
-                      <div className="chartTitle">DSCR by Report</div>
-                      <ResponsiveContainer width="100%" height={220}>
-                        <BarChart data={comparisonChartData}>
-                          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-                          <XAxis dataKey="name" tick={tickStyle} />
-                          <YAxis tick={tickStyle} />
-                          <Tooltip contentStyle={tooltipStyle} />
-                          <Bar dataKey="dscr" name="DSCR" fill="var(--accent-2)" radius={[6, 6, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
                   </div>
                   <div className="limitNote" style={{ marginTop: 8 }}>
                     Showing the top 10 reports by rent for charts.
@@ -3614,7 +3882,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
                       <th>Rent</th>
                       <th>Cash Flow</th>
                       <th>Cap %</th>
-                      <th>DSCR</th>
                       <th>CoC %</th>
                     </tr>
                   </thead>
@@ -3628,7 +3895,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
                         <td className="mono">{fmtUSD(report.rent)}</td>
                         <td className={`mono ${report.cf >= 0 ? "pos" : "neg"}`}>{fmtUSD(report.cf)}</td>
                         <td className="mono">{report.cap == null ? "-" : fmtPct(Math.round(report.cap * 100) / 100)}</td>
-                        <td className="mono">{report.dscr == null ? "-" : (Math.round(report.dscr * 100) / 100).toFixed(2)}</td>
                         <td className="mono">{report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)}</td>
                       </tr>
                     ))}
@@ -3677,16 +3943,8 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
                   <span className="mono">{report.cap == null ? "-" : fmtPct(Math.round(report.cap * 100) / 100)}</span>
                 </div>
                 <div className="reportRow">
-                  <span className="label">DSCR</span>
-                  <span className={`mono ${isPaid ? "" : "lockedValue"}`}>
-                    {isPaid ? (report.dscr == null ? "-" : (Math.round(report.dscr * 100) / 100).toFixed(2)) : "Pro"}
-                  </span>
-                </div>
-                <div className="reportRow">
-                  <span className="label">CoC</span>
-                  <span className={`mono ${isPaid ? "" : "lockedValue"}`}>
-                    {isPaid ? (report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)) : "Pro"}
-                  </span>
+                  <span className="label">Cash-on-cash</span>
+                  <span className="mono">{report.coc == null ? "-" : fmtPct(Math.round(report.coc * 100) / 100)}</span>
                 </div>
                 <div className="reportRow">
                   <span className="label">Last saved</span>
@@ -3697,9 +3955,6 @@ function ReportsPage({ reports, onLoadReport, onDeleteReport, isPaid, globalSear
                 <button className="btn btnSecondary" type="button" onClick={() => onLoadReport(report.id)}>Load Report</button>
                 <button className="btn btnDanger" type="button" onClick={() => onDeleteReport(report.id)}>Delete</button>
               </div>
-              {!isPaid && (
-                <div className="limitNote">Upgrade to Pro to unlock DSCR + CoC.</div>
-              )}
             </article>
           ))}
           {filteredReports.length === 0 && (
@@ -3722,7 +3977,6 @@ function PricingPage({
   isPremier,
   isEnterprise,
   onRequireAuth,
-  onViewReports,
   onContactSales,
   freeExportLimit,
   freeAutofillLimit,
@@ -3730,29 +3984,16 @@ function PricingPage({
   proAutofillLimit,
 }) {
   const isPaid = isPro || isPremier || isEnterprise;
-  const primaryCta = (() => {
-    if (isEnterprise) {
-      return { label: "You're Enterprise", onClick: () => {}, disabled: true };
-    }
-    if (isPremier) {
-      return { label: "Upgrade to Enterprise", onClick: onContactSales, disabled: false };
-    }
-    if (isPro) {
-      return { label: "Upgrade to Premier", onClick: () => onStartPro("premier"), disabled: false };
-    }
-    if (!isSignedIn) {
-      return { label: "Sign in to upgrade", onClick: () => onRequireAuth("pro"), disabled: false };
-    }
-    return { label: "Upgrade to Pro", onClick: () => onStartPro("pro"), disabled: false };
-  })();
+  const showPricingDetails = false;
   const primaryPlans = [
     {
       id: "free",
       badge: "Free",
       price: "Free",
+      standardPrice: "",
       note: "Start here",
       title: "Free plan",
-      description: "For testing a rental, checking local rent, and getting the numbers in one place.",
+      description: "For checking a few rental ideas.",
       features: [
         `Core underwriting inputs and performance snapshots.`,
         `Reports saved to your workspace.`,
@@ -3766,14 +4007,15 @@ function PricingPage({
       id: "pro",
       badge: "Most popular",
       price: "$4.99",
+      standardPrice: "$19",
       note: "Per month",
       title: "Pro",
-      description: "For small landlords who want faster pricing, more saved work, and cleaner outputs.",
+      description: "For small landlords who analyze rentals regularly.",
       features: [
-        `Higher monthly limits: ${proExportLimit} exports and ${proAutofillLimit} autofills.`,
-        "Report library, executive summary, and cleaner export packets.",
-        "Priority workflows when you are underwriting regularly.",
-        "Insights and portfolio views that are easier to revisit.",
+        `${proExportLimit} exports and ${proAutofillLimit} autofills per month.`,
+        "Saved report library.",
+        "Clean PDF and CSV exports.",
+        "Plain-English analysis summary.",
       ],
       action: {
         label: isEnterprise ? "You're Enterprise" : isPremier ? "Premier included" : isPro ? "You're Pro" : isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade",
@@ -3786,14 +4028,15 @@ function PricingPage({
       id: "premier",
       badge: "Growing teams",
       price: "$9.99",
+      standardPrice: "$29",
       note: "Per month",
       title: "Premier",
-      description: "For small teams that want API access, branding controls, and higher-volume workflows.",
+      description: "For higher-volume landlords or small teams.",
       features: [
         "Unlimited exports across CSV, PDF, and JSON.",
-        "Unlimited autofill across rent bands and market pricing.",
-        "Branding controls and public API access.",
-        "Single Sign-On (SSO) for team accounts.",
+        "Unlimited autofill for rental analyses.",
+        "Team-friendly account controls.",
+        "Priority support for report issues.",
       ],
       action: {
         label: isEnterprise ? "You're Enterprise" : isPremier ? "You're Premier" : isSignedIn ? "Upgrade to Premier" : "Sign in to upgrade",
@@ -3806,40 +4049,12 @@ function PricingPage({
 
   return (
     <div className="marketingPage marketingPagePricing">
-      <RevealBlock className="marketingSection pricingIntro" delay={40} startVisible>
-        <div className="pricingIntroBar">
-          <div>
-            <div className="marketingKicker">Pricing</div>
-            <h1 className="marketingTitle">Pricing that fits one rental or a growing portfolio.</h1>
-            <p className="marketingLead">
-              Start free, upgrade when you want more autofill, cleaner exports, and a better way to keep deals and holdings organized.
-            </p>
-          </div>
-          <div className="marketingActionRow">
-            <button
-              className="btn btnPrimary marketingPlanButton"
-              type="button"
-              onClick={primaryCta.onClick}
-              disabled={primaryCta.disabled}
-            >
-              {primaryCta.label}
-            </button>
-            <button className="btn btnSecondary marketingSecondaryButton" type="button" onClick={onViewReports}>
-              View reports
-            </button>
-            <button className="ghostBtn marketingGhostButton" type="button" onClick={onContactSales}>
-              Contact sales
-            </button>
-          </div>
-        </div>
-      </RevealBlock>
-
       <RevealBlock className="marketingSection pricingPlansTop" delay={70}>
         <div className="marketingSectionHeader">
           <div className="marketingSectionEyebrow">Plans</div>
-          <h2 className="marketingSectionTitle">Choose a tier.</h2>
+          <h2 className="marketingSectionTitle">Choose a plan.</h2>
           <p className="marketingSectionLead">
-            Free for occasional checks, Pro for regular underwriting, Premier for higher-volume workflows.
+            Launch prices are shown beside estimated standard prices for rental analysis software.
           </p>
         </div>
         <div className="marketingPlans">
@@ -3852,9 +4067,12 @@ function PricingPage({
             >
               <div className="marketingPlanTop">
                 <span className="marketingPlanBadge">{plan.badge}</span>
-                <div className="marketingPlanPrice">{plan.price}</div>
+                <div>
+                  {plan.standardPrice ? <div className="marketingPlanStandard">{plan.standardPrice}</div> : null}
+                  <div className="marketingPlanPrice">{plan.price}</div>
+                </div>
               </div>
-              <div className="marketingPlanNote">{plan.note}</div>
+              <div className="marketingPlanNote">{plan.standardPrice ? "Launch discount" : plan.note} {plan.standardPrice ? `- ${plan.note}` : ""}</div>
               <h3 className="marketingPlanTitle">{plan.title}</h3>
               <p className="marketingPlanText">{plan.description}</p>
               <ul className="marketingFeatureList">
@@ -3879,10 +4097,41 @@ function PricingPage({
         </div>
       </RevealBlock>
 
-      <RevealBlock className="marketingCTA" delay={120}>
+      {showPricingDetails && <RevealBlock className="marketingSection" delay={120}>
+        <div className="marketingSectionGrid">
+          <div className="marketingSectionCopy">
+            <div className="marketingSectionEyebrow">How plans change</div>
+            <h2 className="marketingSectionTitle">Upgrade when your workflow starts repeating.</h2>
+            <p className="marketingSectionLead">
+              Free works for occasional checks. Pro is the right fit for regular underwriting. Premier is for busier landlords who want fewer limits.
+            </p>
+          </div>
+          <div className="marketingInfoGrid">
+            <MarketingCard
+              eyebrow="Free"
+              title="Enough for occasional deal checks"
+              text="Use it when you want rent, cash flow, and a saved report without committing to a subscription."
+            />
+            <MarketingCard
+              eyebrow="Pro"
+              title="Best fit for active small landlords"
+              text="More runs, cleaner outputs, and a smoother workflow when you are making decisions every month."
+              accent="accent"
+            />
+            <MarketingCard
+              eyebrow="Premier"
+              title="Useful when volume picks up"
+              text="Use it when limits get in the way or multiple people need the reports."
+              accent="soft"
+            />
+          </div>
+        </div>
+      </RevealBlock>}
+
+      {showPricingDetails && <RevealBlock className="marketingCTA" delay={150}>
         <div>
           <div className="marketingSectionEyebrow">Enterprise</div>
-          <h2 className="marketingCTATitle">Need rollout support, security review, or custom integration work?</h2>
+          <h2 className="marketingCTATitle">Need help rolling this out for a small team?</h2>
           <p className="marketingCTAText">
             Enterprise stays available for larger organizations that need onboarding, SLAs, and tailored workflows.
           </p>
@@ -3892,7 +4141,7 @@ function PricingPage({
             Contact sales
           </button>
         </div>
-      </RevealBlock>
+      </RevealBlock>}
     </div>
   );
 }
@@ -4025,7 +4274,7 @@ function InsightsPage({ onLaunchRentmax, onViewPricing }) {
           <div className="marketingSectionEyebrow">From signal to action</div>
           <h2 className="marketingCTATitle">Use the market read, then underwrite the deal.</h2>
           <p className="marketingCTAText">
-            Insights gives you the market context. RentMax turns that context into rent, cash flow, and ROI.
+            Insights gives you the market context. RentMax AI turns that context into rent, cash flow, and returns.
           </p>
         </div>
         <div className="marketingActionRow marketingActionRowCompact">
@@ -4069,17 +4318,10 @@ function AccountPage({
   theme,
   onThemeChange,
   onShowAuth,
-  branding,
-  onUpdateBranding,
   orgs,
   activeOrgId,
   onChangeOrg,
   onAddOrg,
-  activeApiToken,
-  onGenerateApiToken,
-  onRevokeApiToken,
-  onCopyApiToken,
-  integrations,
   passwordNew,
   passwordConfirm,
   onPasswordChange,
@@ -4089,6 +4331,7 @@ function AccountPage({
   passwordError,
   profileFirstName,
   profileLastName,
+  profileIsDirty,
   onProfileFirstNameChange,
   onProfileLastNameChange,
   onSaveProfile,
@@ -4133,46 +4376,6 @@ function AccountPage({
   const autofillLeft = autofillLimit === Infinity ? null : Math.max(0, autofillLimit - (usage?.autofill || 0));
   const exportPct = exportLimit === Infinity ? 0 : Math.min(100, Math.round(((usage?.exports || 0) / exportLimit) * 100));
   const autofillPct = autofillLimit === Infinity ? 0 : Math.min(100, Math.round(((usage?.autofill || 0) / autofillLimit) * 100));
-  const integrationStorageKey = `rentmax_integration_toggles_${activeOrgId || "org_main"}`;
-  const buildIntegrationToggles = (stored, list) => {
-    const next = {};
-    (list || []).forEach((integration) => {
-      const storedValue = stored?.[integration.id];
-      next[integration.id] = typeof storedValue === "boolean" ? storedValue : integration.status === "Active";
-    });
-    return next;
-  };
-  const [integrationToggles, setIntegrationToggles] = useState(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      const raw = safeStorageGet(integrationStorageKey);
-      const stored = raw ? JSON.parse(raw) : {};
-      return buildIntegrationToggles(stored, integrations);
-    } catch {
-      return buildIntegrationToggles({}, integrations);
-    }
-  });
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const raw = safeStorageGet(integrationStorageKey);
-      const stored = raw ? JSON.parse(raw) : {};
-      setIntegrationToggles(buildIntegrationToggles(stored, integrations));
-    } catch {
-      setIntegrationToggles(buildIntegrationToggles({}, integrations));
-    }
-  }, [integrationStorageKey, integrations]);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!hasPremier) return;
-    safeStorageSet(integrationStorageKey, JSON.stringify(integrationToggles));
-  }, [integrationStorageKey, integrationToggles, hasPremier]);
-  const toggleIntegration = (id) => {
-    setIntegrationToggles((prev) => ({ ...prev, [id]: !prev?.[id] }));
-  };
-  const apiLocked = !hasPremier;
-  const brandingLocked = !hasPremier;
-
   return (
     <div>
       <section className="homeHero">
@@ -4187,10 +4390,6 @@ function AccountPage({
           <div className="homeStat">
             <div className="homeStatLabel">Plan</div>
             <div className="homeStatValue">{planLabel}</div>
-          </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Billing status</div>
-            <div className="homeStatValue">{formattedStatus}</div>
           </div>
         </div>
       </section>
@@ -4387,9 +4586,11 @@ function AccountPage({
                 placeholder="Last name"
               />
             </div>
-            <button className="btn btnPrimary" type="button" onClick={onSaveProfile} disabled={profileStatus === "loading"}>
-              {profileStatus === "loading" ? "Saving..." : "Save name"}
-            </button>
+            {profileIsDirty && (
+              <button className="btn btnPrimary" type="button" onClick={onSaveProfile} disabled={profileStatus === "loading"}>
+                {profileStatus === "loading" ? "Saving..." : "Save name"}
+              </button>
+            )}
             {profileError && <div className="limitNote">{profileError}</div>}
             {profileStatus === "success" && <div className="limitNote">Name updated.</div>}
           </article>
@@ -4558,73 +4759,12 @@ function AccountPage({
             </div>
           </article>
 
-          {hasPremier && (
-            <article className="homeCard">
-              <h3 className="homeCardTitle">Integrations</h3>
-              <div style={{ display: "grid", gap: 10 }}>
-                {(integrations || []).map((integration) => (
-                  <div key={integration.id} className="toggleRow" style={{ paddingTop: 0 }}>
-                    <div>
-                      <div className="label">{integration.name}</div>
-                      <div className="limitNote">{integration.detail}</div>
-                    </div>
-                    {integration.status === "Coming soon" ? (
-                      <span className="label">Coming soon</span>
-                    ) : (
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span className="label">{integrationToggles[integration.id] ? "On" : "Off"}</span>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(integrationToggles[integration.id])}
-                          onChange={() => toggleIntegration(integration.id)}
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </article>
-          )}
-
-          {hasPremier && (
-            <article className="homeCard">
-              <h3 className="homeCardTitle">Public API</h3>
-              <p className="homeCardText">
-                Generate a token to connect internal tooling and integrations.
-              </p>
-              <div className="row" style={{ paddingTop: 0 }}>
-                <input
-                  className="inputSm mono"
-                  style={{ flex: 1 }}
-                  type="text"
-                  readOnly
-                  value={apiLocked ? "" : (activeApiToken || "")}
-                  placeholder={apiLocked ? "Upgrade to Premier to enable API access" : "No token generated"}
-                />
-                <button className="btn btnSecondary" type="button" onClick={onCopyApiToken} disabled={!activeApiToken || apiLocked}>
-                  Copy
-                </button>
-              </div>
-              <div className="reportActions" style={{ marginTop: 8 }}>
-                <button className="btn btnPrimary" type="button" onClick={onGenerateApiToken} disabled={apiLocked}>
-                  {activeApiToken ? "Regenerate token" : "Generate token"}
-                </button>
-                {activeApiToken && (
-                  <button className="btn btnDanger" type="button" onClick={onRevokeApiToken} disabled={apiLocked}>
-                    Revoke token
-                  </button>
-                )}
-              </div>
-              <div className="limitNote">Keep this token private. Rotate if exposed.</div>
-            </article>
-          )}
-
           {isEnterprise && (
             <article className="homeCard">
               <h3 className="homeCardTitle">Enterprise support</h3>
               <ul className="featureList">
                 <li><strong>Dedicated onboarding</strong> with rollout planning.</li>
-                <li><strong>Custom integrations</strong> and data workflows.</li>
+                <li><strong>Bulk report setup</strong> for larger lists.</li>
                 <li><strong>Security reviews</strong> and compliance alignment.</li>
                 <li><strong>Custom SLAs</strong> and escalation paths.</li>
                 <li><strong>Data residency</strong> options for regulated teams.</li>
@@ -4691,19 +4831,16 @@ function ContactPage() {
             Tell us what you need and we’ll route you to the right person on our team.
           </p>
         </div>
-        <div className="homeStats">
-          <div className="homeStat">
-            <div className="homeStatLabel">Support</div>
-            <div className="homeStatValue">Billing + product</div>
-          </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Partnerships</div>
-            <div className="homeStatValue">Integrations + data</div>
-          </div>
-          <div className="homeStat">
-            <div className="homeStatLabel">Channel</div>
-            <div className="homeStatValue">Email + form</div>
-          </div>
+        <div className="contactTopicStack">
+          <a className="contactTopicBox" href={`mailto:${SUPPORT_EMAIL}?subject=Support request`}>
+            Support
+          </a>
+          <a className="contactTopicBox" href={`mailto:${PARTNERSHIPS_EMAIL}?subject=Partnership inquiry`}>
+            Partnerships
+          </a>
+          <a className="contactTopicBox" href={`mailto:${SUPPORT_EMAIL}?subject=Billing question`}>
+            Billing
+          </a>
         </div>
       </section>
 
@@ -4759,14 +4896,14 @@ function ContactPage() {
         <article className="homeCard contactWide">
           <h3 className="homeCardTitle">Partnerships</h3>
           <p className="homeCardText">
-            Interested in integrations, data partnerships, or co-marketing? Let's build something aligned with your
+            Interested in data partnerships or co-marketing? Let's build something aligned with your
             pipeline.
           </p>
-          <div className="limitNote">Email {PARTNERSHIPS_EMAIL} with a quick overview and timeline.</div>
+          <div className="limitNote contactEmailNote">Email {PARTNERSHIPS_EMAIL} with a quick overview and timeline.</div>
         </article>
         <article className="homeCard">
           <h3 className="homeCardTitle">Support</h3>
-          <p className="homeCardText">Need help with billing, account access, or product questions? Email the RentMax team directly.</p>
+          <p className="homeCardText">Need help with billing, account access, or product questions? Email the RentMax AI team directly.</p>
           <div className="limitNote">Email {SUPPORT_EMAIL} for support.</div>
         </article>
       </section>
@@ -4781,7 +4918,6 @@ export default function App() {
   const [view, setView] = useState("home");
   const [accountTab, setAccountTab] = useState("user");
   const [rentmaxTab, setRentmaxTab] = useState("input");
-  const [wealthTab, setWealthTab] = useState("overview");
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "device";
     const stored = safeStorageGet("rentmax_theme");
@@ -4808,14 +4944,6 @@ export default function App() {
     if (typeof window === "undefined") return {};
     try {
       return JSON.parse(safeStorageGet("rentmax_branding") || "{}");
-    } catch {
-      return {};
-    }
-  });
-  const [apiTokensByOrg, setApiTokensByOrg] = useState(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      return JSON.parse(safeStorageGet("rentmax_api_tokens") || "{}");
     } catch {
       return {};
     }
@@ -4879,6 +5007,7 @@ export default function App() {
       return [];
     }
   });
+  const [rentmaxMenuOpen, setRentmaxMenuOpen] = useState(false);
   const globalSearchRef = useRef(null);
   const undoTimerRef = useRef(null);
   const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
@@ -4897,7 +5026,6 @@ export default function App() {
   const [aiSummaryData, setAiSummaryData] = useState(null);
   const [aiSummaryError, setAiSummaryError] = useState("");
   const [autofillMeta, setAutofillMeta] = useState(null);
-  const [pendingAutofillReview, setPendingAutofillReview] = useState(null);
   const [user, setUser] = useState(null);
   const [guestBannerDismissed, setGuestBannerDismissed] = useState(() => {
     if (typeof window === "undefined") return true;
@@ -4907,6 +5035,10 @@ export default function App() {
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
   const [form, setForm] = useState({ ...DEFAULTS });
+  const [analysisSnapshot, setAnalysisSnapshot] = useState(null);
+  const [analysisGeneratedAt, setAnalysisGeneratedAt] = useState(null);
+  const [analysisWarnings, setAnalysisWarnings] = useState([]);
+  const [analysisNotice, setAnalysisNotice] = useState("");
   const [formErrors, setFormErrors] = useState({});
   const [lastSavedSnapshot, setLastSavedSnapshot] = useState("");
   const [lastSavedAt, setLastSavedAt] = useState(null);
@@ -4940,69 +5072,41 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "wealthmax", "contact", "account"];
-  const validWealthTabs = ["overview", "holdings", "properties"];
+  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "contact", "account"];
   const normalizePath = (path) => {
     const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
     if (!trimmed) {
-      return { view: "home", wealthTab: "overview" };
+      return { view: "home" };
     }
     if (trimmed === "premium") {
-      return { view: "pricing", wealthTab: "overview" };
+      return { view: "pricing" };
     }
 
-    const [root, child] = trimmed.split("/");
+    const [root] = trimmed.split("/");
     if (root === "wealthmax") {
-      return {
-        view: "wealthmax",
-        wealthTab: validWealthTabs.includes(child) ? child : "overview",
-      };
+      return { view: "home" };
     }
 
     return {
       view: validViews.includes(root) ? root : "home",
-      wealthTab: "overview",
     };
   };
-  const getPathForView = (nextView, options = {}) => {
+  const getPathForView = (nextView) => {
     if (nextView === "home") {
       return "/home";
     }
-    if (nextView === "wealthmax") {
-      const nextWealthTab = validWealthTabs.includes(options.wealthTab) ? options.wealthTab : "overview";
-      return nextWealthTab === "overview" ? "/wealthmax" : `/wealthmax/${nextWealthTab}`;
-    }
     return `/${nextView}`;
   };
-  const setPage = (next, options = {}) => {
+  const setPage = (next) => {
     if (!validViews.includes(next)) return;
-    const nextWealthTab = validWealthTabs.includes(options.wealthTab) ? options.wealthTab : wealthTab;
-    if (next === "wealthmax") {
-      setWealthTab(nextWealthTab);
-    }
     setView(next);
+    setRentmaxMenuOpen(false);
     if (typeof window !== "undefined") {
-      const nextPath = getPathForView(next, { wealthTab: nextWealthTab });
+      const nextPath = getPathForView(next);
       if (window.location.pathname !== nextPath) {
         window.history.pushState({}, "", nextPath);
       }
     }
-  };
-  const handleWealthTabChange = (nextTab) => {
-    if (!validWealthTabs.includes(nextTab)) return;
-    setWealthTab(nextTab);
-    if (typeof window !== "undefined" && view === "wealthmax") {
-      const nextPath = getPathForView("wealthmax", { wealthTab: nextTab });
-      if (window.location.pathname !== nextPath) {
-        window.history.pushState({}, "", nextPath);
-      }
-    }
-  };
-  const updateBranding = (patch) => {
-    setBrandingByOrg((prev) => {
-      const current = prev[activeOrgId] || {};
-      return { ...prev, [activeOrgId]: { ...current, ...patch } };
-    });
   };
   const addOrg = () => {
     const name = window.prompt("Organization name");
@@ -5012,27 +5116,6 @@ export default function App() {
     setOrgs(next);
     setActiveOrgId(id);
     logEvent("org.create", { id, name: name.trim() });
-  };
-  const generateApiToken = () => {
-    if (!hasPremier) {
-      alert("Public API access is a Premier feature.");
-      return;
-    }
-    const token = `rm_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36)}`;
-    setApiTokensByOrg((prev) => ({ ...prev, [activeOrgId]: token }));
-    logEvent("api.token.generate", { orgId: activeOrgId });
-  };
-  const revokeApiToken = () => {
-    if (!hasPremier) return;
-    if (!apiTokensByOrg[activeOrgId]) return;
-    const ok = window.confirm("Revoke this API token? Existing integrations will stop working.");
-    if (!ok) return;
-    setApiTokensByOrg((prev) => {
-      const next = { ...prev };
-      delete next[activeOrgId];
-      return next;
-    });
-    logEvent("api.token.revoke", { orgId: activeOrgId });
   };
   const logEvent = () => {};
   const makeTimelineEntry = (type, detail = {}) => ({
@@ -5176,10 +5259,6 @@ export default function App() {
     safeStorageSet("rentmax_branding", JSON.stringify(brandingByOrg));
   }, [brandingByOrg]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    safeStorageSet("rentmax_api_tokens", JSON.stringify(apiTokensByOrg));
-  }, [apiTokensByOrg]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -5231,10 +5310,9 @@ export default function App() {
     const applyPath = () => {
       const next = normalizePath(window.location.pathname);
       setView(next.view);
-      if (next.view === "wealthmax") {
-        setWealthTab(next.wealthTab);
-      }
       if (window.location.pathname === "/") {
+        window.history.replaceState({}, "", "/home");
+      } else if (window.location.pathname.startsWith("/wealthmax")) {
         window.history.replaceState({}, "", "/home");
       }
     };
@@ -5364,7 +5442,6 @@ export default function App() {
   const [authStatus, setAuthStatus] = useState("idle");
   const [authError, setAuthError] = useState("");
   const [authInfo, setAuthInfo] = useState("");
-  const [authSsoDomain, setAuthSsoDomain] = useState("");
   const [cloudStatus, setCloudStatus] = useState("idle");
   const [cloudError, setCloudError] = useState("");
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -5398,6 +5475,7 @@ export default function App() {
   const [passwordError, setPasswordError] = useState("");
   const [profileFirstName, setProfileFirstName] = useState("");
   const [profileLastName, setProfileLastName] = useState("");
+  const [profileSavedName, setProfileSavedName] = useState({ first: "", last: "" });
   const [profileStatus, setProfileStatus] = useState("idle");
   const [profileError, setProfileError] = useState("");
   const [mfaStatus, setMfaStatus] = useState("idle");
@@ -5519,6 +5597,7 @@ export default function App() {
     if (!user) {
       setProfileFirstName("");
       setProfileLastName("");
+      setProfileSavedName({ first: "", last: "" });
       setProfileStatus("idle");
       setProfileError("");
       return;
@@ -5533,6 +5612,7 @@ export default function App() {
     }
     setProfileFirstName(nextFirst);
     setProfileLastName(nextLast);
+    setProfileSavedName({ first: nextFirst, last: nextLast });
     setProfileStatus("idle");
     setProfileError("");
   }, [user]);
@@ -5894,44 +5974,6 @@ export default function App() {
     setShowResendVerification(true);
   };
 
-  const signInWithSSO = async () => {
-    if (!supabase) {
-      setAuthError("Supabase is not configured.");
-      return;
-    }
-    if (!hasPremier) {
-      setAuthError("SSO is available on the Premier plan.");
-      return;
-    }
-    const domain = authSsoDomain.trim();
-    if (!domain) {
-      setAuthError("Enter your company domain (example.com).");
-      return;
-    }
-    setAuthStatus("loading");
-    setAuthError("");
-    setAuthInfo("");
-    const ssoFn = supabase.auth?.signInWithSSO;
-    if (typeof ssoFn !== "function") {
-      setAuthStatus("idle");
-      setAuthError("SSO is unavailable in this auth client.");
-      return;
-    }
-    const { error } = await ssoFn({
-      domain,
-      options: {
-        redirectTo:
-          typeof window === "undefined" ? undefined : `${window.location.origin}/auth/callback`,
-      },
-    });
-    setAuthStatus("idle");
-    if (error) {
-      setAuthError(error.message);
-      return;
-    }
-    setAuthInfo("Redirecting to your SSO provider.");
-  };
-
   const signUpWithEmail = async () => {
     if (!supabase) {
       setAuthError("Supabase is not configured.");
@@ -6071,7 +6113,7 @@ export default function App() {
     try {
       const { data, error } = await mfaApi.enroll({
         factorType: "totp",
-        friendlyName: "RentMax Authenticator",
+        friendlyName: "RentMax AI Authenticator",
       });
       if (error) {
         setMfaStatus("error");
@@ -6308,6 +6350,7 @@ export default function App() {
       setProfileError(error.message);
       return;
     }
+    setProfileSavedName({ first, last });
     setProfileStatus("success");
   };
 
@@ -6406,7 +6449,10 @@ export default function App() {
     setAiSummaryError("");
     setAiSummary("");
     setAiSummaryData(null);
-    setPendingAutofillReview(null);
+    setAnalysisSnapshot(null);
+    setAnalysisGeneratedAt(null);
+    setAnalysisWarnings([]);
+    setAnalysisNotice("");
     setManualPropertyData(makeManualDefaults(address));
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
@@ -6473,39 +6519,31 @@ export default function App() {
         setLookupError(message);
         setManualPropertyData(makeManualDefaults(address, json));
       } else {
-        const nextSummaryData = normalizeAiPayload(json?.aiAnalysisStructured || json?.aiAnalysis);
-        const nextSummaryText = typeof json?.aiAnalysis === "string"
-          ? json.aiAnalysis
-          : json?.aiAnalysisStructured
-            ? JSON.stringify(json.aiAnalysisStructured)
-            : "";
-        setPendingAutofillReview({
-          meta: nextMeta,
-          summaryData: nextSummaryData,
-          summaryText: nextSummaryText,
-        });
-        setLookupStatus("review");
+        setLookupStatus("found");
         setLookupError("");
       }
       setAiSummary("");
       setAiSummaryData(null);
       setAiSummaryError("");
       setAutofillStatus("success");
+      setAnalysisNotice("Autofill is ready. Review the fields, edit anything that looks off, then generate the analysis.");
       incrementUsage("autofill");
       logEvent("autofill.success", { address });
     } catch (err) {
       window.clearTimeout(timeout);
       setAutofillStatus("error");
-      const message = err?.name === "AbortError"
-        ? "Lookup took too long. You can retry or continue with manual entry."
-        : supportMessage(err, "Autofill failed.");
-      const issue = getLookupIssue(err);
+      const isMissingAutofillConfig = err?.code === "CONFIG_RAPIDAPI_KEY_MISSING";
+      const message = isMissingAutofillConfig
+        ? "Autofill is not configured yet. Enter the property details manually or contact support."
+        : err?.name === "AbortError"
+          ? "Lookup took too long. You can retry or continue with manual entry."
+          : supportMessage(err, "Autofill failed.");
+      const issue = isMissingAutofillConfig ? "manual" : getLookupIssue(err);
       setLookupStatus(issue);
       setLookupError(message);
       setAutofillError(message);
       setAiSummary("");
       setAiSummaryData(null);
-      setPendingAutofillReview(null);
       setAutofillMeta(null);
       setManualPropertyData(makeManualDefaults(address));
       logEvent("autofill.error", { address, error: message });
@@ -6553,45 +6591,22 @@ export default function App() {
     setAiSummaryData(buildManualAiSummary(nextValues, manualCalc, Boolean(autofillMeta?.compsCount)));
     setAiSummary("Manual analysis generated from user-entered property details.");
     setAiSummaryError("");
-    setPendingAutofillReview(null);
+    setAnalysisSnapshot(null);
+    setAnalysisGeneratedAt(null);
+    setAnalysisWarnings([]);
+    setAnalysisNotice("Manual details were added. Review the fields, then generate the analysis.");
     setLookupStatus("manual");
     setLookupError("");
     setAutofillStatus("success");
-    setRentmaxTab("output");
+    setRentmaxTab("input");
     logEvent("autofill.manual_continue", { address: nextValues.address });
-  };
-
-  const confirmAutofillReview = () => {
-    if (guardReadOnly()) return;
-    const confirmedCalc = runCalc(form);
-    const baseMeta = pendingAutofillReview?.meta || autofillMeta || {};
-    const confirmedMeta = {
-      ...baseMeta,
-      source: baseMeta.source || "autofill",
-      matchedAddress: baseMeta.matchedAddress || selectedAddress?.label || form.address,
-      generatedAt: new Date().toISOString(),
-      userConfirmed: true,
-      sources: {
-        ...(baseMeta.sources || {}),
-        assumptions: "User-confirmed autofill values and manual edits",
-      },
-    };
-    setAutofillMeta(confirmedMeta);
-    setAiSummaryData(buildConfirmedAiSummary(form, confirmedCalc, confirmedMeta));
-    setAiSummary("Confirmed analysis generated from reviewed autofill values.");
-    setAiSummaryError("");
-    setPendingAutofillReview(null);
-    setLookupStatus("found");
-    setLookupError("");
-    setAutofillStatus("success");
-    setRentmaxTab("output");
-    logEvent("autofill.confirmed", { address: form.address });
   };
 
   const saveScenario = () => {
     if (guardReadOnly()) return;
+    const reportValues = analysisReady ? analysisValues : form;
     const nextErrors = {};
-    if (!String(form.address || "").trim()) {
+    if (!String(reportValues.address || "").trim()) {
       nextErrors.address = "Add an address before saving a report.";
     }
     if (Object.keys(nextErrors).length > 0) {
@@ -6607,7 +6622,7 @@ export default function App() {
     const item = {
       id,
       name,
-      values: form,
+      values: reportValues,
       propertyMeta: autofillMeta ? { ...autofillMeta } : null,
       aiSummary,
       aiSummaryData,
@@ -6624,7 +6639,7 @@ export default function App() {
     };
     const next = [item, ...scenarios];
     setScenarios(next); saveLS(next); setSelectedId(id);
-    setLastSavedSnapshot(JSON.stringify(form));
+    setLastSavedSnapshot(JSON.stringify(reportValues));
     setLastSavedAt(new Date().toISOString());
     if (shouldShowNps()) {
       setShowNpsPrompt(true);
@@ -6636,11 +6651,14 @@ export default function App() {
     const item = scenariosForOrg.find((s) => s.id === id) || scenarios.find((s) => s.id === id && !s.deletedAt);
     if (!item) return;
     setForm(item.values); setSelectedId(id); setScenarioName(item.name || "");
+    setAnalysisSnapshot({ ...(item.values || {}) });
+    setAnalysisGeneratedAt(item.updatedAt || item.createdAt || new Date().toISOString());
+    setAnalysisWarnings([]);
+    setAnalysisNotice("");
     setAutofillMeta(item.propertyMeta || null);
     setAiSummary(item.aiSummary || "");
     setAiSummaryData(item.aiSummaryData || normalizeAiPayload(item.aiSummary || ""));
     setAiSummaryError("");
-    setPendingAutofillReview(null);
     setLookupStatus(item.propertyMeta?.manual ? "manual" : item.propertyMeta ? "found" : "idle");
     setLookupError("");
     setSelectedAddress(item.values?.address ? makeSelectedAddress(item.values.address) : null);
@@ -6758,6 +6776,7 @@ export default function App() {
   };
   const updateCurrentScenario = () => {
     if (guardReadOnly()) return;
+    const reportValues = analysisReady ? analysisValues : form;
     if (!selectedId) {
       saveScenario();
       return;
@@ -6765,13 +6784,13 @@ export default function App() {
     updateScenarioById(selectedId, (s) => ({
       ...s,
       name: (scenarioName || s.name || "Report").trim(),
-      values: form,
+      values: reportValues,
       propertyMeta: autofillMeta ? { ...autofillMeta } : null,
       aiSummary,
       aiSummaryData,
       history: pushHistory(s),
       timeline: (() => {
-        const changes = diffSnapshots(s.values || {}, form || {});
+        const changes = diffSnapshots(s.values || {}, reportValues || {});
         if (changes.length === 0) return s.timeline;
         return appendTimeline(
           s,
@@ -6783,7 +6802,7 @@ export default function App() {
       })(),
       updatedAt: new Date().toISOString(),
     }));
-    setLastSavedSnapshot(JSON.stringify(form));
+    setLastSavedSnapshot(JSON.stringify(reportValues));
     setLastSavedAt(new Date().toISOString());
     if (shouldShowNps()) {
       setShowNpsPrompt(true);
@@ -6807,6 +6826,10 @@ export default function App() {
     }));
     if (selectedId === scenarioId) {
       setForm(version.values);
+      setAnalysisSnapshot({ ...(version.values || {}) });
+      setAnalysisGeneratedAt(new Date().toISOString());
+      setAnalysisWarnings([]);
+      setAnalysisNotice("");
       setScenarioName(scenario.name || "");
       setLastSavedSnapshot(JSON.stringify(version.values));
       setLastSavedAt(new Date().toISOString());
@@ -6855,6 +6878,10 @@ export default function App() {
     setSelectedId(id);
     setScenarioName(name);
     setForm(values);
+    setAnalysisSnapshot(null);
+    setAnalysisGeneratedAt(null);
+    setAnalysisWarnings([]);
+    setAnalysisNotice("Quick add saved the draft. Open it, fill the missing numbers, then generate the analysis.");
     setLastSavedSnapshot(JSON.stringify(values));
     setLastSavedAt(new Date().toISOString());
     setQuickAddPanelOpen(false);
@@ -7182,7 +7209,7 @@ export default function App() {
   /* ----- CSV/Print ----- */
   const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rememberExportSnapshot = (kind) => {
-    setLastExportSnapshot(JSON.stringify(form));
+    setLastExportSnapshot(JSON.stringify(analysisValues));
     setLastExportAt(new Date().toISOString());
     if (selectedId) {
       updateScenarioById(selectedId, (s) => ({
@@ -7198,6 +7225,11 @@ export default function App() {
       setReadOnlyNotice("Your role does not allow exports.");
       return;
     }
+    if (!analysisReady) {
+      setAnalysisNotice("Generate the analysis before exporting.");
+      setRentmaxTab("input");
+      return;
+    }
     const ok = consumeUsage("exports", exportLimit, () =>
       alert(isPro ? "Pro export limit reached. Upgrade to Premier for unlimited exports." : "Free export limit reached. Upgrade to Pro for more exports.")
     );
@@ -7211,19 +7243,20 @@ export default function App() {
       "SuggestedRentLow","SuggestedRentMid","SuggestedRentHigh",
       "VacancyMonthly","MgmtFeeMonthly","EffectiveRentMid",
       "PropertyTaxMonthly","OtherFixedCosts","MonthlyPI","MonthlyPMI",
-      "MonthlyCashFlow","AnnualProfit","NOI","CapRatePct","DSCR","CashOnCashPct",
+      "MonthlyCashFlow","AnnualProfit","NOI","CapRatePct","CashOnCashPct",
       "ExportTemplate"
     ];
-    const c = runCalc(form);
+    const values = analysisValues;
+    const c = runCalc(values);
     const vals = [
-      form.address, form.beds, form.baths, form.sqft, form.targetRent, form.vacancyRatePct, form.mgmtFeePct,
-      form.insurance, form.hoa, form.maintenance, form.mortgagePI, form.propertyTaxAnnual,
-      form.purchasePrice, form.downPct, form.ratePct, form.termYears, form.pmiAnnualPct, form.closingCostPct,
+      values.address, values.beds, values.baths, values.sqft, values.targetRent, values.vacancyRatePct, values.mgmtFeePct,
+      values.insurance, values.hoa, values.maintenance, values.mortgagePI, values.propertyTaxAnnual,
+      values.purchasePrice, values.downPct, values.ratePct, values.termYears, values.pmiAnnualPct, values.closingCostPct,
       Math.round(c.rentLow), Math.round(c.rentMid), Math.round(c.rentHigh),
       Math.round(c.vacancy), Math.round(c.mgmtFee), Math.round(c.effectiveRentMid),
       Math.round(c.taxMonthly), Math.round(c.otherFixed), Math.round(c.monthlyPI), Math.round(c.monthlyPMI),
       Math.round(c.monthlyCashFlow), Math.round(c.annualProfit), Math.round(c.noi),
-      c.capRate==null?"":(Math.round(c.capRate*100)/100), c.dscr==null?"":(Math.round(c.dscr*100)/100)/100*100,
+      c.capRate==null?"":(Math.round(c.capRate*100)/100),
       c.cashOnCash==null?"":(Math.round(c.cashOnCash*100)/100),
       exportTemplate
     ];
@@ -7240,6 +7273,11 @@ export default function App() {
   const printPDF = () => {
     if (!canExport) {
       setReadOnlyNotice("Your role does not allow exports.");
+      return;
+    }
+    if (!analysisReady) {
+      setAnalysisNotice("Generate the analysis before exporting a PDF.");
+      setRentmaxTab("input");
       return;
     }
     const ok = consumeUsage("exports", exportLimit, () =>
@@ -7374,7 +7412,40 @@ export default function App() {
   }, [activeField, form, scenarios]);
 
   /* ----- Calculations ----- */
-  const calc = useMemo(() => runCalc(form), [form]);
+  const draftCalc = useMemo(() => runCalc(form), [form]);
+  const analysisValues = analysisSnapshot || form;
+  const calc = useMemo(() => runCalc(analysisValues), [analysisValues]);
+  const analysisReady = Boolean(analysisSnapshot);
+  const analysisIsStale = analysisReady && JSON.stringify(form) !== JSON.stringify(analysisSnapshot);
+  const draftPreviewTotal = Math.max(
+    1,
+    draftCalc.rentMid,
+    draftCalc.monthlyOperatingExpenses + draftCalc.monthlyDebtService + Math.max(0, draftCalc.monthlyCashFlow)
+  );
+  const draftOpExPct = Math.min(100, Math.max(0, (draftCalc.monthlyOperatingExpenses / draftPreviewTotal) * 100));
+  const draftDebtPct = Math.min(100, Math.max(0, (draftCalc.monthlyDebtService / draftPreviewTotal) * 100));
+  const draftCashPct = Math.min(100, Math.max(0, (Math.max(0, draftCalc.monthlyCashFlow) / draftPreviewTotal) * 100));
+
+  const generateAnalysis = () => {
+    if (guardReadOnly()) return;
+    const { errors, warnings } = validateAnalysisValues(form, draftCalc);
+    setFormErrors(errors);
+    setAnalysisWarnings(warnings);
+    if (Object.keys(errors).length > 0) {
+      setAnalysisNotice("Fix the highlighted fields before generating the analysis.");
+      setRentmaxTab("input");
+      return;
+    }
+    const snapshot = { ...form };
+    setAnalysisSnapshot(snapshot);
+    setAnalysisGeneratedAt(new Date().toISOString());
+    setAiSummaryData(buildGeneratedSummary(snapshot, draftCalc, autofillMeta));
+    setAiSummary("Generated from the reviewed RentMax AI inputs.");
+    setAiSummaryError("");
+    setAnalysisNotice("");
+    setRentmaxTab("output");
+    logEvent("analysis.generate", { address: snapshot.address || "", warnings: warnings.length });
+  };
 
   /* ----- Portfolio (table) ----- */
   const [filter, setFilter] = useState("");
@@ -7396,7 +7467,7 @@ export default function App() {
   const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
   const [viewsMenuOpen, setViewsMenuOpen] = useState(false);
   const [columnVisibility, setColumnVisibility] = useState(() => {
-    const defaults = { name: true, address: true, rent: true, cf: true, noi: true, cap: true, dscr: true, coc: true, tags: true, actions: true, select: true, compare: true };
+    const defaults = { name: true, address: true, rent: true, cf: true, noi: true, cap: true, coc: true, tags: true, actions: true, select: true, compare: true };
     if (typeof window === "undefined") {
       return defaults;
     }
@@ -7443,7 +7514,6 @@ export default function App() {
     { key: "cf", label: "Cash Flow", sortable: "cf" },
     { key: "noi", label: "NOI", sortable: "noi" },
     { key: "cap", label: "Cap %", sortable: "cap" },
-    { key: "dscr", label: "DSCR", sortable: "dscr" },
     { key: "coc", label: "CoC %", sortable: "coc" },
     { key: "tags", label: "Tags" },
     { key: "actions", label: "Actions", always: true },
@@ -7707,10 +7777,10 @@ export default function App() {
     }
     const finishProgress = startExportProgress("Exporting portfolio");
     const jobId = startJob("export", "Export portfolio CSV", { format: "csv" });
-    const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","DSCR","CoC%","CreatedAt"];
+    const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","CoC%","CreatedAt"];
     const rows = portfolio.map(r => [
       r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
-      r.cap==null?"":(Math.round(r.cap*100)/100), r.dscr==null?"":(Math.round(r.dscr*100)/100),
+      r.cap==null?"":(Math.round(r.cap*100)/100),
       r.coc==null?"":(Math.round(r.coc*100)/100), r.createdAt
     ]);
     const content = [headers.join(",")].concat(rows.map(row => row.map(csvEscape).join(","))).join("\n") + "\n";
@@ -7745,10 +7815,10 @@ export default function App() {
     }
     const finishProgress = startExportProgress("Exporting selection");
     const jobId = startJob("export", "Export selected reports", { format: "csv" });
-    const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","DSCR","CoC%","CreatedAt"];
+    const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","CoC%","CreatedAt"];
     const rows = portfolio.filter(r => selectedIds.includes(r.id)).map(r => [
       r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
-      r.cap==null?"":(Math.round(r.cap*100)/100), r.dscr==null?"":(Math.round(r.dscr*100)/100),
+      r.cap==null?"":(Math.round(r.cap*100)/100),
       r.coc==null?"":(Math.round(r.coc*100)/100), r.createdAt
     ]);
     const content = [headers.join(",")].concat(rows.map(row => row.map(csvEscape).join(","))).join("\n") + "\n";
@@ -7841,19 +7911,6 @@ export default function App() {
     setMergeModal(null);
   };
 
-  /* ----- Slider ----- */
-  const [sliderBase, setSliderBase] = useState(() => toNum(form.targetRent));
-  const minRent = Math.max(0, Math.round(sliderBase * 0.9));
-  const maxRent = Math.max(minRent, Math.round(sliderBase * 1.1));
-  const onSlider = (e) => setFieldExternal("targetRent", String(e.target.value));
-  useEffect(() => {
-    const current = toNum(form.targetRent);
-    if (!Number.isFinite(current)) return;
-    if (current < minRent || current > maxRent) {
-      setSliderBase(current);
-    }
-  }, [form.targetRent, minRent, maxRent]);
-
   /* ----- Right-card finance inputs (masked on blur) ----- */
   const maskOnBlur = (key) => (e) => setFieldExternal(key, maskThousands(e.target.value));
   const unmaskOnFocus = (key) => (e) => {
@@ -7875,10 +7932,6 @@ export default function App() {
       const label = calc.monthlyCashFlow >= 0 ? "Positive cash flow" : "Negative cash flow";
       signals.push({ label, value: `${fmtUSD(calc.monthlyCashFlow)} / mo` });
     }
-    if (calc.dscr != null) {
-      const dscrLabel = calc.dscr >= 1.2 ? "DSCR healthy" : "DSCR below 1.2";
-      signals.push({ label: dscrLabel, value: (Math.round(calc.dscr * 100) / 100).toFixed(2) });
-    }
     if (calc.breakEvenRent != null) {
       signals.push({ label: "Break-even rent", value: fmtUSD(calc.breakEvenRent) });
     }
@@ -7897,11 +7950,12 @@ export default function App() {
     return signals.slice(0, 7);
   }, [autofillMeta, calc]);
   const structuredSummaryMetrics = useMemo(() => ([
-    { label: "Target rent", value: fmtUSD(calc.rentMid) },
+    { label: "Monthly rent", value: fmtUSD(calc.rentMid) },
+    { label: "Monthly expenses", value: fmtUSD(calc.monthlyOperatingExpenses) },
+    { label: "Mortgage payment", value: fmtUSD(calc.monthlyDebtService) },
     { label: "Monthly cash flow", value: fmtUSD(calc.monthlyCashFlow) },
-    { label: "Cap rate", value: calc.capRate == null ? "-" : fmtPct(calc.capRate) },
-    { label: "Cash-on-cash", value: calc.cashOnCash == null ? "-" : fmtPct(calc.cashOnCash) },
-    { label: "DSCR", value: calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2) },
+    { label: "Cap rate", value: calc.capRate === null ? "-" : fmtPct(calc.capRate) },
+    ...(calc.cashOnCash === null ? [] : [{ label: "Cash-on-cash", value: fmtPct(calc.cashOnCash) }]),
   ]), [calc]);
   const reportSourceLines = useMemo(() => getSourceFooter(autofillMeta), [autofillMeta]);
   const incompleteDataWarning = autofillMeta?.manual || autofillMeta?.dataAvailability?.propertyData === false
@@ -7910,7 +7964,6 @@ export default function App() {
   const riskFlags = useMemo(() => {
     const flags = [];
     if (calc.monthlyCashFlow < 0) flags.push("Negative cash flow");
-    if (calc.dscr != null && calc.dscr < 1.1) flags.push("DSCR under 1.10");
     if (calc.breakEvenOcc != null && calc.breakEvenOcc > 0.9) flags.push("Break-even occupancy above 90%");
     if (calc.expenseRatio != null && calc.expenseRatio > 50) flags.push("OpEx ratio above 50%");
     return flags;
@@ -7956,33 +8009,54 @@ export default function App() {
     );
     return formChanged || Boolean(autofillMeta);
   }, [form, autofillMeta]);
-  const showCurrentInCompare = hasCurrentInput && (!selectedId || isDirty);
+  const showCurrentInCompare = analysisReady || (hasCurrentInput && (!selectedId || isDirty));
   const currentComparison = useMemo(() => {
     if (!showCurrentInCompare) return null;
-    const k = runCalc(form);
+    const sourceValues = analysisReady ? analysisValues : form;
+    const k = analysisReady ? calc : runCalc(form);
     const name = (scenarioName || "").trim() || "Current property";
-    const address = String(form.address || "").trim();
+    const address = String(sourceValues.address || "").trim();
     return {
       id: "current",
       name,
       address,
-      rent: toNum(form.targetRent),
+      rent: toNum(sourceValues.targetRent),
       cf: k.monthlyCashFlow,
       cap: k.capRate,
       dscr: k.dscr,
       coc: k.cashOnCash,
       updatedAt: null,
     };
-  }, [showCurrentInCompare, form, scenarioName]);
+  }, [showCurrentInCompare, analysisReady, analysisValues, form, calc, scenarioName]);
   const comparisonPortfolio = useMemo(() => {
     const rows = [];
     if (currentComparison) rows.push(currentComparison);
-    portfolio.forEach((row) => {
+    const byId = new Map(scenariosForOrg.map((s) => [s.id, s]));
+    const selectedCompareRows = compareIds
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((s) => {
+        const k = runCalc(s.values || {});
+        return {
+          id: s.id,
+          name: s.name,
+          address: s.values?.address || "",
+          rent: toNum(s.values?.targetRent),
+          cf: k.monthlyCashFlow,
+          cap: k.capRate,
+          dscr: k.dscr,
+          coc: k.cashOnCash,
+          updatedAt: s.updatedAt || s.createdAt,
+        };
+      });
+    const fallbackRows = selectedCompareRows.length ? selectedCompareRows : portfolio;
+    fallbackRows.forEach((row) => {
       if (rows.length >= 8) return;
+      if (rows.some((existing) => existing.id === row.id)) return;
       rows.push(row);
     });
     return rows;
-  }, [portfolio, currentComparison]);
+  }, [portfolio, currentComparison, compareIds, scenariosForOrg]);
   const analysisChartData = useMemo(() => {
     return comparisonPortfolio.map((row) => ({
       name: row.name.length > 12 ? `${row.name.slice(0, 12)}...` : row.name,
@@ -7993,6 +8067,20 @@ export default function App() {
       coc: row.coc == null ? null : Math.round(row.coc * 100) / 100,
     }));
   }, [comparisonPortfolio]);
+  const incomeExpenseChartData = useMemo(() => ([
+    { name: "Monthly rent", amount: Math.round(calc.rentMid || 0) },
+    { name: "Expenses", amount: Math.round(calc.monthlyOperatingExpenses || 0) },
+    { name: "Mortgage", amount: Math.round(calc.monthlyDebtService || 0) },
+    { name: "Cash flow", amount: Math.round(calc.monthlyCashFlow || 0) },
+  ]), [calc]);
+  const projectionChartData = useMemo(() => (
+    (calc.projection || []).map((row) => ({
+      year: `Year ${row.year}`,
+      cashFlow: Math.round(row.annualCashFlow || 0),
+      equity: Math.round(row.equity || 0),
+      loanBalance: Math.round(row.loanBalance || 0),
+    }))
+  ), [calc]);
   const comparisonRows = useMemo(() => {
     const byId = new Map(scenariosForOrg.map((s) => [s.id, s]));
     const rows = [];
@@ -8057,7 +8145,7 @@ export default function App() {
   if (toNum(form.mgmtFeePct) > 100 || toNum(form.mgmtFeePct) < 0) hints.push("Management % should be 0-100 (clamped in calc).");
   if (toNum(form.targetRent) < 0) hints.push("Target Rent can't be negative (treated as 0).");
   if (toNum(form.propertyTaxAnnual) < 0) hints.push("Property Tax can't be negative (treated as 0).");
-  if (toNum(form.purchasePrice) && calc.noi < 0) hints.push("NOI is negative - cap rate not meaningful.");
+  if (toNum(form.purchasePrice) && draftCalc.noi < 0) hints.push("NOI is negative - cap rate not meaningful.");
 
   const isDark = resolvedTheme === "dark";
   const chartText = isDark ? "#f8fafc" : "#1d1f22";
@@ -8094,41 +8182,22 @@ export default function App() {
     }
   }, [lastExportSnapshot, form]);
   const tourSteps = [
-    { label: "Demo", title: "Take the RentMax walkthrough", body: "A short guided path shows where underwriting starts, where results live, and how WealthMax connects.", view: "home" },
-    { label: "Underwriting", title: "Start with underwriting", body: "Enter an address, run autofill, then review the numbers before generating the analysis.", view: "rentmax", rentmaxTab: "input" },
-    { label: "Performance", title: "Read performance next", body: "Confirmed inputs generate cash flow, NOI, cap rate, DSCR, rent bands, and the AI summary.", view: "rentmax", rentmaxTab: "output" },
-    { label: "Analytics", title: "Use analytics for context", body: "Analytics keeps comps, market signals, risk flags, and source details beside the deal.", view: "rentmax", rentmaxTab: "analysis" },
-    { label: "WealthMax", title: "Track the portfolio", body: "WealthMax brings saved rentals and manual holdings into one finance view.", view: "wealthmax", wealthTab: "overview" },
-    { label: "Back", title: "Return to underwriting", body: "The workflow comes back to Underwriting so the next deal starts in the right place.", view: "rentmax", rentmaxTab: "input" },
+    { label: "Step 1", title: "Start a report", body: "Use Quick Add to capture an address and rent assumptions in one step." },
+    { label: "Step 2", title: "Save and export", body: "Save your report, then export CSV/PDF from the top action bar." },
+    { label: "Step 3", title: "Manage account", body: "Use Account to update your profile, subscription, and settings." },
   ];
   const currentTour = tourStep >= 0 ? tourSteps[tourStep] : null;
-  const showTourCard = currentTour && !["pricing", "contact", "account"].includes(view);
-  const applyTourStep = (step) => {
-    if (!step) return;
-    if (step.view === "wealthmax") {
-      setPage("wealthmax", { wealthTab: step.wealthTab || "overview" });
-      return;
-    }
-    if (step.view === "rentmax") {
-      setRentmaxTab(step.rentmaxTab || "input");
-      setPage("rentmax");
-      return;
-    }
-    if (step.view === "home") {
-      setPage("home");
-    }
-  };
+  const showTourCard = currentTour && !showAuthModal && !mergeModal && !pdfPreviewOpen && !["home", "insights", "pricing", "contact"].includes(view);
+  const showLegacyReportTable = false;
   const skipTour = () => setTourStep(-1);
   const nextTourStep = () => {
+    if (tourStep === 0) setPage("rentmax");
+    if (tourStep === 1) setRentmaxTab("output");
     if (tourStep >= tourSteps.length - 1) {
-      setRentmaxTab("input");
-      setPage("rentmax");
       setTourStep(-1);
       return;
     }
-    const nextStep = tourStep + 1;
-    applyTourStep(tourSteps[nextStep]);
-    setTourStep(nextStep);
+    setTourStep((step) => step + 1);
   };
   const submitNpsFeedback = () => {
     if (npsScore == null) return;
@@ -8167,31 +8236,20 @@ export default function App() {
 
   const breadcrumbs = (() => {
     if (view === "home") return ["Home"];
-    if (view === "rentmax") return ["RentMax", rentmaxTab === "input" ? "Underwriting" : "Performance"];
-    if (view === "reports") return ["RentMax", "Reports"];
-    if (view === "insights") return ["RentMax", "Insights"];
-    if (view === "wealthmax") {
-      if (wealthTab === "holdings") return ["WealthMax", "Holdings"];
-      if (wealthTab === "properties") return ["WealthMax", "Properties"];
-      return ["WealthMax", "Dashboard"];
-    }
+    if (view === "rentmax") return ["RentMax AI", rentmaxTab === "input" ? "Underwriting" : rentmaxTab === "output" ? "Final Analysis" : "Visuals"];
+    if (view === "reports") return ["RentMax AI", "Reports"];
+    if (view === "insights") return ["RentMax AI", "Insights"];
     if (view === "pricing") return ["Pricing"];
     if (view === "account") return ["Account"];
     if (view === "contact") return ["Contact"];
     return ["Home"];
   })();
   const activeBrand = brandingByOrg[activeOrgId] || {
-    name: "RentMax",
-    tag: "Precision rent intelligence",
+    name: "RentMax AI",
+    tag: "Simple rental analysis",
     accent: "",
     accent2: "",
   };
-  const activeApiToken = apiTokensByOrg[activeOrgId] || "";
-  const integrationList = [
-    { id: "sheets", name: "Google Sheets", status: "Coming soon", detail: "Sync rent rolls and underwriting sheets." },
-    { id: "excel", name: "Microsoft Excel", status: "Coming soon", detail: "Push scenarios into Excel templates." },
-    { id: "gmail", name: "Gmail", status: "Coming soon", detail: "Send reports and summaries by email." },
-  ];
   const brandStyles = (activeBrand?.accent || activeBrand?.accent2)
     ? {
         "--accent": activeBrand.accent || "#2D5A4C",
@@ -8203,9 +8261,17 @@ export default function App() {
     <>
       <Styles />
       <Analytics />
-      <SpeedInsights />
       <ErrorBoundary>
       <div className={`appShell ${resolvedTheme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
+      <PrintableReport
+        name={scenarioName}
+        values={analysisValues}
+        calc={calc}
+        summary={aiSummaryData || aiSummary}
+        warnings={analysisWarnings}
+        sourceLines={reportSourceLines}
+        generatedAt={analysisGeneratedAt || new Date().toISOString()}
+      />
       {isActionBusy && <div className="busyGuard" />}
       <div className="wrap">
         <div className="appLayout">
@@ -8214,8 +8280,8 @@ export default function App() {
               <button className="brand" type="button" onClick={() => setPage("home")} aria-label="Go to home">
                 <div className="brandMark">RM</div>
                 <div className="brandText">
-                  <div className="brandName">{activeBrand.name || "RentMax"}</div>
-                  <div className="brandTag">{activeBrand.tag || "Precision rent intelligence"}</div>
+                  <div className="brandName">{activeBrand.name || "RentMax AI"}</div>
+                  <div className="brandTag">{activeBrand.tag || "Simple rental analysis"}</div>
                 </div>
               </button>
               <div className="topRight">
@@ -8223,29 +8289,30 @@ export default function App() {
                 <button className={`navBtn ${view === "home" ? "active" : ""}`} type="button" onClick={() => setPage("home")}>
                   Home
                 </button>
-                <button className={`navBtn ${view === "rentmax" ? "active" : ""}`} type="button" onClick={() => setPage("rentmax")}>
-                  RentMax
-                </button>
-                <button className={`navBtn ${view === "reports" ? "active" : ""}`} type="button" onClick={() => setPage("reports")}>
-                  Reports
-                </button>
-                <button className={`navBtn ${view === "insights" ? "active" : ""}`} type="button" onClick={() => setPage("insights")}>
-                  Insights
-                </button>
-                <button
-                  className={`navBtn ${view === "wealthmax" && wealthTab !== "holdings" ? "active" : ""}`}
-                  type="button"
-                  onClick={() => setPage("wealthmax", { wealthTab: "overview" })}
-                >
-                  WealthMax
-                </button>
-                <button
-                  className={`navBtn ${view === "wealthmax" && wealthTab === "holdings" ? "active" : ""}`}
-                  type="button"
-                  onClick={() => setPage("wealthmax", { wealthTab: "holdings" })}
-                >
-                  Holdings
-                </button>
+                <div className="navMenuWrap">
+                  <button
+                    className={`navBtn ${["rentmax","reports","insights"].includes(view) ? "active" : ""}`}
+                    type="button"
+                    onClick={() => {
+                      setRentmaxMenuOpen((v) => !v);
+                    }}
+                  >
+                    RentMax AI
+                  </button>
+                  {rentmaxMenuOpen && (
+                    <div className="navMenu">
+                      <button className="navMenuItem" type="button" onClick={() => setPage("rentmax")}>
+                        Start Analysis
+                      </button>
+                      <button className="navMenuItem" type="button" onClick={() => setPage("reports")}>
+                        Reports
+                      </button>
+                      <button className="navMenuItem" type="button" onClick={() => setPage("insights")}>
+                        Insights
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <button className={`navBtn ${view === "pricing" ? "active" : ""}`} type="button" onClick={() => setPage("pricing")}>
                   Pricing
                 </button>
@@ -8345,7 +8412,7 @@ export default function App() {
             </div>
           </div>
         )}
-        <div className="printWatermark">RentMax • {exportTemplateLabel} Template</div>
+        <div className="printWatermark">RentMax AI - {exportTemplateLabel} Template</div>
 
         {!user && showAuthModal && (
           <div
@@ -8404,23 +8471,6 @@ export default function App() {
                   <button className="ghostBtn" type="button" onClick={() => resendVerificationEmail(authEmail)}>
                     Resend verification email
                   </button>
-                </div>
-              )}
-              {hasPremier && (
-                <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
-                  <div className="label">Single Sign-On (SSO)</div>
-                  <div className="cloudRow">
-                    <input
-                      className="inputSm cloudInput"
-                      type="text"
-                      placeholder="company.com"
-                      value={authSsoDomain}
-                      onChange={(e) => setAuthSsoDomain(e.target.value)}
-                    />
-                    <button className="btn btnSecondary" type="button" onClick={signInWithSSO} disabled={authStatus === "loading"}>
-                      Continue with SSO
-                    </button>
-                  </div>
                 </div>
               )}
               <div className="limitNote" style={{ marginTop: 8 }}>
@@ -8657,7 +8707,7 @@ export default function App() {
                 </div>
                 <div className="row" style={{ paddingTop: 0 }}>
                   <span className="label">Address</span>
-                  <span>{form.address || "—"}</span>
+                  <span>{analysisValues.address || "—"}</span>
                 </div>
                 <div className="previewGrid" style={{ marginTop: 10 }}>
                   <div>
@@ -8753,7 +8803,7 @@ export default function App() {
         {showPremiumBanner && !hasPremier && (
           <div className="premiumBanner" style={{ marginBottom: 20 }}>
             <div>
-              <div className="lockTag">{isPro ? "RentMax Premier" : "RentMax Pro"}</div>
+              <div className="lockTag">{isPro ? "RentMax AI Premier" : "RentMax AI Pro"}</div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>
                 {isPro ? "Upgrade to Premier for unlimited exports and autofills." : "Upgrade to Pro for higher limits."}
               </div>
@@ -8779,7 +8829,7 @@ export default function App() {
         {proStatusNote && (
           <div className="premiumBanner" style={{ marginBottom: 20 }}>
             <div>
-              <div className="lockTag">RentMax Pro</div>
+              <div className="lockTag">RentMax AI Pro</div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>
                 {proStatusNote}
               </div>
@@ -8819,32 +8869,11 @@ export default function App() {
         {view === "home" ? (
           <Home
             onLaunchRentmax={() => setPage("rentmax")}
-            onLaunchWealthmax={() => setPage("wealthmax", { wealthTab: "holdings" })}
             onShowAuth={() => setShowAuthModal(true)}
             isSignedIn={Boolean(user)}
             showChecklist={showChecklist && !checklistDone}
             checklistItems={checklistItems}
-          />
-        ) : view === "wealthmax" ? (
-          <Wealthmax
-            isPro={isPaid}
-            activeTab={wealthTab}
-            onTabChange={handleWealthTabChange}
-            onUpgrade={() => setPage("pricing")}
-            orgId={activeOrgId}
-            locale={locale}
-            currency={currency}
-            theme={resolvedTheme}
-            propertyReports={scenariosForOrg}
-            onOpenProperty={(id) => {
-              loadScenario(id);
-              setRentmaxTab("analysis");
-              setPage("rentmax");
-            }}
-            onStartRentmax={() => {
-              setRentmaxTab("input");
-              setPage("rentmax");
-            }}
+            onDismissChecklist={() => setShowChecklist(false)}
           />
         ) : view === "reports" ? (
           <ReportsPage
@@ -8855,7 +8884,6 @@ export default function App() {
               setPage("rentmax");
             }}
             onDeleteReport={deleteReportById}
-            isPaid={isPaid}
             globalSearch={globalSearch}
             onStartReport={() => setPage("rentmax")}
             loading={reportsLoading}
@@ -8872,7 +8900,6 @@ export default function App() {
             isPro={isPro}
             isPremier={isPremier}
             isEnterprise={isEnterprise}
-            onViewReports={() => setPage("reports")}
             onContactSales={() => setPage("contact")}
             freeExportLimit={FREE_EXPORT_LIMIT}
             freeAutofillLimit={FREE_AUTOFILL_LIMIT}
@@ -8918,17 +8945,10 @@ export default function App() {
               setAuthError("");
               setShowAuthModal(true);
             }}
-            branding={activeBrand}
-            onUpdateBranding={updateBranding}
             orgs={orgs}
             activeOrgId={activeOrgId}
             onChangeOrg={setActiveOrgId}
             onAddOrg={addOrg}
-            activeApiToken={activeApiToken}
-            onGenerateApiToken={generateApiToken}
-            onRevokeApiToken={revokeApiToken}
-            onCopyApiToken={() => copyToClipboard(activeApiToken)}
-            integrations={integrationList}
             passwordNew={passwordNew}
             passwordConfirm={passwordConfirm}
             onPasswordChange={setPasswordNew}
@@ -8938,6 +8958,10 @@ export default function App() {
             passwordError={passwordError}
             profileFirstName={profileFirstName}
             profileLastName={profileLastName}
+            profileIsDirty={
+              profileFirstName.trim() !== profileSavedName.first.trim() ||
+              profileLastName.trim() !== profileSavedName.last.trim()
+            }
             onProfileFirstNameChange={setProfileFirstName}
             onProfileLastNameChange={setProfileLastName}
             onSaveProfile={updateProfile}
@@ -8964,25 +8988,24 @@ export default function App() {
           <div className="rentmaxContent">
           <section className="homeHero" style={{ marginBottom: 24 }}>
             <div className="homeHeroContent">
-              <div className="homeEyebrow">RentMax underwriting</div>
-              <h2 className="homeTitle">Price smarter, underwrite faster.</h2>
+              <div className="homeEyebrow">RentMax AI analysis</div>
+              <h2 className="homeTitle">Check the rental in three steps.</h2>
               <p className="homeSubtitle">
-                Autofill rent bands and market pricing, then pressure-test cash flow
-                with investor-grade metrics.
+                Autofill what you can, review the numbers, then generate a clear cash-flow report.
               </p>
             </div>
             <div className="homeStats">
               <div className="homeStat">
-                <div className="homeStatLabel">Rent Bands</div>
-                <div className="homeStatValue">Instant Low / Mid / High</div>
+                <div className="homeStatLabel">Rent</div>
+                <div className="homeStatValue">Monthly income</div>
               </div>
               <div className="homeStat">
-                <div className="homeStatLabel">Investor metrics</div>
-                <div className="homeStatValue">NOI, DSCR, cap rate</div>
+                <div className="homeStatLabel">Cash flow</div>
+                <div className="homeStatValue">Expenses + mortgage</div>
               </div>
               <div className="homeStat">
-                <div className="homeStatLabel">Portfolio ready</div>
-                <div className="homeStatValue">Compare reports fast</div>
+                <div className="homeStatLabel">Report</div>
+                <div className="homeStatValue">Print-ready PDF</div>
               </div>
             </div>
           </section>
@@ -8999,27 +9022,17 @@ export default function App() {
               className={`rentmaxTab ${rentmaxTab === "output" ? "rentmaxTabActive" : ""}`}
               type="button"
               data-testid="rentmax-tab-output"
-              onClick={() => {
-                if (lookupStatus === "review") confirmAutofillReview();
-                else setRentmaxTab("output");
-              }}
+              onClick={() => setRentmaxTab("output")}
             >
-              Performance
+              Final Analysis
             </button>
             <button
               className={`rentmaxTab ${rentmaxTab === "analysis" ? "rentmaxTabActive" : ""}`}
               type="button"
               data-testid="rentmax-tab-analysis"
-              onClick={() => {
-                if (lookupStatus === "review") {
-                  confirmAutofillReview();
-                  window.setTimeout(() => setRentmaxTab("analysis"), 0);
-                } else {
-                  setRentmaxTab("analysis");
-                }
-              }}
+              onClick={() => setRentmaxTab("analysis")}
             >
-              Analytics
+              Visuals
             </button>
           </div>
           {rentmaxTab === "output" && (
@@ -9032,7 +9045,13 @@ export default function App() {
                 {autofillMeta?.matchedAddress && (
                   <div className="summaryMeta">Matched: {autofillMeta.matchedAddress}</div>
                 )}
-                {lookupStatus === "searching" ? (
+                {!analysisReady ? (
+                  <EmptyState
+                    title="Generate the analysis when the draft is ready."
+                    text="The final report will use the reviewed values, not every keystroke while you edit."
+                    actions={[{ label: "Review inputs", primary: true, onClick: () => setRentmaxTab("input") }]}
+                  />
+                ) : lookupStatus === "searching" ? (
                   <LoadingProgressCard activeStep={lookupStep} />
                 ) : (
                   <StructuredAISummary
@@ -9049,7 +9068,7 @@ export default function App() {
                     ]}
                   />
                 )}
-                {summarySignals.length > 0 && (
+                {analysisReady && summarySignals.length > 0 && (
                   <div className="summarySignals">
                     {summarySignals.map((signal, idx) => (
                       <div key={`${signal.label}-${idx}`} className="summarySignal">
@@ -9067,15 +9086,20 @@ export default function App() {
           {rentmaxTab === "input" && (
           <section className="card">
   <div className="sectionEyebrow">Property brief</div>
-  <h3 className="sectionTitle">Underwriting Setup</h3>
-  <div className="sectionSub">Dial in the property profile, assumptions, and AI guidance.</div>
+  <h3 className="sectionTitle">Review inputs</h3>
+  <div className="sectionSub">Autofill can help, but the final analysis only updates when you click Generate Analysis.</div>
+  <div className="workflowSteps" aria-label="Analysis workflow">
+    <span className={`workflowStep ${autofillMeta ? "complete" : ""}`}>1. Autofill or enter</span>
+    <span className="workflowStep active">2. Review fields</span>
+    <span className={`workflowStep ${analysisReady && !analysisIsStale ? "complete" : ""}`}>3. Generate analysis</span>
+  </div>
   <div className="sectionRule" />
   <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
     <div>
       <div className="label">Property Address</div>
-      <div style={{ fontSize: 18, fontWeight: 600 }}>Autofill & Comps</div>
+      <div style={{ fontSize: 18, fontWeight: 600 }}>AI autofill</div>
     </div>
-    <span className="label">Click a suggestion to fill</span>
+    <span className="label">Optional</span>
   </div>
   <div className="autoRow">
     <div className="autoWrap">
@@ -9093,7 +9117,6 @@ export default function App() {
           setLookupStatus("idle");
           setLookupError("");
           setAutofillError("");
-          setPendingAutofillReview(null);
           setFormErrors((errs) => ({ ...errs, address: "" }));
           setShowSuggestions(true);
         }}
@@ -9141,7 +9164,7 @@ export default function App() {
       {autofillStatus === "loading" ? "Loading..." : "Autofill"}
     </button>
   </div>
-  <div className="autoHint">Press Enter or click a suggestion to pull rent + comps.</div>
+  <div className="autoHint">Autofill fills the draft fields. Edit anything you disagree with before generating the final analysis.</div>
   {autofillLimit !== Infinity && (
     <div className="limitNote">
       {isPro ? "Pro plan" : "Free plan"}: {autofillLeft} autofills left this month.
@@ -9175,269 +9198,212 @@ export default function App() {
       error={lookupError}
     />
   )}
-  {lookupStatus === "review" && (
-    <div className="autofillReviewCard">
-      <div className="autofillReviewTop">
-        <div>
-          <div className="autofillReviewTitle">Review autofilled values before generating results</div>
-          <p className="autofillReviewText">
-            Edit the property specs, rent, expenses, or financing below. Performance, analytics, and the AI summary will generate after you confirm the reviewed inputs.
-          </p>
-        </div>
-        <span className="statusPill statusActive">Ready to review</span>
+  {analysisNotice && <div className="summaryWarning" style={{ marginTop: 10 }}>{analysisNotice}</div>}
+  {analysisIsStale && <div className="summaryWarning" style={{ marginTop: 10 }}>You changed the draft after the last analysis. Click Generate Analysis to refresh the results.</div>}
+  <div className="sectionRule" />
+  <div className="underwritingSplit">
+    <div className="underwritingMain desktopUnderwritingForm">
+      <div>
+        <div className="sectionEyebrow">Property and rent</div>
+        <Inputs
+          values={form}
+          setField={setField}
+          activeField={activeField}
+          selection={selection}
+          onFocusField={setActiveField}
+          errors={{ ...inlineErrors, ...formErrors }}
+          readOnly={isReadOnly}
+          areaLabel={areaLabel}
+        />
       </div>
-      <div className="autofillReviewMetrics">
-        <div className="autofillReviewMetric">
-          <div className="label">Target rent</div>
-          <div className="metricValue">{fmtUSD(toNum(form.targetRent))}</div>
-        </div>
-        <div className="autofillReviewMetric">
-          <div className="label">Purchase price</div>
-          <div className="metricValue">{fmtUSD(toNum(form.purchasePrice))}</div>
-        </div>
-        <div className="autofillReviewMetric">
-          <div className="label">Monthly cash flow</div>
-          <div className={`metricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</div>
+      <div>
+        <div className="sectionEyebrow">Purchase and financing</div>
+        <div className="financeGrid">
+          <label className="fieldStack">
+            <span className="label">Purchase price</span>
+            <input
+              className="inputSm mono"
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
+              value={form.purchasePrice}
+              onFocus={unmaskOnFocus("purchasePrice")}
+              onBlur={maskOnBlur("purchasePrice")}
+              onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
+              disabled={isReadOnly}
+            />
+            {formErrors.purchasePrice && <div className="errorInline">{formErrors.purchasePrice}</div>}
+          </label>
+          <label className="fieldStack">
+            <span className="label">Down payment %</span>
+            <input
+              className="inputSm mono"
+              type="text"
+              inputMode="numeric"
+              value={form.downPct}
+              onChange={(e) => setFieldExternal("downPct", e.target.value)}
+              disabled={isReadOnly}
+            />
+            {formErrors.downPct && <div className="errorInline">{formErrors.downPct}</div>}
+          </label>
+          <label className="fieldStack">
+            <span className="label">Interest rate %</span>
+            <input
+              className="inputSm mono"
+              type="text"
+              inputMode="numeric"
+              value={form.ratePct}
+              onChange={(e) => setFieldExternal("ratePct", e.target.value)}
+              disabled={isReadOnly}
+            />
+            {formErrors.ratePct && <div className="errorInline">{formErrors.ratePct}</div>}
+          </label>
+          <label className="fieldStack">
+            <span className="label">Loan term</span>
+            <input
+              className="inputSm mono"
+              type="text"
+              inputMode="numeric"
+              value={form.termYears}
+              onChange={(e) => setFieldExternal("termYears", e.target.value)}
+              placeholder="30"
+              disabled={isReadOnly}
+            />
+            {formErrors.termYears && <div className="errorInline">{formErrors.termYears}</div>}
+          </label>
+          <label className="fieldStack">
+            <span className="label">PMI % (annual)</span>
+            <input
+              className="inputSm mono"
+              type="text"
+              inputMode="numeric"
+              value={form.pmiAnnualPct}
+              onChange={(e) => setFieldExternal("pmiAnnualPct", e.target.value)}
+              disabled={isReadOnly}
+            />
+            {formErrors.pmiAnnualPct && <div className="errorInline">{formErrors.pmiAnnualPct}</div>}
+          </label>
+          <label className="fieldStack">
+            <span className="label">Closing costs %</span>
+            <input
+              className="inputSm mono"
+              type="text"
+              inputMode="numeric"
+              value={form.closingCostPct}
+              onChange={(e) => setFieldExternal("closingCostPct", e.target.value)}
+              disabled={isReadOnly}
+            />
+            {formErrors.closingCostPct && <div className="errorInline">{formErrors.closingCostPct}</div>}
+          </label>
+          <label className="fieldStack">
+            <span className="label">Financing</span>
+            <select
+              className="selectSm"
+              value={form.useLoan}
+              onChange={(e) => setFieldExternal("useLoan", e.target.value)}
+              disabled={isReadOnly}
+            >
+              <option value="1">Calculate mortgage</option>
+              <option value="0">Use manual payment</option>
+            </select>
+          </label>
+          <label className="fieldStack">
+            <span className="label">CapEx reserve (annual)</span>
+            <input
+              className="inputSm mono"
+              type="text"
+              inputMode="numeric"
+              value={form.capexAnnual}
+              onFocus={unmaskOnFocus("capexAnnual")}
+              onBlur={maskOnBlur("capexAnnual")}
+              onChange={(e) => setFieldExternal("capexAnnual", e.target.value)}
+              placeholder="0"
+              disabled={isReadOnly}
+            />
+            {formErrors.capexAnnual && <div className="errorInline">{formErrors.capexAnnual}</div>}
+          </label>
         </div>
       </div>
-      <div className="marketingActionRow">
-        <button className="btn btnPrimary" type="button" onClick={confirmAutofillReview}>
-          Confirm and generate analysis
-        </button>
+    </div>
+    <aside className="draftInsightPanel">
+      <div>
+        <div className="sectionEyebrow">Draft preview</div>
+        <h4 className="structuredTitle">What the numbers say right now</h4>
+        <div className="limitNote">This preview helps you edit. The final report is created only after Generate Analysis.</div>
       </div>
+      <div className="draftMetricList">
+        <div className="draftMetricRow"><span className="label">Monthly rent</span><strong>{fmtUSD(draftCalc.rentMid)}</strong></div>
+        <div className="draftMetricRow"><span className="label">Operating expenses</span><strong>{fmtUSD(draftCalc.monthlyOperatingExpenses)}</strong></div>
+        <div className="draftMetricRow"><span className="label">Mortgage / debt</span><strong>{fmtUSD(draftCalc.monthlyDebtService)}</strong></div>
+        <div className="draftMetricRow">
+          <span className="label">Draft cash flow</span>
+          <strong className={draftCalc.monthlyCashFlow >= 0 ? "pos" : "neg"}>{fmtUSD(draftCalc.monthlyCashFlow)}</strong>
+        </div>
+      </div>
+      <div className="draftBar" title="Operating expenses, debt, and positive cash flow as a share of monthly rent">
+        <span className="draftBarSegment" style={{ width: `${draftOpExPct}%`, background: chartBarA }} />
+        <span className="draftBarSegment" style={{ width: `${draftDebtPct}%`, background: chartBarB }} />
+        <span className="draftBarSegment" style={{ width: `${draftCashPct}%`, background: "#6ba36f" }} />
+      </div>
+      <div className="analysisList">
+        <div className="analysisRow"><span className="label">Break-even rent</span><span>{draftCalc.breakEvenRent == null ? "-" : fmtUSD(draftCalc.breakEvenRent)}</span></div>
+        <div className="analysisRow"><span className="label" title="Cap rate: yearly operating income before mortgage divided by purchase price.">Cap rate</span><span>{draftCalc.capRate == null ? "-" : fmtPct(draftCalc.capRate)}</span></div>
+        <div className="analysisRow"><span className="label" title="Cash-on-cash return: yearly cash flow compared to cash invested.">Cash-on-cash</span><span>{draftCalc.cashOnCash == null ? "-" : fmtPct(draftCalc.cashOnCash)}</span></div>
+      </div>
+      <button className="btn btnPrimary" type="button" onClick={generateAnalysis} disabled={isReadOnly}>
+        Generate Analysis
+      </button>
+    </aside>
+    <MobileUnderwritingWizard
+      values={form}
+      setField={setField}
+      setFieldExternal={setFieldExternal}
+      step={mobileWizardStep}
+      onStepChange={setMobileWizardStep}
+      errors={inlineErrors}
+      readOnly={isReadOnly}
+      areaLabel={areaLabel}
+      onRunAnalysis={generateAnalysis}
+    />
+  </div>
+  {analysisWarnings.length > 0 && (
+    <div className="warningList">
+      {analysisWarnings.map((warning) => <div key={warning} className="limitNote">{warning}</div>)}
     </div>
   )}
-  <div className="sectionRule" />
-  <div className="desktopUnderwritingForm">
-    <div className="underwritingWorkspace">
-      <div className="underwritingInputs">
-        <div className="underwritingPanel">
-          <div className="sectionEyebrow">Property specs</div>
-          <Inputs
-            values={form}
-            setField={setField}
-            activeField={activeField}
-            selection={selection}
-            onFocusField={setActiveField}
-            errors={inlineErrors}
-            readOnly={isReadOnly}
-            areaLabel={areaLabel}
-          />
-        </div>
-        <div className="underwritingPanel">
-          <div className="sectionEyebrow">Financing & leverage</div>
-          <div className="financeGrid">
-            <label className="fieldStack">
-              <span className="label">Purchase Price</span>
-              <input
-                className="inputSm mono"
-                type="text"
-                inputMode="numeric"
-                dir="ltr"
-                value={form.purchasePrice}
-                onFocus={unmaskOnFocus("purchasePrice")}
-                onBlur={maskOnBlur("purchasePrice")}
-                onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
-                disabled={isReadOnly}
-              />
-            </label>
-            <label className="fieldStack">
-              <span className="label">Down %</span>
-              <input
-                className="inputSm mono"
-                type="text"
-                inputMode="numeric"
-                value={form.downPct}
-                onFocus={clearStickyFocus}
-                onChange={(e) => setFieldExternal("downPct", e.target.value)}
-                disabled={isReadOnly}
-              />
-            </label>
-            <label className="fieldStack">
-              <span className="label">Rate %</span>
-              <input
-                className="inputSm mono"
-                type="text"
-                inputMode="numeric"
-                value={form.ratePct}
-                onFocus={clearStickyFocus}
-                onChange={(e) => setFieldExternal("ratePct", e.target.value)}
-                disabled={isReadOnly}
-              />
-            </label>
-            <label className="fieldStack">
-              <span className="label">Term (years)</span>
-              <input
-                className="inputSm mono"
-                type="text"
-                inputMode="numeric"
-                value={form.termYears}
-                onFocus={clearStickyFocus}
-                onChange={(e) => setFieldExternal("termYears", e.target.value)}
-                disabled={isReadOnly}
-              />
-            </label>
-            <label className="fieldStack">
-              <span className="label">PMI % (annual)</span>
-              <input
-                className="inputSm mono"
-                type="text"
-                inputMode="numeric"
-                value={form.pmiAnnualPct}
-                onFocus={clearStickyFocus}
-                onChange={(e) => setFieldExternal("pmiAnnualPct", e.target.value)}
-                disabled={isReadOnly}
-              />
-            </label>
-            <label className="fieldStack">
-              <span className="label">Closing %</span>
-              <input
-                className="inputSm mono"
-                type="text"
-                inputMode="numeric"
-                value={form.closingCostPct}
-                onFocus={clearStickyFocus}
-                onChange={(e) => setFieldExternal("closingCostPct", e.target.value)}
-                disabled={isReadOnly}
-              />
-            </label>
-            <label className="fieldStack">
-              <span className="label">Use Loan</span>
-              <select
-                className="selectSm"
-                value={form.useLoan}
-                onFocus={clearStickyFocus}
-                onChange={(e) => setFieldExternal("useLoan", e.target.value)}
-                disabled={isReadOnly}
-              >
-                <option value="1">Yes</option>
-                <option value="0">No (use P&I field)</option>
-              </select>
-            </label>
-            <label className="fieldStack">
-              <span className="label">CapEx (annual)</span>
-              <input
-                className="inputSm mono"
-                type="text"
-                inputMode="numeric"
-                value={form.capexAnnual}
-                onFocus={unmaskOnFocus("capexAnnual")}
-                onBlur={maskOnBlur("capexAnnual")}
-                onChange={(e) => setFieldExternal("capexAnnual", e.target.value)}
-                placeholder="0"
-                disabled={isReadOnly}
-              />
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <aside className="underwritingResultsPanel" aria-label="Live underwriting results">
-        <div>
-          <div className="sectionEyebrow">Live analysis</div>
-          <div className="liveMetricHero">
-            <div className="label">Monthly cash flow</div>
-            <div className={`liveMetricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>
-              {fmtUSD(calc.monthlyCashFlow)}
-            </div>
-            <div className="liveMetricMeta">Updates as rent, expenses, and financing change.</div>
-          </div>
-        </div>
-
-        <div>
-          <div className="sectionEyebrow">Rent band</div>
-          <div className="rentBandGrid">
-            <div className="rentBandRow">
-              <span className="label">Low</span>
-              <span className="rentBandTrack"><span className="rentBandFill" style={{ width: "48%", opacity: 0.55 }} /></span>
-              <span className="mono">{fmtUSD(calc.rentLow)}</span>
-            </div>
-            <div className="rentBandRow">
-              <span className="label">Target</span>
-              <span className="rentBandTrack"><span className="rentBandFill" style={{ width: "72%" }} /></span>
-              <span className="mono">{fmtUSD(calc.rentMid)}</span>
-            </div>
-            <div className="rentBandRow">
-              <span className="label">High</span>
-              <span className="rentBandTrack"><span className="rentBandFill" style={{ width: "88%", opacity: 0.85 }} /></span>
-              <span className="mono">{fmtUSD(calc.rentHigh)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="underwritingResultGrid">
-          <div className="metricCard">
-            <div className="label">NOI</div>
-            <div className="metricValue">{fmtUSD(calc.noi)}</div>
-            <div className="metricHint">Annual</div>
-          </div>
-          <div className="metricCard">
-            <div className="label">Cap rate</div>
-            <div className="metricValue">{calc.capRate == null ? "-" : fmtPct(Math.round(calc.capRate * 100) / 100)}</div>
-            <div className="metricHint">NOI / price</div>
-          </div>
-          <div className="metricCard">
-            <div className="label">DSCR</div>
-            <div className="metricValue">{calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2)}</div>
-            <div className="metricHint">Debt coverage</div>
-          </div>
-          <div className="metricCard">
-            <div className="label">Cash invested</div>
-            <div className="metricValue">{fmtUSD(calc.cashInvested)}</div>
-            <div className="metricHint">Down + closing</div>
-          </div>
-        </div>
-
-        <div className="analysisPanel">
-          <div className="analysisPanelHeader">
-            <span className="label">Risk read</span>
-            <span className="mono">{riskFlags.length ? `${riskFlags.length} flags` : "Clear"}</span>
-          </div>
-          {riskFlags.length ? (
-            <div className="flagList">
-              {riskFlags.map((flag) => (
-                <span key={flag} className="flagChip">{flag}</span>
-              ))}
-            </div>
-          ) : (
-            <div className="limitNote">No major risk flags detected from current assumptions.</div>
-          )}
-        </div>
-      </aside>
+  <div className="analysisActionBar">
+    <div>
+      <div className="label">Ready to run?</div>
+      <div className="limitNote">The report, charts, comparison values, and exports use the generated analysis snapshot.</div>
     </div>
+    <button className="btn btnPrimary" type="button" onClick={generateAnalysis} disabled={isReadOnly}>
+      Generate Analysis
+    </button>
   </div>
-  <MobileUnderwritingWizard
-    values={form}
-    setField={setField}
-    setFieldExternal={setFieldExternal}
-    step={mobileWizardStep}
-    onStepChange={setMobileWizardStep}
-    errors={inlineErrors}
-    readOnly={isReadOnly}
-    areaLabel={areaLabel}
-    onRunAnalysis={() => {
-      const nextErrors = {};
-      if (!String(form.address || "").trim()) nextErrors.address = "Add an address before running analysis.";
-      if (!String(form.targetRent || "").trim() || toNum(form.targetRent) <= 0) nextErrors.targetRent = "Add a rent estimate before running analysis.";
-      setFormErrors(nextErrors);
-      if (Object.keys(nextErrors).length === 0) setRentmaxTab("output");
-    }}
-  />
 
           </section>
           )}
 
           {/* RIGHT: Actions + Finance + Results + Slider + Portfolio */}
-          {rentmaxTab === "output" && (
+          {rentmaxTab === "output" && !analysisReady && (
+          <section className="card">
+            <EmptyState
+              title="No generated analysis yet."
+              text="Review the fields, then click Generate Analysis to create the final cash-flow report."
+              actions={[{ label: "Review inputs", primary: true, onClick: () => setRentmaxTab("input") }]}
+            />
+          </section>
+          )}
+          {rentmaxTab === "output" && analysisReady && (
           <section className="card">
             <div className="snapshotHeader">
               <div>
-                <div className="sectionEyebrow">Deal studio</div>
-                <div className="snapshotTitle">Performance Snapshot</div>
-                <div className="sectionSub">Rent intelligence plus underwriting outputs in one view.</div>
+                <div className="sectionEyebrow">Final analysis</div>
+                <div className="snapshotTitle">Rental performance</div>
+                <div className="sectionSub">The generated report uses the reviewed inputs, not live edits.</div>
               </div>
               <div>
-                <div className="snapshotLabel">Reports + Exports</div>
+                <div className="snapshotLabel">Save + export</div>
               </div>
             </div>
             <div className="barSticky">
@@ -9519,21 +9485,6 @@ export default function App() {
                         <button className="btn" type="button" onClick={printPDF} disabled={!canExport}>
                           Print/PDF
                         </button>
-                        <div className="limitNote">Template</div>
-                        <select
-                          className="selectSm"
-                          value={exportTemplate}
-                          onChange={(e) => setExportTemplate(e.target.value)}
-                          style={{ width: "100%" }}
-                          disabled={!canExport}
-                        >
-                          <option value="lender">Lender</option>
-                          <option value="investor">Investor</option>
-                          <option value="internal">Internal</option>
-                        </select>
-                        <button className="btn" type="button" onClick={exportJSON} disabled={!isPaid || !canExport}>
-                          Export Reports JSON {isPaid ? "" : "(Pro+)"}
-                        </button>
                         {exportLimit !== Infinity && (
                           <div className="limitNote">
                             {isPro ? "Pro plan" : "Free plan"} exports left this month: {exportsLeft}
@@ -9543,51 +9494,6 @@ export default function App() {
                     )}
                   </div>
 
-                  <div className="menuWrap">
-                    <button
-                      className="btn btnSecondary btnCompact"
-                      type="button"
-                      onClick={() => {
-                        if (isReadOnly) return;
-                        setImportMenuOpen((o) => !o);
-                        setExportMenuOpen(false);
-                        setReportActionsMenuOpen(false);
-                      }}
-                      disabled={isReadOnly}
-                    >
-                      Import
-                    </button>
-                    {importMenuOpen && (
-                      <div className="menuList">
-                        <input
-                          ref={fileJsonRef}
-                          type="file"
-                          accept="application/json"
-                          style={{ display: "none" }}
-                          onChange={(e) => {
-                            importJSON(e.target.files?.[0]);
-                            e.target.value = "";
-                          }}
-                        />
-                        <button className="btn" type="button" onClick={()=>fileJsonRef.current?.click()}>
-                          Import Reports JSON
-                        </button>
-                        <input
-                          ref={fileCsvRef}
-                          type="file"
-                          accept=".csv,text/csv"
-                          style={{ display: "none" }}
-                          onChange={(e) => {
-                            onImportCSV(e.target.files?.[0]);
-                            e.target.value = "";
-                          }}
-                        />
-                        <button className="btn" type="button" onClick={()=>fileCsvRef.current?.click()}>
-                          Import CSV
-                        </button>
-                      </div>
-                    )}
-                  </div>
                 </div>
               </div>
 
@@ -9634,111 +9540,89 @@ export default function App() {
               )}
             </div>
 
-            <div className="metricGrid">
+            <div className="metricGrid landlordMetricGrid">
               <div className="metricCard">
-                <div className="label">Monthly cash flow</div>
+                <div className="label">Monthly rent</div>
+                <div className="metricValue">{fmtUSD(calc.rentMid)}</div>
+                <div className="metricHint">Reviewed target rent</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Monthly expenses</div>
+                <div className="metricValue">{fmtUSD(calc.monthlyOperatingExpenses)}</div>
+                <div className="metricHint">Taxes, insurance, HOA, repairs, reserves</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Mortgage payment</div>
+                <div className="metricValue">{fmtUSD(calc.monthlyDebtService)}</div>
+                <div className="metricHint">Principal + interest</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Net monthly cash flow</div>
                 <div className={`metricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</div>
-                <div className="metricHint">After fixed costs</div>
+                <div className="metricHint">Rent minus expenses and mortgage</div>
               </div>
               <div className="metricCard">
-                <div className="label">Annual profit</div>
+                <div className="label">Annual cash flow</div>
                 <div className={`metricValue ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</div>
-                <div className="metricHint">Cash flow x 12</div>
+                <div className="metricHint">Net monthly cash flow x 12</div>
               </div>
               <div className="metricCard">
-                <div className="label">Cap rate</div>
+                <div className="label" title="Cap rate: yearly operating income before mortgage divided by purchase price.">Cap rate</div>
                 <div className="metricValue">{calc.capRate == null ? "-" : fmtPct(Math.round(calc.capRate * 100) / 100)}</div>
-                <div className="metricHint">NOI / price</div>
+                <div className="metricHint">Yearly operating return before mortgage</div>
               </div>
+              {calc.cashOnCash !== null && (
+                <div className="metricCard">
+                  <div className="label" title="Cash-on-cash return: yearly cash flow compared to cash invested.">Cash-on-cash</div>
+                  <div className="metricValue">{fmtPct(Math.round(calc.cashOnCash * 100) / 100)}</div>
+                  <div className="metricHint">Yearly cash flow vs. cash invested</div>
+                </div>
+              )}
               <div className="metricCard">
-                <div className="label">DSCR</div>
-                <div className="metricValue">{calc.dscr == null ? "-" : (Math.round(calc.dscr * 100) / 100).toFixed(2)}</div>
-                <div className="metricHint">NOI / debt</div>
-              </div>
-            </div>
-
-            <div className="metricGrid metricGridCompact">
-              <div className="metricCard">
-                <div className="label">Loan amount</div>
-                <div className="metricValue">{fmtUSD(calc.loanAmount)}</div>
-                <div className="metricHint">{calc.downPct}% down</div>
-              </div>
-              <div className="metricCard">
-                <div className="label">Debt service (annual)</div>
-                <div className="metricValue">{fmtUSD(calc.annualDebt)}</div>
-                <div className="metricHint">P&I x 12</div>
-              </div>
-              <div className="metricCard">
-                <div className="label">Cash invested</div>
-                <div className="metricValue">{fmtUSD(calc.cashInvested)}</div>
-                <div className="metricHint">Down + closing</div>
-              </div>
-              <div className="metricCard">
-                <div className="label">Gross yield</div>
-                <div className="metricValue">{calc.grossYield == null ? "-" : fmtPct(calc.grossYield)}</div>
-                <div className="metricHint">Rent / price</div>
-              </div>
-              <div className="metricCard">
-                <div className="label">OpEx ratio</div>
-                <div className="metricValue">{calc.expenseRatio == null ? "-" : fmtPct(calc.expenseRatio)}</div>
-                <div className="metricHint">Taxes + ops</div>
-              </div>
-              <div className="metricCard">
-                <div className="label">Break-even occupancy</div>
-                <div className="metricValue">{calc.breakEvenOcc == null ? "-" : fmtPct(calc.breakEvenOcc * 100)}</div>
-                <div className="metricHint">Required occupancy</div>
+                <div className="label">Break-even rent</div>
+                <div className="metricValue">{calc.breakEvenRent == null ? "-" : fmtUSD(calc.breakEvenRent)}</div>
+                <div className="metricHint">Rent needed to cover costs</div>
               </div>
             </div>
 
             <div className="sectionRule" />
-            <div className="sectionEyebrow">Rent positioning</div>
-
-            {/* Slider */}
-            <div className="slider">
-              <div className="sliderHeader">
-                <div className="label">Rent Slider ({fmtUSD(minRent)}-{fmtUSD(maxRent)})</div>
-                <div className="mono">{fmtUSD(toNum(form.targetRent))}</div>
-              </div>
-              <input className="sliderInput" type="range" min={minRent} max={maxRent} step={25} value={toNum(form.targetRent)} onChange={onSlider} disabled={isReadOnly}/>
-            </div>
-
-            <div className="sectionRule" />
-            <div className="sectionEyebrow">Performance breakdown</div>
+            <div className="sectionEyebrow">Breakdown</div>
             <div className="breakdownGrid">
+            <h4 className="breakdownSectionTitle breakdownWide">Property and purchase</h4>
             <div className="row breakdownWide">
               <span className="label">Address</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                {form.address || "-"}
+                {analysisValues.address || "-"}
               </span>
             </div>
-            <div className="row breakdownWide"><span className="label">Beds / Baths / {areaLabelShort}</span><span>{`${form.beds || 0} / ${form.baths || 0} / ${form.sqft || 0}`}</span></div>
+            <div className="row breakdownWide"><span className="label">Beds / Baths / {areaLabelShort}</span><span>{`${analysisValues.beds || 0} / ${analysisValues.baths || 0} / ${analysisValues.sqft || 0}`}</span></div>
             <div className="row">
-              <span className="label">Autofill target rent</span>
-              <span>{fmtUSD(toNum(form.targetRent))}</span>
+              <span className="label">Monthly rent</span>
+              <span>{fmtUSD(toNum(analysisValues.targetRent))}</span>
             </div>
             <div className="row">
-              <span className="label">Autofill purchase price</span>
-              <span>{form.purchasePrice ? fmtUSD(toNum(form.purchasePrice)) : "—"}</span>
+              <span className="label">Purchase price</span>
+              <span>{analysisValues.purchasePrice ? fmtUSD(toNum(analysisValues.purchasePrice)) : "—"}</span>
             </div>
             <div className="hr" />
-            <div className="row"><span className="label">Suggested Rent (Low)</span><span>{fmtUSD(calc.rentLow)}</span></div>
+            <h4 className="breakdownSectionTitle breakdownWide">Rental income</h4>
             <div className="row">
-              <span className="label">Suggested Rent (Mid / Target)</span>
+              <span className="label">Reviewed monthly rent</span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 {fmtUSD(calc.rentMid)}
               </span>
             </div>
-            <div className="row"><span className="label">Suggested Rent (High)</span><span>{fmtUSD(calc.rentHigh)}</span></div>
             <div className="row"><span className="label">Break-even Rent</span><span>{calc.breakEvenRent == null ? "-" : fmtUSD(calc.breakEvenRent)}</span></div>
             <div className="hr" />
+            <h4 className="breakdownSectionTitle breakdownWide">Financing, expenses, and cash flow</h4>
             <details className="breakdownWide">
-              <summary className="label">Advanced cash flow breakdown</summary>
+              <summary className="label">Monthly cash flow breakdown</summary>
               <div className="row"><span className="label">Vacancy (monthly)</span><span>-{fmtUSD(calc.vacancy)}</span></div>
               <div className="row"><span className="label">Mgmt Fee (monthly)</span><span>-{fmtUSD(calc.mgmtFee)}</span></div>
               <div className="row"><span className="label">Effective Rent</span><span>{fmtUSD(calc.effectiveRentMid)}</span></div>
               <div className="row"><span className="label">Property Tax (monthly)</span><span>-{fmtUSD(calc.taxMonthly)}</span></div>
-              <div className="row"><span className="label">Other Fixed (ins/HOA/maint/PMI)</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
-              <div className="row"><span className="label">P&I (monthly)</span><span>-{fmtUSD(calc.monthlyPI)}</span></div>
+              <div className="row"><span className="label">Insurance / HOA / repairs / reserves</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
+              <div className="row"><span className="label">Principal + interest</span><span>-{fmtUSD(calc.monthlyPI)}</span></div>
               {calc.monthlyPMI > 0 && <div className="row"><span className="label">PMI (monthly)</span><span>-{fmtUSD(calc.monthlyPMI)}</span></div>}
             </details>
             <div className="hr" />
@@ -9749,36 +9633,21 @@ export default function App() {
               </span>
             </div>
             <div className="row">
-              <span className="label">Annual Profit</span>
+              <span className="label">Annual cash flow</span>
               <span className={`mono ${calc.annualProfit >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.annualProfit)}</span>
             </div>
             <div className="hr" />
+            <h4 className="breakdownSectionTitle breakdownWide">Return metrics</h4>
             <div className="row">
-              <span className="metricLabelWrap">
-                <span className="label" title="Net Operating Income (annual)">NOI (annual)</span>
-                <a className="metricDocLink" href={METRIC_DOCS.noi} target="_blank" rel="noreferrer">Docs</a>
-              </span>
+              <span className="label" title="Net operating income: rent minus operating expenses before mortgage payments.">Net operating income</span>
               <span className="mono">{fmtUSD(calc.noi)}</span>
             </div>
             <div className="row">
-              <span className="metricLabelWrap">
-                <span className="label" title="NOI divided by purchase price">Cap Rate</span>
-                <a className="metricDocLink" href={METRIC_DOCS.capRate} target="_blank" rel="noreferrer">Docs</a>
-              </span>
+              <span className="label" title="Cap rate: yearly operating income before mortgage divided by purchase price.">Cap rate</span>
               <span className="mono">{calc.capRate==null?"-":fmtPct(Math.round(calc.capRate*100)/100)}</span>
             </div>
             <div className="row">
-              <span className="metricLabelWrap">
-                <span className="label" title="Debt Service Coverage Ratio">DSCR</span>
-                <a className="metricDocLink" href={METRIC_DOCS.dscr} target="_blank" rel="noreferrer">Docs</a>
-              </span>
-              <span className="mono">{calc.dscr==null?"-":(Math.round(calc.dscr*100)/100).toFixed(2)}</span>
-            </div>
-            <div className="row">
-              <span className="metricLabelWrap">
-                <span className="label" title="Annual cash flow divided by cash invested">Cash-on-Cash</span>
-                <a className="metricDocLink" href={METRIC_DOCS.cashOnCash} target="_blank" rel="noreferrer">Docs</a>
-              </span>
+              <span className="label" title="Cash-on-cash return: yearly cash flow compared to cash invested.">Cash-on-cash</span>
               <span className="mono">{calc.cashOnCash==null?"-":fmtPct(Math.round(calc.cashOnCash*100)/100)}</span>
             </div>
             </div>
@@ -9786,11 +9655,20 @@ export default function App() {
           </section>
           )}
         </div>
-        {rentmaxTab === "analysis" && (
+        {rentmaxTab === "analysis" && !analysisReady && (
           <section className="card" style={{ marginTop: 14 }}>
-            <div className="sectionEyebrow">Analytics studio</div>
-            <h3 className="sectionTitle">Property Analytics</h3>
-            <div className="sectionSub">Visualize performance signals, expense structure, and property context.</div>
+            <EmptyState
+              title="Generate an analysis to see visuals."
+              text="Charts use the final analysis snapshot so they do not change while you are typing."
+              actions={[{ label: "Review inputs", primary: true, onClick: () => setRentmaxTab("input") }]}
+            />
+          </section>
+        )}
+        {rentmaxTab === "analysis" && analysisReady && (
+          <section className="card" style={{ marginTop: 14 }}>
+            <div className="sectionEyebrow">Visuals</div>
+            <h3 className="sectionTitle">Simple property visuals</h3>
+            <div className="sectionSub">A few practical charts for income, expenses, cash flow, and equity.</div>
 
             <div className="analysisCards">
               <div className="analysisCard">
@@ -9808,11 +9686,56 @@ export default function App() {
                 <div className="analysisValue">{calc.breakEvenRent == null ? "-" : fmtUSD(calc.breakEvenRent)}</div>
                 <div className="analysisHint">Monthly threshold</div>
               </div>
-              <div className="analysisCard">
-                <div className="label">Cash-on-cash</div>
-                <div className="analysisValue">{calc.cashOnCash == null ? "-" : fmtPct(calc.cashOnCash)}</div>
-                <div className="analysisHint">Annual ROI on cash</div>
+              {calc.cashOnCash !== null && (
+                <div className="analysisCard">
+                  <div className="label" title="Cash-on-cash return: yearly cash flow compared to cash invested.">Cash-on-cash</div>
+                  <div className="analysisValue">{fmtPct(calc.cashOnCash)}</div>
+                  <div className="analysisHint">Yearly cash flow vs. cash invested</div>
+                </div>
+              )}
+            </div>
+
+            <div className="chartGrid" style={{ marginTop: 16 }}>
+              <div className="chartCard">
+                <div className="chartTitle">Monthly income vs costs</div>
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={incomeExpenseChartData}>
+                    <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fill: chartText, fontSize: 11 }} />
+                    <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                    <Bar dataKey="amount" name="Amount" fill={chartBarA} radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
+              <div className="chartCard">
+                <div className="chartTitle">Cash flow over time</div>
+                <ResponsiveContainer width="100%" height={220}>
+                  <LineChart data={projectionChartData}>
+                    <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                    <XAxis dataKey="year" tick={{ fill: chartText, fontSize: 11 }} />
+                    <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                    <Line type="monotone" dataKey="cashFlow" name="Annual cash flow" stroke={chartBarA} strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              {calc.purchasePrice > 0 && (
+                <div className="chartCard">
+                  <div className="chartTitle">Equity and loan balance</div>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <LineChart data={projectionChartData}>
+                      <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
+                      <XAxis dataKey="year" tick={{ fill: chartText, fontSize: 11 }} />
+                      <YAxis tick={{ fill: chartText, fontSize: 11 }} />
+                      <Tooltip contentStyle={{ background: isDark ? "#0b131e" : "#ffffff", borderColor: chartGrid, color: chartText }} />
+                      <Legend wrapperStyle={{ color: chartText, fontSize: 11 }} />
+                      <Line type="monotone" dataKey="equity" name="Equity" stroke={chartBarA} strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="loanBalance" name="Loan balance" stroke={chartBarB} strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
             </div>
 
             <div className="analysisSplit">
@@ -9901,11 +9824,11 @@ export default function App() {
           </section>
         )}
 
-        {rentmaxTab === "analysis" && (
+        {rentmaxTab === "analysis" && analysisReady && (
           <section className="card" style={{ marginTop: 14 }}>
-            <div className="sectionEyebrow">Comparisons</div>
-            <h3 className="sectionTitle">Portfolio Comparisons</h3>
-            <div className="sectionSub">Compare saved reports or review a single property against your portfolio.</div>
+            <div className="sectionEyebrow">Compare</div>
+            <h3 className="sectionTitle">Compare saved analyses</h3>
+            <div className="sectionSub">Pick reports in the saved reports list to compare the numbers that matter.</div>
 
             {analysisChartData.length > 0 ? (
               <div className="chartGrid" style={{ marginTop: 16 }}>
@@ -9924,7 +9847,7 @@ export default function App() {
                   </ResponsiveContainer>
                 </div>
                 <div className="chartCard">
-                  <div className="chartTitle">Cap Rate vs CoC %</div>
+                  <div className="chartTitle">Cap rate vs cash-on-cash</div>
                   <ResponsiveContainer width="100%" height={220}>
                     <BarChart data={analysisChartData}>
                       <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
@@ -9951,8 +9874,7 @@ export default function App() {
                       <th>Rent</th>
                       <th>Cash Flow</th>
                       <th>Cap %</th>
-                      <th>DSCR</th>
-                      <th>CoC %</th>
+                      <th title="Cash-on-cash return: yearly cash flow compared to cash invested.">Cash-on-cash</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -9965,7 +9887,6 @@ export default function App() {
                         <td className="mono">{fmtUSD(row.rent)}</td>
                         <td className={`mono ${row.cf >= 0 ? "pos" : "neg"}`}>{fmtUSD(row.cf)}</td>
                         <td className="mono">{row.cap == null ? "-" : fmtPct(Math.round(row.cap * 100) / 100)}</td>
-                        <td className="mono">{row.dscr == null ? "-" : (Math.round(row.dscr * 100) / 100).toFixed(2)}</td>
                         <td className="mono">{row.coc == null ? "-" : fmtPct(Math.round(row.coc * 100) / 100)}</td>
                       </tr>
                     ))}
@@ -9976,11 +9897,11 @@ export default function App() {
               )}
             </div>
             <div className="limitNote" style={{ marginTop: 10 }}>
-              Tip: use the Compare toggle in the Reports table to control which reports appear here.
+              Tip: use the Compare checkbox in Saved reports to control what appears here.
             </div>
           </section>
         )}
-        {rentmaxTab === "output" && (
+        {rentmaxTab === "output" && analysisReady && (
           <section className="card" style={{ marginTop: 14 }}>
             <div className="row" style={{ paddingTop: 0 }}>
               <span className="label">Property notes</span>
@@ -10051,7 +9972,7 @@ export default function App() {
         {showNpsPrompt && lastSavedAt && (
           <section className="npsBox">
             <div className="row" style={{ paddingTop: 0 }}>
-              <span className="label">How likely are you to recommend RentMax?</span>
+              <span className="label">How likely are you to recommend RentMax AI?</span>
               <span className="mono">{npsScore == null ? "Pick 0-10" : `${npsScore}/10`}</span>
             </div>
             <div className="npsScale">
@@ -10083,6 +10004,51 @@ export default function App() {
           </section>
         )}
         {rentmaxTab === "output" && (
+          <section className="card" style={{ marginTop: 24 }}>
+            <div className="row" style={{ paddingTop: 0 }}>
+              <div>
+                <span className="label">Saved reports</span>
+                <div className="limitNote">Use saved reports for simple comparisons and quick reloads.</div>
+              </div>
+              <div className="toolbarGroup">
+                <input className="inputSm" placeholder="Filter reports..." value={filter} onChange={(e)=>setFilter(e.target.value)} style={{ width: 200 }} />
+                <button className="btn btnSecondary" onClick={portfolioCSV} type="button" disabled={!canExport || portfolio.length === 0}>Export CSV</button>
+                {compareIds.length > 0 && <button className="btn btnSecondary" onClick={clearCompare} type="button">Clear compare</button>}
+              </div>
+            </div>
+            {portfolio.length === 0 ? (
+              <EmptyState
+                title="No saved reports yet."
+                text="Save this analysis when the numbers look right."
+                actions={[{ label: "Save report", primary: true, onClick: updateCurrentScenario }]}
+              />
+            ) : (
+              <div className="simpleReportList">
+                {portfolio.slice(0, 6).map((r) => (
+                  <div className="simpleReportItem" key={r.id}>
+                    <div className="simpleReportMain">
+                      <div className="simpleReportTitle">{r.name}</div>
+                      <div className="simpleReportMeta">{r.address || "No address"} · Rent {fmtUSD(r.rent)} · Cash flow {fmtUSD(r.cf)}</div>
+                    </div>
+                    <label className="label" style={{ margin: 0 }}>
+                      <input type="checkbox" checked={compareIds.includes(r.id)} onChange={() => toggleCompare(r.id)} /> Compare
+                    </label>
+                    <div className="toolbarGroup">
+                      <button className="btn btnSecondary btnCompact" type="button" onClick={() => loadScenario(r.id)}>Load</button>
+                      <button className="btn btnDanger btnCompact" type="button" onClick={() => deleteReportById(r.id)} disabled={isReadOnly}>Delete</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {portfolio.length > 6 && (
+              <div className="limitNote" style={{ marginTop: 10 }}>
+                Showing the first 6 matching reports. Use the Reports page for the full library.
+              </div>
+            )}
+          </section>
+        )}
+        {showLegacyReportTable && rentmaxTab === "output" && (
         <section className="card" style={{ marginTop: 24 }}>
           <div className="row" style={{ paddingTop: 0 }}>
             <span className="label">Reports</span>
@@ -10223,9 +10189,6 @@ export default function App() {
                   {columnVisibility.cap && (
                     <th className="sort" title="NOI divided by purchase price" onClick={() => onSort("cap")}>Cap % {sortArrow("cap")}</th>
                   )}
-                  {columnVisibility.dscr && (
-                    <th className="sort" title="Debt Service Coverage Ratio" onClick={() => onSort("dscr")}>DSCR {sortArrow("dscr")}</th>
-                  )}
                   {columnVisibility.coc && (
                     <th className="sort" title="Cash-on-cash return" onClick={() => onSort("coc")}>CoC % {sortArrow("coc")}</th>
                   )}
@@ -10280,7 +10243,6 @@ export default function App() {
                     {columnVisibility.cf && <td className={`mono ${r.cf>=0?"pos":"neg"}`}>{fmtUSD(r.cf)}</td>}
                     {columnVisibility.noi && <td className="mono">{fmtUSD(r.noi)}</td>}
                     {columnVisibility.cap && <td className="mono">{r.cap==null?"-":fmtPct(Math.round(r.cap*100)/100)}</td>}
-                    {columnVisibility.dscr && <td className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</td>}
                     {columnVisibility.coc && <td className="mono">{r.coc==null?"-":fmtPct(Math.round(r.coc*100)/100)}</td>}
                     {columnVisibility.tags && (
                       <td>
@@ -10371,12 +10333,6 @@ export default function App() {
                     <span className="mono">{r.cap==null?"-":fmtPct(Math.round(r.cap*100)/100)}</span>
                   </div>
                 )}
-                {columnVisibility.dscr && (
-                  <div className="tableCardRow">
-                    <span className="tableCardLabel">DSCR</span>
-                    <span className="mono">{r.dscr==null?"-":(Math.round(r.dscr*100)/100).toFixed(2)}</span>
-                  </div>
-                )}
                 {columnVisibility.coc && (
                   <div className="tableCardRow">
                     <span className="tableCardLabel">CoC %</span>
@@ -10442,7 +10398,6 @@ export default function App() {
                         ["Cash Flow (mo)", ...cols.map(c=>fmtUSD(c.monthlyCashFlow))],
                         ["NOI (yr)", ...cols.map(c=>fmtUSD(c.noi))],
                         ["Cap Rate", ...cols.map(c=>c.capRate==null?"-":fmtPct(Math.round(c.capRate*100)/100))],
-                        ["DSCR", ...cols.map(c=>c.dscr==null?"-":(Math.round(c.dscr*100)/100).toFixed(2))],
                         ["CoC %", ...cols.map(c=>c.cashOnCash==null?"-":fmtPct(Math.round(c.cashOnCash*100)/100))],
                       ];
                       return rows.map((r,i)=>(
@@ -10459,7 +10414,6 @@ export default function App() {
           )}
         </section>
         )}
-        <div className="footerNote">Registered to RentMaxAI</div>
           </div>
           {autofillStatus === "loading" && (
             <div className="rentmaxOverlay">
@@ -10479,7 +10433,7 @@ export default function App() {
           )}
           </div>
         )}
-          <LegalFooter />
+        <AppFooter onNavigate={setPage} />
           </div>
         </div>
       </div>

@@ -8,13 +8,13 @@ test("home, pricing, reports, and contact navigation stays wired correctly", asy
   });
 
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: /RentMax helps small landlords/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /RentMax AI helps small landlords/i })).toBeVisible();
 
   await page.getByRole("button", { name: "Pricing" }).click();
   await expect(page).toHaveURL(/\/pricing$/);
-  await expect(page.getByRole("heading", { name: /Pricing that fits one rental or a growing portfolio\./i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Choose a plan\./i })).toBeVisible();
 
-  await page.getByRole("button", { name: "View reports" }).first().click();
+  await page.getByRole("link", { name: "Reports" }).click();
   await expect(page).toHaveURL(/\/reports$/);
   await expect(page.getByRole("heading", { name: "Every report, organized and ready." })).toBeVisible();
 
@@ -24,7 +24,7 @@ test("home, pricing, reports, and contact navigation stays wired correctly", asy
   await expect(page.getByText("Please complete all fields.")).toBeVisible();
 });
 
-test("wealthmax holdings works from homepage CTA and direct deep link", async ({ page }) => {
+test("wealthmax is hidden from the visible app", async ({ page }) => {
   await page.goto("/home");
   await page.evaluate(() => {
     window.localStorage.clear();
@@ -32,18 +32,9 @@ test("wealthmax holdings works from homepage CTA and direct deep link", async ({
   });
 
   await page.goto("/home");
-  await page.getByRole("button", { name: "Add Holding" }).first().click();
-  await expect(page).toHaveURL(/\/wealthmax\/holdings$/);
-  await expect(page.getByRole("heading", { name: "Add or update a holding" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "WealthMax" })).toHaveCount(0);
 
   await page.goto("/wealthmax/holdings");
-  await expect(page.getByRole("heading", { name: "Add or update a holding" })).toBeVisible();
-  await page.getByLabel("Asset name").fill("QA Equity");
-  await page.getByLabel("Ticker / symbol").fill("AAPL");
-  await page.getByLabel("Quantity owned").fill("10");
-  await page.getByLabel("Purchase price").fill("175");
-  await page.locator("form").getByRole("button", { name: "Add Holding" }).click();
-
-  await expect(page.locator(".wealthAssetName").filter({ hasText: "QA Equity" })).toBeVisible();
-  await expect(page.getByText("No manual holdings yet.")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { name: /RentMax AI helps small landlords/i })).toBeVisible();
 });
