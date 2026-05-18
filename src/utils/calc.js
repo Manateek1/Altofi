@@ -30,7 +30,8 @@ export function runCalc(values) {
   const mgmtFee = rentMid * (mgmtPct / 100);
   const effectiveRentMid = Math.max(0, rentMid - vacancy - mgmtFee);
 
-  const taxMonthly = Math.max(0, toNum(v.propertyTaxAnnual)) / 12;
+  const propertyTaxAnnual = Math.max(0, toNum(v.propertyTaxAnnual));
+  const taxMonthly = propertyTaxAnnual / 12;
   const ins = Math.max(0, toNum(v.insurance));
   const hoa = Math.max(0, toNum(v.hoa));
   const maint = Math.max(0, toNum(v.maintenance));
@@ -38,7 +39,7 @@ export function runCalc(values) {
   const capexMonthly = Math.max(0, toNum(v.capexAnnual)) / 12;
 
   const purchasePrice = Math.max(0, toNum(v.purchasePrice));
-  const downPct = Math.max(0, toNum(v.downPct));
+  const downPct = Math.max(0, Math.min(100, toNum(v.downPct)));
   const ratePct = Math.max(0, toNum(v.ratePct));
   const termYearsRaw = toNum(v.termYears);
   const termYears = Math.max(0, termYearsRaw);
@@ -47,7 +48,7 @@ export function runCalc(values) {
   const useLoan = String(v.useLoan || "1") === "1";
 
   const loanAmount = Math.max(0, purchasePrice * (1 - downPct / 100));
-  const hasLoanInputs = useLoan && purchasePrice > 0 && loanAmount > 0 && ratePct > 0 && termYears > 0;
+  const hasLoanInputs = useLoan && purchasePrice > 0 && loanAmount > 0 && termYears > 0;
   const monthlyPI = hasLoanInputs ? mortgagePI(loanAmount, ratePct, termYears) : mortOverride;
   const monthlyPMI = hasLoanInputs && downPct < 20 && pmiPct > 0 ? (loanAmount * (pmiPct / 100)) / 12 : 0;
 
@@ -61,7 +62,7 @@ export function runCalc(values) {
   const annualProfit = monthlyCashFlow * 12;
 
   const capexAnnual = Math.max(0, toNum(v.capexAnnual));
-  const noi = (effectiveRentMid * 12) - toNum(v.propertyTaxAnnual) - ((ins + hoa + maint + capexMonthly) * 12);
+  const noi = (effectiveRentMid * 12) - propertyTaxAnnual - ((ins + hoa + maint + capexMonthly) * 12);
   const capRate = purchasePrice > 0 ? (noi / purchasePrice) * 100 : null;
 
   const annualDebt = monthlyDebtService * 12;
@@ -74,7 +75,7 @@ export function runCalc(values) {
   const breakEvenRent = denom > 0 ? monthlyFixed / denom : null;
   const breakEvenOcc = rentMid > 0 ? Math.max(0, Math.min(1, (monthlyFixed / rentMid) + (mgmtPct / 100))) : null;
 
-  const opExAnnual = toNum(v.propertyTaxAnnual) + ((ins + hoa + maint + capexMonthly) * 12);
+  const opExAnnual = propertyTaxAnnual + ((ins + hoa + maint + capexMonthly) * 12);
   const expenseRatio = rentMid > 0 ? (opExAnnual / (rentMid * 12)) * 100 : null;
   const grossYield = purchasePrice > 0 ? ((rentMid * 12) / purchasePrice) * 100 : null;
   const projection = buildProjection({

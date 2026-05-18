@@ -15,6 +15,21 @@ describe("mortgagePI", () => {
     const payment = mortgagePI(250000, 6, 30);
     expect(payment).toBeGreaterThan(0);
   });
+
+  it("matches the standard amortized loan formula", () => {
+    const principal = 320000;
+    const annualRate = 6.5;
+    const years = 30;
+    const monthlyRate = annualRate / 100 / 12;
+    const payments = years * 12;
+    const expected =
+      principal *
+      monthlyRate *
+      Math.pow(1 + monthlyRate, payments) /
+      (Math.pow(1 + monthlyRate, payments) - 1);
+
+    closeTo(mortgagePI(principal, annualRate, years), expected);
+  });
 });
 
 describe("runCalc", () => {
@@ -109,6 +124,47 @@ describe("runCalc", () => {
     closeTo(result.monthlyOperatingExpenses, 700);
     expect(result.monthlyDebtService).toBeGreaterThan(result.monthlyPI);
     closeTo(result.noi, (2500 * 12) - (700 * 12));
+  });
+
+  it("calculates a 0% interest loan instead of falling back to manual payment", () => {
+    const result = runCalc({
+      targetRent: "2500",
+      vacancyRatePct: "5",
+      mgmtFeePct: "8",
+      insurance: "125",
+      hoa: "50",
+      maintenance: "150",
+      propertyTaxAnnual: "4800",
+      purchasePrice: "400000",
+      downPct: "25",
+      ratePct: "0",
+      termYears: "30",
+      mortgagePI: "9999",
+      useLoan: "1",
+      capexAnnual: "1200",
+    });
+
+    closeTo(result.loanAmount, 300000);
+    closeTo(result.monthlyPI, 300000 / 360);
+    closeTo(result.monthlyDebtService, 300000 / 360);
+    expect(result.hasLoanInputs).toBe(true);
+  });
+
+  it("clamps down payment percent and negative annual tax values", () => {
+    const result = runCalc({
+      targetRent: "2000",
+      propertyTaxAnnual: "-3600",
+      purchasePrice: "300000",
+      downPct: "150",
+      ratePct: "5",
+      termYears: "30",
+      useLoan: "1",
+    });
+
+    closeTo(result.downPct, 100);
+    closeTo(result.loanAmount, 0);
+    closeTo(result.taxMonthly, 0);
+    expect(result.capRate).not.toBeNull();
   });
 
   it("clamps invalid inputs", () => {

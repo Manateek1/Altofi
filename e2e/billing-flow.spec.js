@@ -8,12 +8,7 @@ test("account page gates billing controls behind sign-in", async ({ page }) => {
   });
 
   await page.goto("/account");
-  const dismissTour = page.getByRole("button", { name: "Dismiss" });
-  if (await dismissTour.isVisible().catch(() => false)) {
-    await dismissTour.click();
-  }
-  await page.getByRole("button", { name: "User info" }).click();
-  await expect(page.getByText("Sign in required")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to use RentMax AI." })).toBeVisible();
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByText("Use your email and password to continue.")).toBeVisible();
