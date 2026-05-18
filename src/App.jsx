@@ -7546,8 +7546,19 @@ export default function App() {
   }, [serverSortEnabled, sortKey, sortDir, user, activeOrgId]);
 
   const portfolio = useMemo(() => {
-    const rows = scenariosForOrg.map((s) => {
+    const terms = [filter, globalSearch]
+      .join(" ")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    let rows = scenariosForOrg.map((s) => {
       const k = runCalc(s.values);
+      const hay = [s.name, s.values.address, ...(Array.isArray(s.tags) ? s.tags : [])]
+        .map((x) => String(x || ""))
+        .join(" ")
+        .toLowerCase();
       return {
         id: s.id,
         name: s.name,
@@ -7561,18 +7572,13 @@ export default function App() {
         cap: k.capRate,
         dscr: k.dscr,
         coc: k.cashOnCash,
+        _hay: hay,
       };
-    }).filter(r => {
-      const terms = [filter, globalSearch]
-        .join(" ")
-        .trim()
-        .toLowerCase()
-        .split(/\s+/)
-        .filter(Boolean);
-      if (!terms.length) return true;
-      const hay = [r.name, r.address, ...(r.tags || [])].map(x => String(x || "")).join(" ").toLowerCase();
-      return terms.every((t) => hay.includes(t));
     });
+
+    if (terms.length) {
+      rows = rows.filter(r => terms.every((t) => r._hay.includes(t)));
+    }
 
     rows.sort((a,b) => {
       const dir = sortDir === "asc" ? 1 : -1;
