@@ -5168,7 +5168,7 @@ export default function App() {
   };
   const generateShareLink = () => {
     if (!shareModal?.id) return;
-    const token = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const token = typeof window !== "undefined" && window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const entry = { id: shareModal.id, role: shareModal.role, orgId: activeOrgId };
     setShareTokens((prev) => ({ ...prev, [token]: entry }));
     const url = `${window.location.origin}/rentmax?share=${token}`;
