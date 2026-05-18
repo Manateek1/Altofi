@@ -1,3 +1,4 @@
+import "./App.css";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import {
   ResponsiveContainer,
@@ -8864,6 +8865,8 @@ export default function App() {
 
   return (
     <>
+      <Analytics />
+      <SpeedInsights />
       <Styles />
       {privacyPreferences.analytics && <Analytics />}
       <ErrorBoundary>
