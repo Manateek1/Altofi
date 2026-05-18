@@ -4,6 +4,31 @@ declare const process: {
   env: Record<string, string | undefined>;
 };
 
+async function fetchStockAssetNames(symbols: string[], apiKey: string, apiSecret: string) {
+  const entries = await Promise.all(
+    symbols.map(async (symbol) => {
+      try {
+        const response = await fetch(`https://paper-api.alpaca.markets/v2/assets/${encodeURIComponent(symbol)}`, {
+          headers: {
+            "APCA-API-KEY-ID": apiKey,
+            "APCA-API-SECRET-KEY": apiSecret,
+            Accept: "application/json",
+          },
+        });
+        if (!response.ok) {
+          return [symbol, ""] as const;
+        }
+        const asset = await response.json();
+        return [symbol, String(asset?.name || "").trim()] as const;
+      } catch {
+        return [symbol, ""] as const;
+      }
+    })
+  );
+
+  return Object.fromEntries(entries.filter(([, name]) => name));
+}
+
 export default async function handler(req: any, res: any) {
   const ctx = beginRequest(req, res, "stocks");
 
@@ -94,6 +119,8 @@ export default async function handler(req: any, res: any) {
       }
     }
 
+    const assetNames = await fetchStockAssetNames(requestedSymbols, apiKey, apiSecret);
+
     const results = requestedSymbols.map((symbol) => {
       const snapshot = data?.[symbol];
       const lastPrice =
@@ -109,6 +136,7 @@ export default async function handler(req: any, res: any) {
 
       return {
         symbol,
+        name: assetNames[symbol] || symbol,
         price: finalLast,
         changePercent,
         hasData: Boolean(snapshot || fallbackLast),

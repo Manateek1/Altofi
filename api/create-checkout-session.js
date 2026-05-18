@@ -2,6 +2,7 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
+import { PLAN_IDS, getCheckoutPlanId, getPlanLabel, getStripePriceId } from "../src/config/pricing.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2023-10-16",
@@ -43,17 +44,11 @@ export default async function handler(req, res) {
     const email = authData.user.email || "";
     const userId = authData.user.id || "";
 
-    const tierRaw = String(body?.tier || "pro").toLowerCase();
-    const tier = ["pro", "premier", "enterprise"].includes(tierRaw) ? tierRaw : "pro";
+    const tier = getCheckoutPlanId(body?.tier, PLAN_IDS.PRO);
 
-    const priceMap = {
-      pro: process.env.PRICE_ID_PRO || process.env.PRICE_ID || "",
-      premier: process.env.PRICE_ID_PREMIER || "",
-      enterprise: process.env.PRICE_ID_ENTERPRISE || "",
-    };
-    const priceId = priceMap[tier];
+    const priceId = getStripePriceId(tier, process.env);
     if (!priceId) {
-      return sendError(res, ctx, 500, "CONFIG_PRICE_ID_MISSING", `Missing price id for ${tier}.`);
+      return sendError(res, ctx, 500, "CONFIG_PRICE_ID_MISSING", `Missing Stripe price id for ${getPlanLabel(tier)}.`);
     }
 
     const origin = req.headers.origin || "https://rentmaxai.vercel.app";
@@ -69,8 +64,8 @@ export default async function handler(req, res) {
         },
       ],
       subscription_data: userId ? { metadata: { user_id: userId, plan: tier } } : undefined,
-      success_url: `${origin}/?paid=1&tier=${tier}`,
-      cancel_url: `${origin}/?canceled=1`,
+      success_url: `${origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/?checkout=canceled`,
     });
 
     return sendSuccess(res, ctx, { url: session.url });

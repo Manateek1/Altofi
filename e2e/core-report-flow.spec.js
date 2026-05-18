@@ -14,7 +14,9 @@ test("core report flow saves and loads from reports", async ({ page }) => {
   }
   await expect(page.getByTestId("property-address-input")).toBeVisible();
   await page.getByTestId("property-address-input").fill("123 Main St, Austin, TX 78701");
-  await page.getByTestId("rentmax-tab-output").click();
+  await page.locator('[data-field="targetRent"]').fill("1800");
+  await page.getByRole("button", { name: "Generate Analysis" }).first().click();
+  await expect(page.getByText("Rental performance")).toBeVisible();
   await page.getByTestId("report-name-input").fill("E2E Property");
   await page.getByTestId("save-report-button").click();
 

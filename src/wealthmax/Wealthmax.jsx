@@ -36,7 +36,7 @@ const HOLDING_TYPES = [
 const TYPE_META = {
   equity: { label: "Equity", plural: "Equities", color: "#3C7281", badge: "Live" },
   crypto: { label: "Crypto", plural: "Crypto", color: "#2D5A4C", badge: "Live" },
-  bond: { label: "Bond", plural: "Bonds", color: "#A27A3D", badge: "Manual" },
+  bond: { label: "Bond", plural: "Bonds", color: "#A27A3D", badge: "Entry" },
   metal: { label: "Metal", plural: "Metals", color: "#B08A42", badge: "Live" },
   real_estate: { label: "Real estate", plural: "Real estate", color: "#2D5A4C", badge: "RentMax" },
 };
@@ -74,13 +74,10 @@ function getTodayInputValue() {
 
 function makeEmptyForm() {
   return {
-    name: "",
-    type: "equity",
     symbol: "",
     quantity: "",
     purchaseDate: getTodayInputValue(),
     purchasePrice: "",
-    currentPrice: "",
   };
 }
 
@@ -160,7 +157,6 @@ function normalizeHolding(item) {
   const type = HOLDING_TYPES.some((entry) => entry.id === item?.type) ? item.type : "equity";
   const quantity = toNum(item?.quantity);
   const purchasePrice = toNum(item?.purchasePrice);
-  const currentPrice = toNum(item?.currentPrice);
   return {
     id: String(item?.id || makeId("wmh")),
     name: String(item?.name || "").trim(),
@@ -169,7 +165,6 @@ function normalizeHolding(item) {
     quantity: quantity > 0 ? String(quantity) : "",
     purchaseDate: String(item?.purchaseDate || getTodayInputValue()).slice(0, 10),
     purchasePrice: purchasePrice > 0 ? String(purchasePrice) : "",
-    currentPrice: currentPrice > 0 ? String(currentPrice) : "",
     createdAt: item?.createdAt || new Date().toISOString(),
     updatedAt: item?.updatedAt || item?.createdAt || new Date().toISOString(),
   };
@@ -183,6 +178,27 @@ function resolveCryptoAsset(input) {
 
 function getQuoteKey(type, symbol) {
   return `${type}:${normalizeSymbol(symbol)}`;
+}
+
+function inferHoldingType(symbol) {
+  const normalized = normalizeSymbol(symbol);
+  if (METAL_LABELS[normalized]) {return "metal";}
+  if (resolveCryptoAsset(normalized)) {return "crypto";}
+  return "equity";
+}
+
+function getCalculatedHoldingName(holding, liveQuote) {
+  const symbol = normalizeSymbol(holding.symbol);
+  const fallbackCrypto = holding.type === "crypto" ? resolveCryptoAsset(symbol) : null;
+  const typeMeta = TYPE_META[holding.type] || TYPE_META.equity;
+  return (
+    liveQuote?.name ||
+    fallbackCrypto?.name ||
+    METAL_LABELS[symbol] ||
+    symbol ||
+    holding.name ||
+    typeMeta.label
+  );
 }
 
 function getRequestPaths(path) {
@@ -254,26 +270,17 @@ function buildManualAssets(holdings, quoteMap, locale) {
   return holdings.map((holding) => {
     const quantity = Math.max(0, toNum(holding.quantity));
     const purchasePrice = Math.max(0, toNum(holding.purchasePrice));
-    const manualCurrentPrice = Math.max(0, toNum(holding.currentPrice));
     const liveQuote = quoteMap[getQuoteKey(holding.type, holding.symbol)] || null;
-    const fallbackCrypto = holding.type === "crypto" ? resolveCryptoAsset(holding.symbol || holding.name) : null;
     const typeMeta = TYPE_META[holding.type] || TYPE_META.equity;
-    const currentPrice = manualCurrentPrice || liveQuote?.price || purchasePrice;
+    const currentPrice = liveQuote?.price || purchasePrice;
     const costBasis = purchasePrice * quantity;
     const currentValue = currentPrice * quantity;
     const gain = currentValue - costBasis;
     const returnPct = costBasis > 0 ? (gain / costBasis) * 100 : 0;
-    const displayName =
-      holding.name ||
-      liveQuote?.name ||
-      fallbackCrypto?.name ||
-      METAL_LABELS[holding.symbol] ||
-      holding.symbol ||
-      typeMeta.label;
+    const displayName = getCalculatedHoldingName(holding, liveQuote);
 
     let priceSource = "Entry price";
-    if (manualCurrentPrice) {priceSource = "Manual current price";}
-    else if (liveQuote?.sourceLabel) {priceSource = liveQuote.sourceLabel;}
+    if (liveQuote?.sourceLabel) {priceSource = liveQuote.sourceLabel;}
 
     return {
       id: holding.id,
@@ -293,7 +300,7 @@ function buildManualAssets(holdings, quoteMap, locale) {
       returnPct,
       dayPct: liveQuote?.dayPct ?? null,
       priceSource,
-      priceSourceBadge: manualCurrentPrice ? "Manual" : typeMeta.badge,
+      priceSourceBadge: typeMeta.badge,
       timeline: buildTimelinePoints({
         purchaseDate: holding.purchaseDate,
         costBasis,
@@ -1244,7 +1251,7 @@ export default function Wealthmax({
       holdings
         .filter((holding) => holding.type === "crypto")
         .map((holding) => {
-          const resolved = resolveCryptoAsset(holding.symbol || holding.name);
+          const resolved = resolveCryptoAsset(holding.symbol);
           return resolved ? [resolved.symbol, resolved] : null;
         })
         .filter(Boolean),
@@ -1278,7 +1285,7 @@ export default function Wealthmax({
               price: toNum(quote.price),
               dayPct: quote.changePercent,
               sourceLabel: "Live equity quote",
-              name: quote.symbol,
+              name: quote.name || quote.symbol,
             };
           });
         } catch (error) {
@@ -1433,13 +1440,10 @@ export default function Wealthmax({
     if (!base) {return;}
     setEditingId(asset.id);
     setForm({
-      name: base.name,
-      type: base.type,
       symbol: base.symbol,
       quantity: base.quantity,
       purchaseDate: base.purchaseDate,
       purchasePrice: base.purchasePrice,
-      currentPrice: base.currentPrice,
     });
     setFormError("");
     setSelectedAssetId(asset.id);
@@ -1461,11 +1465,11 @@ export default function Wealthmax({
     event.preventDefault();
     const quantity = toNum(form.quantity);
     const purchasePrice = toNum(form.purchasePrice);
-    const currentPrice = toNum(form.currentPrice);
     const symbol = normalizeSymbol(form.symbol);
+    const type = inferHoldingType(symbol);
 
-    if (!String(form.name || "").trim() && !symbol) {
-      setFormError("Add an asset name or ticker so the holding is identifiable.");
+    if (!symbol) {
+      setFormError("Ticker / symbol is required.");
       return;
     }
     if (!form.purchaseDate) {
@@ -1480,20 +1484,14 @@ export default function Wealthmax({
       setFormError("Purchase price must be greater than 0.");
       return;
     }
-    if (currentPrice < 0) {
-      setFormError("Current price cannot be negative.");
-      return;
-    }
 
     const next = normalizeHolding({
       id: editingId || makeId("wmh"),
-      name: form.name,
-      type: form.type,
+      type,
       symbol,
       quantity: toFixedString(quantity),
       purchaseDate: form.purchaseDate,
       purchasePrice: toFixedString(purchasePrice),
-      currentPrice: toFixedString(currentPrice),
       createdAt: editingId ? holdings.find((entry) => entry.id === editingId)?.createdAt : new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
@@ -1692,30 +1690,6 @@ export default function Wealthmax({
           <form className="wealthForm" onSubmit={handleSubmitHolding}>
             <div className="wealthFormGrid">
               <div className="wealthField">
-                <label className="wealthFieldLabel" htmlFor="wealth-holding-name">Asset name</label>
-                <input
-                  id="wealth-holding-name"
-                  className="inputSm"
-                  type="text"
-                  value={form.name}
-                  onChange={handleFieldChange("name")}
-                  placeholder="Apple, Bitcoin, 10Y Treasury"
-                />
-              </div>
-              <div className="wealthField">
-                <label className="wealthFieldLabel" htmlFor="wealth-holding-type">Asset type</label>
-                <select
-                  id="wealth-holding-type"
-                  className="selectSm"
-                  value={form.type}
-                  onChange={handleFieldChange("type")}
-                >
-                  {HOLDING_TYPES.map((type) => (
-                    <option key={type.id} value={type.id}>{type.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="wealthField">
                 <label className="wealthFieldLabel" htmlFor="wealth-holding-symbol">Ticker / symbol</label>
                 <input
                   id="wealth-holding-symbol"
@@ -1723,7 +1697,7 @@ export default function Wealthmax({
                   type="text"
                   value={form.symbol}
                   onChange={handleFieldChange("symbol")}
-                  placeholder={form.type === "metal" ? "XAU, XAG" : form.type === "crypto" ? "BTC, ETH" : "AAPL, TLT"}
+                  placeholder="AAPL, BTC, XAU"
                 />
               </div>
               <div className="wealthField">
@@ -1764,22 +1738,8 @@ export default function Wealthmax({
               </div>
             </div>
 
-            <div className="wealthField">
-              <label className="wealthFieldLabel" htmlFor="wealth-holding-current">Current price override</label>
-              <input
-                id="wealth-holding-current"
-                className="inputSm"
-                type="number"
-                min="0"
-                step="any"
-                value={form.currentPrice}
-                onChange={handleFieldChange("currentPrice")}
-                placeholder="Leave blank to use live pricing when available"
-              />
-            </div>
-
             <p className="wealthFormHint">
-              Equities use live Alpaca quotes by ticker. Crypto supports major symbols like BTC, ETH, SOL, and XRP. Metals support codes like XAU and XAG. Bonds can use the manual current price field.
+              WealthMax detects asset type from the ticker. Equities use live Alpaca quotes, crypto supports major symbols like BTC and ETH, and metals support codes like XAU and XAG.
             </p>
 
             {formError ? <div className="wealthError">{formError}</div> : null}
