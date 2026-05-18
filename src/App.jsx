@@ -16,20 +16,173 @@ import { runCalc } from "./utils/calc.js";
 import { Analytics } from "@vercel/analytics/react";
 import { supabase } from "./utils/supabaseClient.js";
 import { requestJson, supportMessage } from "./utils/http.js";
+import {
+  PLAN_IDS,
+  PLAN_LOCAL_STORAGE_KEYS,
+  getCheckoutPlanId,
+  getEffectivePlanId,
+  getPlanDefinition,
+  getPlanLabel,
+  getPlanMarketingFeatures,
+  getUpgradeAuthMessage,
+  getUsageLimit,
+  isPaidPlan,
+  normalizePlanId,
+  planHasUnlimitedUsage,
+  PRICING_PAGE_PLAN_IDS,
+} from "./config/pricing.js";
 // If you're on localhost, call the deployed API instead.
 // Replace the domain if your Vercel URL is different.
 const API_BASE = typeof window !== "undefined" && window.location.origin.includes("localhost")
   ? "https://rentmaxai.vercel.app"
   : "";
 const SUPPORT_EMAIL = "support@rentmaxai.com";
+const LEGAL_EMAIL = "contact@rentmaxai.com";
 const PARTNERSHIPS_EMAIL = "partnerships@rentmaxai.com";
-const FREE_EXPORT_LIMIT = 10;
-const FREE_AUTOFILL_LIMIT = 5;
-const PRO_EXPORT_LIMIT = 50;
-const PRO_AUTOFILL_LIMIT = 20;
+const LEGAL_UPDATED = "May 18, 2026";
+const LEGAL_VIEW_IDS = ["legal", "terms", "privacy", "cookies", "privacy-choices", "ai-disclaimer", "refund-policy"];
+const LEGAL_LINKS = [
+  { view: "legal", label: "Legal" },
+  { view: "terms", label: "Terms" },
+  { view: "privacy", label: "Privacy" },
+  { view: "cookies", label: "Cookies" },
+  { view: "privacy-choices", label: "Privacy Choices" },
+  { view: "ai-disclaimer", label: "AI Disclaimer" },
+  { view: "refund-policy", label: "Refund Policy" },
+];
+const PRIVACY_NOTICE_KEY = "rentmax_privacy_notice_dismissed_v1";
+const PRIVACY_PREFS_KEY = "rentmax_privacy_preferences_v1";
+const DEFAULT_PRIVACY_PREFERENCES = {
+  analytics: true,
+  adsPersonalization: false,
+  saleShare: false,
+};
+const US_STATE_CODES = new Set([
+  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
+  "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
+  "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+  "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+  "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+  "DC",
+]);
+const US_STATE_NAMES = [
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
+  "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
+  "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana",
+  "maine", "maryland", "massachusetts", "michigan", "minnesota",
+  "mississippi", "missouri", "montana", "nebraska", "nevada",
+  "new hampshire", "new jersey", "new mexico", "new york",
+  "north carolina", "north dakota", "ohio", "oklahoma", "oregon",
+  "pennsylvania", "rhode island", "south carolina", "south dakota",
+  "tennessee", "texas", "utah", "vermont", "virginia", "washington",
+  "west virginia", "wisconsin", "wyoming", "district of columbia",
+];
+const CANADIAN_PROVINCE_CODES = new Set(["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"]);
+const CANADIAN_PROVINCE_NAMES = [
+  "alberta", "british columbia", "manitoba", "new brunswick",
+  "newfoundland", "newfoundland and labrador", "nova scotia", "nunavut",
+  "ontario", "prince edward island", "quebec", "saskatchewan", "yukon",
+];
+const CANADIAN_POSTAL_RE = /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/i;
+const US_ZIP_RE = /\b\d{5}(?:-\d{4})?\b/;
 
-function getUpgradeAuthMessage(tier = "pro") {
-  return `Sign in to upgrade to ${tier === "premier" ? "Premier" : "Pro"}.`;
+function getViewPath(view) {
+  return view === "home" ? "/home" : `/${view}`;
+}
+
+function RoutedLink({ view, onNavigate, children, className = "inlineLegalLink", ...props }) {
+  return (
+    <a
+      {...props}
+      className={className}
+      href={getViewPath(view)}
+      onClick={(event) => {
+        if (!onNavigate) {
+          return;
+        }
+        event.preventDefault();
+        onNavigate(view);
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+function normalizeAddressTokens(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function hasPhrase(value, phrase) {
+  const hay = ` ${normalizeAddressTokens(value)} `;
+  const needle = ` ${normalizeAddressTokens(phrase)} `;
+  return hay.includes(needle);
+}
+
+function hasAnyPhrase(value, phrases) {
+  return phrases.some((phrase) => hasPhrase(value, phrase));
+}
+
+function getAddressCodeTokens(value) {
+  return String(value || "")
+    .toUpperCase()
+    .split(/[^A-Z]+/)
+    .filter(Boolean);
+}
+
+function hasCodeToken(value, codes) {
+  return getAddressCodeTokens(value).some((token) => codes.has(token));
+}
+
+function hasUsAddressSignal(value) {
+  return (
+    US_ZIP_RE.test(String(value || "")) ||
+    hasCodeToken(value, US_STATE_CODES) ||
+    hasAnyPhrase(value, US_STATE_NAMES) ||
+    hasPhrase(value, "united states") ||
+    hasPhrase(value, "usa") ||
+    hasPhrase(value, "u s")
+  );
+}
+
+function hasCanadianAddressSignal(value) {
+  const text = String(value || "");
+  const hasProvinceCode = hasCodeToken(text, CANADIAN_PROVINCE_CODES);
+  return (
+    CANADIAN_POSTAL_RE.test(text) ||
+    hasPhrase(text, "canada") ||
+    hasAnyPhrase(text, CANADIAN_PROVINCE_NAMES) ||
+    (hasProvinceCode && !US_ZIP_RE.test(text) && !hasCodeToken(text, US_STATE_CODES))
+  );
+}
+
+function getMapboxCountryCode(feature) {
+  const countryContext = Array.isArray(feature?.context)
+    ? feature.context.find((item) => String(item?.id || "").startsWith("country"))
+    : null;
+  return String(countryContext?.short_code || feature?.properties?.short_code || "").toLowerCase();
+}
+
+function isUsMapboxFeature(feature) {
+  const code = getMapboxCountryCode(feature);
+  return code ? code === "us" : false;
+}
+
+function getUnsupportedAutofillMessage(address, rawSuggestion = null) {
+  if (rawSuggestion && !isUsMapboxFeature(rawSuggestion)) {
+    return "RentMax AI autofill currently supports U.S. addresses only.";
+  }
+  if (hasCanadianAddressSignal(address)) {
+    return "RentMax AI autofill currently supports U.S. addresses only.";
+  }
+  if (!hasUsAddressSignal(address) && !rawSuggestion) {
+    return "Add a U.S. state or ZIP code before running autofill.";
+  }
+  return "";
 }
 
 /* ---------- Global CSS: full-bleed dark + density + print ---------- */
@@ -712,9 +865,131 @@ function Styles() {
         font-weight: 650;
       }
       .footerLink:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+      .inlineLegalLink {
+        color: var(--accent);
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .inlineLegalLink:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .legalPage {
+        display: grid;
+        gap: 18px;
+      }
+      .legalHero {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--card);
+        padding: 22px;
+        box-shadow: 0 16px 36px -30px var(--shadow);
+      }
+      .legalGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .legalCardLink {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--card);
+        color: var(--ink);
+        padding: 16px;
+        text-decoration: none;
+        display: grid;
+        gap: 6px;
+      }
+      .legalCardLink:hover {
+        border-color: rgba(45,90,76,0.34);
+        box-shadow: 0 14px 28px -26px var(--shadow);
+      }
+      .legalSection {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--card);
+        padding: 18px;
+        display: grid;
+        gap: 10px;
+      }
+      .legalSection h3,
+      .legalSection p,
+      .legalSection ul {
+        margin: 0;
+      }
+      .legalSection ul {
+        padding-left: 18px;
+        color: var(--muted);
+      }
+      .legalFinePrint,
+      .legalMicrocopy {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      .legalMicrocopy {
+        margin-top: 10px;
+      }
+      .privacyChoices {
+        display: grid;
+        gap: 10px;
+      }
+      .privacyChoice {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        padding: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .privacyChoiceText {
+        display: grid;
+        gap: 4px;
+      }
+      .privacyChoiceTitle {
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .privacyChoiceMeta {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .privacyNotice {
+        position: fixed;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        z-index: 30;
+        max-width: 760px;
+        margin: 0 auto;
+        border: 1px solid var(--border-soft);
+        border-radius: 12px;
+        background: var(--card);
+        box-shadow: 0 18px 36px -26px var(--shadow);
+        padding: 10px 12px;
+        color: var(--muted);
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+      }
+      .privacyNoticeActions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
       @media (max-width: 700px) {
         .appFooter { flex-direction: column; }
         .footerLinks { justify-content: flex-start; }
+        .privacyNotice {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .privacyNoticeActions { justify-content: flex-start; }
       }
       .rentmaxShell { position: relative; }
       .rentmaxContent { position: relative; z-index: 1; }
@@ -2521,6 +2796,19 @@ const safeStorageRemove = (key) => {
     storage.removeItem(key);
   } catch {}
 };
+const loadPrivacyPreferences = () => {
+  try {
+    const stored = JSON.parse(safeStorageGet(PRIVACY_PREFS_KEY) || "null");
+    return {
+      ...DEFAULT_PRIVACY_PREFERENCES,
+      ...(stored && typeof stored === "object" ? stored : {}),
+      adsPersonalization: false,
+      saleShare: false,
+    };
+  } catch {
+    return { ...DEFAULT_PRIVACY_PREFERENCES };
+  }
+};
 const getSessionStorage = () => {
   if (typeof window === "undefined") return null;
   try {
@@ -3400,25 +3688,335 @@ function PrintableReport({ name, values, calc, summary, warnings, sourceLines, g
 }
 
 function AppFooter({ onNavigate }) {
-  const go = (view) => (event) => {
-    event.preventDefault();
-    onNavigate?.(view);
-  };
   return (
     <footer className="appFooter">
       <div className="footerBrand">
         <div className="footerBrandName">RentMax AI</div>
-        <div>Simple rental property analysis for small landlords.</div>
+        <div>Simple U.S. rental property analysis for small landlords.</div>
         <div>&copy; 2026 RentMax AI. All rights reserved.</div>
       </div>
       <nav className="footerLinks" aria-label="Footer">
-        <a className="footerLink" href="/home" onClick={go("home")}>Home</a>
-        <a className="footerLink" href="/rentmax" onClick={go("rentmax")}>Start Analysis</a>
-        <a className="footerLink" href="/reports" onClick={go("reports")}>Reports</a>
-        <a className="footerLink" href="/pricing" onClick={go("pricing")}>Pricing</a>
-        <a className="footerLink" href="/contact" onClick={go("contact")}>Contact</a>
+        <RoutedLink className="footerLink" view="home" onNavigate={onNavigate}>Home</RoutedLink>
+        <RoutedLink className="footerLink" view="rentmax" onNavigate={onNavigate}>Start Analysis</RoutedLink>
+        <RoutedLink className="footerLink" view="reports" onNavigate={onNavigate}>Reports</RoutedLink>
+        <RoutedLink className="footerLink" view="pricing" onNavigate={onNavigate}>Pricing</RoutedLink>
+        <RoutedLink className="footerLink" view="contact" onNavigate={onNavigate}>Contact</RoutedLink>
+        {LEGAL_LINKS.map((link) => (
+          <RoutedLink key={link.view} className="footerLink" view={link.view} onNavigate={onNavigate}>
+            {link.label}
+          </RoutedLink>
+        ))}
       </nav>
     </footer>
+  );
+}
+
+function getLegalDocument(page) {
+  const common = {
+    updated: LEGAL_UPDATED,
+    owner: "RentMax AI",
+    legalEmail: LEGAL_EMAIL,
+    supportEmail: SUPPORT_EMAIL,
+  };
+  const documents = {
+    terms: {
+      eyebrow: "Terms",
+      title: "Terms of Service",
+      intro: "These Terms are a founder-draft agreement for access to RentMax AI. The service is intended for adults using U.S. rental-property analysis tools.",
+      sections: [
+        {
+          title: "Using RentMax AI",
+          paragraphs: [
+            "You must be at least 18 years old and able to form a binding agreement. You are responsible for the information you enter, the reports you create, and how you use those reports.",
+            "RentMax AI may change, pause, or discontinue features as the product improves. We try to keep the service available, but we do not guarantee uninterrupted access.",
+          ],
+        },
+        {
+          title: "Accounts and acceptable use",
+          paragraphs: [
+            "Keep your sign-in information secure and notify us if you believe your account was accessed without permission.",
+            "Do not misuse the service, attempt to bypass limits, scrape the product, upload harmful code, interfere with other users, or use RentMax AI for unlawful activity.",
+          ],
+        },
+        {
+          title: "Subscriptions and billing",
+          paragraphs: [
+            "Paid plans renew monthly unless canceled. You can cancel so the next payment does not go through, and you may continue using paid features until the end of the current paid period.",
+            "Payments already made are not refundable except where required by law. See the Refund Policy for the full founder-draft rule.",
+          ],
+        },
+        {
+          title: "No professional advice",
+          paragraphs: [
+            "RentMax AI provides informational estimates and workflow tools. It is not legal, tax, accounting, lending, investment, appraisal, brokerage, or property-management advice.",
+            "Before buying, selling, renting, financing, or changing rent for a property, verify assumptions with qualified professionals and primary source documents.",
+          ],
+        },
+        {
+          title: "Limitations",
+          paragraphs: [
+            "To the fullest extent allowed by law, RentMax AI is provided as-is and as-available. We are not liable for lost profits, lost data, property decisions, investment losses, or indirect damages caused by use of the service.",
+            "These Terms are governed by California law, excluding conflict-of-law rules.",
+          ],
+        },
+      ],
+    },
+    privacy: {
+      eyebrow: "Privacy",
+      title: "Privacy Policy",
+      intro: "This Privacy Policy explains how RentMax AI collects and uses information for a U.S.-focused rental analysis service.",
+      sections: [
+        {
+          title: "Information we collect",
+          paragraphs: [
+            "We collect account details such as email, name if provided, authentication data, subscription status, and settings. We also collect the property inputs, saved reports, tags, notes, and analysis data you choose to enter or save.",
+            "When you contact us, we collect your name, email, and message. When you subscribe, Stripe handles payment details and shares billing status details needed to manage your plan.",
+          ],
+        },
+        {
+          title: "How we use information",
+          paragraphs: [
+            "We use information to provide the app, save and sync reports, manage accounts and subscriptions, respond to messages, prevent abuse, troubleshoot issues, and improve the product.",
+            "RentMax AI may use property inputs with service providers to retrieve property signals, generate summaries, and return analysis outputs. Do not enter information you do not want processed for those product functions.",
+          ],
+        },
+        {
+          title: "Service providers",
+          paragraphs: [
+            "Current providers may include Supabase for authentication and saved data, Stripe for billing, Resend for contact email, Vercel for hosting and privacy-focused analytics, OpenAI for AI summaries, and property or market-data API providers for estimates.",
+            "We do not currently sell personal information or run targeted advertising trackers. If that changes, RentMax AI will update the Privacy Choices experience before enabling those tools.",
+          ],
+        },
+        {
+          title: "U.S. privacy rights",
+          paragraphs: [
+            "Depending on your state, you may have rights to request access, deletion, correction, portability, or an opt-out from certain data uses. Contact us at contact@rentmaxai.com to make a request.",
+            "We may need to verify your request before acting on it. We will not discriminate against you for exercising privacy rights required by applicable U.S. law.",
+          ],
+        },
+        {
+          title: "Security and retention",
+          paragraphs: [
+            "We use reasonable safeguards for a small SaaS product, but no online service is perfectly secure. Keep your password private and use a strong password.",
+            "We keep information as long as needed to provide the service, comply with law, resolve disputes, and maintain business records. You can request account or data deletion at contact@rentmaxai.com.",
+          ],
+        },
+      ],
+    },
+    cookies: {
+      eyebrow: "Cookies",
+      title: "Cookie Policy",
+      intro: "RentMax AI uses small, practical browser storage for the app experience and privacy-focused analytics.",
+      sections: [
+        {
+          title: "Essential storage",
+          paragraphs: [
+            "The app uses localStorage and sessionStorage for things like theme, unit settings, dismissed notices, guest state, saved searches, and draft workflow state.",
+            "Supabase authentication may use browser storage to keep you signed in. These items are necessary for account and app functionality.",
+          ],
+        },
+        {
+          title: "Analytics",
+          paragraphs: [
+            "RentMax AI uses Vercel Web Analytics to understand aggregate page activity. Vercel states that Web Analytics is designed without third-party cookies and uses aggregated data.",
+            "You can turn off analytics for this browser from Privacy Choices.",
+          ],
+        },
+        {
+          title: "Advertising trackers",
+          paragraphs: [
+            "RentMax AI does not currently use targeted advertising cookies or retargeting pixels.",
+            "If targeted ads or similar tracking are added later, they should be connected to Privacy Choices before launch.",
+          ],
+        },
+      ],
+    },
+    "ai-disclaimer": {
+      eyebrow: "Disclaimer",
+      title: "AI and Financial Disclaimer",
+      intro: "RentMax AI is a screening and reporting tool, not a replacement for professional judgment.",
+      sections: [
+        {
+          title: "AI outputs",
+          paragraphs: [
+            "AI summaries can be incomplete, outdated, or wrong. They depend on user inputs, available data, and model behavior.",
+            "Always verify rent, taxes, insurance, HOA fees, financing terms, property facts, and local rules before relying on a report.",
+          ],
+        },
+        {
+          title: "No investment advice",
+          paragraphs: [
+            "RentMax AI does not recommend that you buy, sell, rent, finance, or hold any property. Reports are informational only.",
+            "Talk with qualified professionals for legal, tax, accounting, appraisal, lending, inspection, brokerage, or investment advice.",
+          ],
+        },
+      ],
+    },
+    "refund-policy": {
+      eyebrow: "Billing",
+      title: "Cancellation and Refund Policy",
+      intro: "This policy explains the founder-draft billing rule for RentMax AI subscriptions.",
+      sections: [
+        {
+          title: "Cancel anytime",
+          paragraphs: [
+            "You can cancel a paid plan so the next payment does not go through. After cancellation, paid access continues through the end of the current billing period.",
+            "Cancellation does not automatically delete your account or saved data. Contact contact@rentmaxai.com if you need help with account or data requests.",
+          ],
+        },
+        {
+          title: "No refunds for paid periods",
+          paragraphs: [
+            "Because RentMax AI is a SaaS product with immediate access to analysis features, payments already made are not refundable except where required by law.",
+            "If you believe there was a billing mistake, contact contact@rentmaxai.com with your account email and a short description.",
+          ],
+        },
+      ],
+    },
+  };
+  return { ...common, ...(documents[page] || documents.terms) };
+}
+
+function PrivacyChoices({ privacyPreferences, onPrivacyPreferenceChange }) {
+  return (
+    <div className="privacyChoices">
+      <label className="privacyChoice">
+        <span className="privacyChoiceText">
+          <span className="privacyChoiceTitle">Essential app storage</span>
+          <span className="privacyChoiceMeta">Required for sign-in, settings, notices, and app workflow.</span>
+        </span>
+        <input type="checkbox" checked readOnly disabled />
+      </label>
+      <label className="privacyChoice">
+        <span className="privacyChoiceText">
+          <span className="privacyChoiceTitle">Analytics and performance</span>
+          <span className="privacyChoiceMeta">Privacy-focused Vercel analytics for aggregate site activity.</span>
+        </span>
+        <input
+          type="checkbox"
+          checked={Boolean(privacyPreferences.analytics)}
+          onChange={(event) => onPrivacyPreferenceChange("analytics", event.target.checked)}
+        />
+      </label>
+      <label className="privacyChoice">
+        <span className="privacyChoiceText">
+          <span className="privacyChoiceTitle">Targeted advertising</span>
+          <span className="privacyChoiceMeta">Inactive. RentMax AI does not currently run ad retargeting trackers.</span>
+        </span>
+        <input type="checkbox" checked={false} readOnly disabled />
+      </label>
+      <label className="privacyChoice">
+        <span className="privacyChoiceText">
+          <span className="privacyChoiceTitle">Sale or sharing opt-out</span>
+          <span className="privacyChoiceMeta">Inactive. RentMax AI does not currently sell or share personal information for targeted ads.</span>
+        </span>
+        <input type="checkbox" checked={false} readOnly disabled />
+      </label>
+      <div className="legalFinePrint">Choices are saved on this browser. If you use another device or clear storage, set them again.</div>
+    </div>
+  );
+}
+
+function LegalPage({ page, onNavigate, privacyPreferences, onPrivacyPreferenceChange }) {
+  if (page === "legal") {
+    return (
+      <div className="legalPage">
+        <section className="legalHero">
+          <div className="homeEyebrow">Legal Center</div>
+          <h2 className="homeTitle">RentMax AI legal information.</h2>
+          <p className="homeSubtitle">
+            Founder-draft policies for a U.S.-only rental analysis SaaS. Last updated {LEGAL_UPDATED}.
+          </p>
+          <div className="legalFinePrint">
+            These pages are informational drafts and should be reviewed by an attorney before launch.
+          </div>
+        </section>
+        <section className="legalGrid" aria-label="Legal documents">
+          {LEGAL_LINKS.filter((link) => link.view !== "legal").map((link) => (
+            <RoutedLink key={link.view} className="legalCardLink" view={link.view} onNavigate={onNavigate}>
+              <strong>{link.label}</strong>
+              <span className="legalFinePrint">View {link.label.toLowerCase()} details.</span>
+            </RoutedLink>
+          ))}
+        </section>
+        <section className="legalSection">
+          <h3>Contact</h3>
+          <p className="legalFinePrint">
+            Product support: {SUPPORT_EMAIL}. Legal, privacy, subscription, and important account requests: {LEGAL_EMAIL}.
+          </p>
+        </section>
+      </div>
+    );
+  }
+
+  if (page === "privacy-choices") {
+    return (
+      <div className="legalPage">
+        <section className="legalHero">
+          <div className="homeEyebrow">Privacy Choices</div>
+          <h2 className="homeTitle">Manage privacy choices.</h2>
+          <p className="homeSubtitle">
+            Control optional analytics for this browser. Ad tracking and sale/share controls are present for future readiness but inactive today.
+          </p>
+          <div className="legalFinePrint">Last updated {LEGAL_UPDATED}. Contact {LEGAL_EMAIL} for privacy requests.</div>
+        </section>
+        <section className="legalSection">
+          <PrivacyChoices
+            privacyPreferences={privacyPreferences}
+            onPrivacyPreferenceChange={onPrivacyPreferenceChange}
+          />
+        </section>
+      </div>
+    );
+  }
+
+  const doc = getLegalDocument(page);
+  return (
+    <div className="legalPage">
+      <section className="legalHero">
+        <div className="homeEyebrow">{doc.eyebrow}</div>
+        <h2 className="homeTitle">{doc.title}</h2>
+        <p className="homeSubtitle">{doc.intro}</p>
+        <div className="legalFinePrint">Last updated {doc.updated}. Contact {doc.legalEmail} for legal, privacy, subscription, or important account requests.</div>
+      </section>
+      {doc.sections.map((section) => (
+        <section key={section.title} className="legalSection">
+          <h3>{section.title}</h3>
+          {section.paragraphs.map((paragraph) => (
+            <p key={paragraph} className="legalFinePrint">{paragraph}</p>
+          ))}
+        </section>
+      ))}
+      <section className="legalSection">
+        <h3>Related pages</h3>
+        <p className="legalFinePrint">
+          Review the <RoutedLink view="privacy" onNavigate={onNavigate}>Privacy Policy</RoutedLink>,{" "}
+          <RoutedLink view="cookies" onNavigate={onNavigate}>Cookie Policy</RoutedLink>,{" "}
+          <RoutedLink view="privacy-choices" onNavigate={onNavigate}>Privacy Choices</RoutedLink>, and{" "}
+          <RoutedLink view="refund-policy" onNavigate={onNavigate}>Refund Policy</RoutedLink>.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function PrivacyNotice({ onNavigate, onDismiss }) {
+  return (
+    <div className="privacyNotice" role="status" aria-live="polite">
+      <div>
+        RentMax AI uses essential storage and privacy-focused analytics.{" "}
+        <RoutedLink view="privacy" onNavigate={onNavigate}>Privacy</RoutedLink>{" "}
+        and <RoutedLink view="privacy-choices" onNavigate={onNavigate}>Privacy Choices</RoutedLink>.
+      </div>
+      <div className="privacyNoticeActions">
+        <button className="ghostBtn" type="button" onClick={() => onNavigate("privacy-choices")}>
+          Choices
+        </button>
+        <button className="btn btnSecondary" type="button" onClick={onDismiss}>
+          Got it
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -3978,74 +4576,45 @@ function PricingPage({
   isEnterprise,
   onRequireAuth,
   onContactSales,
-  freeExportLimit,
-  freeAutofillLimit,
-  proExportLimit,
-  proAutofillLimit,
+  onNavigate,
 }) {
   const isPaid = isPro || isPremier || isEnterprise;
   const showPricingDetails = false;
-  const primaryPlans = [
-    {
-      id: "free",
-      badge: "Free",
-      price: "Free",
-      standardPrice: "",
-      note: "Start here",
-      title: "Free plan",
-      description: "For checking a few rental ideas.",
-      features: [
-        `Core underwriting inputs and performance snapshots.`,
-        `Reports saved to your workspace.`,
-        `Up to ${freeExportLimit} exports per month.`,
-        `Up to ${freeAutofillLimit} autofill runs per month.`,
-      ],
-      action: null,
-      accent: "default",
-    },
-    {
-      id: "pro",
-      badge: "Most popular",
-      price: "$4.99",
-      standardPrice: "$19",
-      note: "Per month",
-      title: "Pro",
-      description: "For small landlords who analyze rentals regularly.",
-      features: [
-        `${proExportLimit} exports and ${proAutofillLimit} autofills per month.`,
-        "Saved report library.",
-        "Clean PDF and CSV exports.",
-        "Plain-English analysis summary.",
-      ],
-      action: {
-        label: isEnterprise ? "You're Enterprise" : isPremier ? "Premier included" : isPro ? "You're Pro" : isSignedIn ? "Upgrade to Pro" : "Sign in to upgrade",
-        onClick: isSignedIn ? () => onStartPro("pro") : () => onRequireAuth("pro"),
-        disabled: isPaid,
-      },
-      accent: "accent",
-    },
-    {
-      id: "premier",
-      badge: "Growing teams",
-      price: "$9.99",
-      standardPrice: "$29",
-      note: "Per month",
-      title: "Premier",
-      description: "For higher-volume landlords or small teams.",
-      features: [
-        "Unlimited exports across CSV, PDF, and JSON.",
-        "Unlimited autofill for rental analyses.",
-        "Team-friendly account controls.",
-        "Priority support for report issues.",
-      ],
-      action: {
-        label: isEnterprise ? "You're Enterprise" : isPremier ? "You're Premier" : isSignedIn ? "Upgrade to Premier" : "Sign in to upgrade",
-        onClick: isSignedIn ? () => onStartPro("premier") : () => onRequireAuth("premier"),
+  const freeLabel = getPlanLabel(PLAN_IDS.FREE);
+  const proLabel = getPlanLabel(PLAN_IDS.PRO);
+  const premierLabel = getPlanLabel(PLAN_IDS.PREMIER);
+  const enterpriseLabel = getPlanLabel(PLAN_IDS.ENTERPRISE);
+  const primaryPlans = PRICING_PAGE_PLAN_IDS.map((planId) => {
+    const plan = getPlanDefinition(planId);
+    const action = (() => {
+      if (planId === PLAN_IDS.FREE) return null;
+      if (planId === PLAN_IDS.PRO) {
+        return {
+          label: isEnterprise ? `You're ${enterpriseLabel}` : isPremier ? `${premierLabel} included` : isPro ? `You're ${proLabel}` : isSignedIn ? `Upgrade to ${proLabel}` : "Sign in to upgrade",
+          onClick: isSignedIn ? () => onStartPro(PLAN_IDS.PRO) : () => onRequireAuth(PLAN_IDS.PRO),
+          disabled: isPaid,
+        };
+      }
+      return {
+        label: isEnterprise ? `You're ${enterpriseLabel}` : isPremier ? `You're ${premierLabel}` : isSignedIn ? `Upgrade to ${premierLabel}` : "Sign in to upgrade",
+        onClick: isSignedIn ? () => onStartPro(PLAN_IDS.PREMIER) : () => onRequireAuth(PLAN_IDS.PREMIER),
         disabled: isPremier || isEnterprise,
-      },
-      accent: "soft",
-    },
-  ];
+      };
+    })();
+
+    return {
+      id: plan.id,
+      badge: plan.badge,
+      price: plan.displayPrice,
+      standardPrice: plan.standardPrice,
+      note: plan.priceNote,
+      title: plan.title,
+      description: plan.description,
+      features: getPlanMarketingFeatures(plan.id),
+      action,
+      accent: plan.accent,
+    };
+  });
 
   return (
     <div className="marketingPage marketingPagePricing">
@@ -4095,6 +4664,11 @@ function PricingPage({
             </RevealBlock>
           ))}
         </div>
+        <div className="legalMicrocopy">
+          Paid plans renew monthly until canceled. Cancel anytime to stop the next payment; prior paid periods are not refundable except where required by law.{" "}
+          <RoutedLink view="terms" onNavigate={onNavigate}>Terms</RoutedLink>{" "}
+          and <RoutedLink view="refund-policy" onNavigate={onNavigate}>Refund Policy</RoutedLink>.
+        </div>
       </RevealBlock>
 
       {showPricingDetails && <RevealBlock className="marketingSection" delay={120}>
@@ -4103,23 +4677,23 @@ function PricingPage({
             <div className="marketingSectionEyebrow">How plans change</div>
             <h2 className="marketingSectionTitle">Upgrade when your workflow starts repeating.</h2>
             <p className="marketingSectionLead">
-              Free works for occasional checks. Pro is the right fit for regular underwriting. Premier is for busier landlords who want fewer limits.
+              {freeLabel} works for occasional checks. {proLabel} is the right fit for regular underwriting. {premierLabel} is for busier landlords who want fewer limits.
             </p>
           </div>
           <div className="marketingInfoGrid">
             <MarketingCard
-              eyebrow="Free"
+              eyebrow={freeLabel}
               title="Enough for occasional deal checks"
               text="Use it when you want rent, cash flow, and a saved report without committing to a subscription."
             />
             <MarketingCard
-              eyebrow="Pro"
+              eyebrow={proLabel}
               title="Best fit for active small landlords"
               text="More runs, cleaner outputs, and a smoother workflow when you are making decisions every month."
               accent="accent"
             />
             <MarketingCard
-              eyebrow="Premier"
+              eyebrow={premierLabel}
               title="Useful when volume picks up"
               text="Use it when limits get in the way or multiple people need the reports."
               accent="soft"
@@ -4130,10 +4704,10 @@ function PricingPage({
 
       {showPricingDetails && <RevealBlock className="marketingCTA" delay={150}>
         <div>
-          <div className="marketingSectionEyebrow">Enterprise</div>
+          <div className="marketingSectionEyebrow">{enterpriseLabel}</div>
           <h2 className="marketingCTATitle">Need help rolling this out for a small team?</h2>
           <p className="marketingCTAText">
-            Enterprise stays available for larger organizations that need onboarding, SLAs, and tailored workflows.
+            {enterpriseLabel} stays available for larger organizations that need onboarding, SLAs, and tailored workflows.
           </p>
         </div>
         <div className="marketingActionRow marketingActionRowCompact">
@@ -4298,15 +4872,12 @@ function AccountPage({
   billingStatus,
   billingError,
   usage,
-  freeExportLimit,
-  freeAutofillLimit,
-  proExportLimit,
-  proAutofillLimit,
   onRefreshBilling,
   onOpenPortal,
   portalStatus,
   portalError,
   onContactSupport,
+  onNavigate,
   emailVerified,
   onResendVerification,
   locale,
@@ -4351,9 +4922,11 @@ function AccountPage({
   onSignOutOthers,
   onSignOut,
 }) {
-  const isPaid = isPro || isPremier || isEnterprise;
-  const hasPremier = isPremier || isEnterprise;
-  const planLabel = isEnterprise ? "Enterprise" : isPremier ? "Premier" : isPro ? "Pro" : "Free";
+  const currentPlanId = getEffectivePlanId({ isEnterprise, isPremier, isPro });
+  const isPaid = isPaidPlan(currentPlanId);
+  const hasPremier = planHasUnlimitedUsage(currentPlanId);
+  const planLabel = getPlanLabel(currentPlanId);
+  const enterpriseLabel = getPlanLabel(PLAN_IDS.ENTERPRISE);
   const isGuest = !user;
   const card = billingInfo?.paymentMethod;
   const subscription = billingInfo?.subscription;
@@ -4370,8 +4943,8 @@ function AccountPage({
   const hasOtherSessions = (activeSessions || []).some((session) => !session.current);
   const now = new Date();
   const nextReset = formatDate(new Date(now.getFullYear(), now.getMonth() + 1, 1));
-  const exportLimit = hasPremier ? Infinity : (isPro ? proExportLimit : freeExportLimit);
-  const autofillLimit = hasPremier ? Infinity : (isPro ? proAutofillLimit : freeAutofillLimit);
+  const exportLimit = getUsageLimit(currentPlanId, "exports");
+  const autofillLimit = getUsageLimit(currentPlanId, "autofill");
   const exportsLeft = exportLimit === Infinity ? null : Math.max(0, exportLimit - (usage?.exports || 0));
   const autofillLeft = autofillLimit === Infinity ? null : Math.max(0, autofillLimit - (usage?.autofill || 0));
   const exportPct = exportLimit === Infinity ? 0 : Math.min(100, Math.round(((usage?.exports || 0) / exportLimit) * 100));
@@ -4485,6 +5058,10 @@ function AccountPage({
                 <div className="limitNote" style={{ marginTop: 8 }}>
                   Stripe billing portal opens for payment updates, invoices, or cancellation.
                 </div>
+                <div className="legalMicrocopy">
+                  Billing is subject to the <RoutedLink view="terms" onNavigate={onNavigate}>Terms</RoutedLink>{" "}
+                  and <RoutedLink view="refund-policy" onNavigate={onNavigate}>Refund Policy</RoutedLink>.
+                </div>
                 {portalError && (
                   <div style={{ marginTop: 8 }}>
                     <div className="limitNote">{portalError}</div>
@@ -4550,7 +5127,7 @@ function AccountPage({
                 </div>
                 <div className="usageBar"><div className="usageFill" style={{ width: `${autofillPct}%` }} /></div>
                 <div className="limitNote" style={{ marginTop: 8 }}>
-                  {isPro ? `Pro plan: ${proExportLimit} exports + ${proAutofillLimit} autofills per month.` : `Free plan: ${freeExportLimit} exports + ${freeAutofillLimit} autofills per month.`} Resets {nextReset}.
+                  {`${planLabel} plan: ${exportLimit} exports + ${autofillLimit} autofills per month.`} Resets {nextReset}.
                 </div>
               </>
             )}
@@ -4761,7 +5338,7 @@ function AccountPage({
 
           {isEnterprise && (
             <article className="homeCard">
-              <h3 className="homeCardTitle">Enterprise support</h3>
+              <h3 className="homeCardTitle">{enterpriseLabel} support</h3>
               <ul className="featureList">
                 <li><strong>Dedicated onboarding</strong> with rollout planning.</li>
                 <li><strong>Bulk report setup</strong> for larger lists.</li>
@@ -4779,7 +5356,7 @@ function AccountPage({
   );
 }
 
-function ContactPage() {
+function ContactPage({ onNavigate }) {
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactMessage, setContactMessage] = useState("");
@@ -4838,8 +5415,11 @@ function ContactPage() {
           <a className="contactTopicBox" href={`mailto:${PARTNERSHIPS_EMAIL}?subject=Partnership inquiry`}>
             Partnerships
           </a>
-          <a className="contactTopicBox" href={`mailto:${SUPPORT_EMAIL}?subject=Billing question`}>
+          <a className="contactTopicBox" href={`mailto:${LEGAL_EMAIL}?subject=Billing question`}>
             Billing
+          </a>
+          <a className="contactTopicBox" href={`mailto:${LEGAL_EMAIL}?subject=Legal or privacy request`}>
+            Legal / Privacy
           </a>
         </div>
       </section>
@@ -4886,6 +5466,10 @@ function ContactPage() {
           >
             {contactStatus === "sending" ? "Sending..." : "Send message"}
           </button>
+          <div className="legalMicrocopy">
+            We use contact form details to respond to your request. See the{" "}
+            <RoutedLink view="privacy" onNavigate={onNavigate}>Privacy Policy</RoutedLink>.
+          </div>
           {contactStatus === "sent" && (
             <div className="limitNote">Message sent. We’ll get back to you soon.</div>
           )}
@@ -4903,8 +5487,13 @@ function ContactPage() {
         </article>
         <article className="homeCard">
           <h3 className="homeCardTitle">Support</h3>
-          <p className="homeCardText">Need help with billing, account access, or product questions? Email the RentMax AI team directly.</p>
+          <p className="homeCardText">Need help with product questions, app access, or report issues? Email the RentMax AI support inbox.</p>
           <div className="limitNote">Email {SUPPORT_EMAIL} for support.</div>
+        </article>
+        <article className="homeCard">
+          <h3 className="homeCardTitle">Legal and subscriptions</h3>
+          <p className="homeCardText">For subscription, privacy, legal, or important account requests, use the priority contact inbox.</p>
+          <div className="limitNote">Email {LEGAL_EMAIL} for legal, privacy, or subscription requests.</div>
         </article>
       </section>
     </div>
@@ -4922,6 +5511,13 @@ export default function App() {
     if (typeof window === "undefined") return "device";
     const stored = safeStorageGet("rentmax_theme");
     return normalizeThemePreference(stored);
+  });
+  const [privacyPreferences, setPrivacyPreferences] = useState(() => loadPrivacyPreferences());
+  const [privacyNoticeDismissed, setPrivacyNoticeDismissed] = useState(() => {
+    if (typeof window === "undefined") {
+      return true;
+    }
+    return safeStorageGet(PRIVACY_NOTICE_KEY) === "1";
   });
   const [systemTheme, setSystemTheme] = useState(() => {
     if (typeof window === "undefined") return "light";
@@ -5072,7 +5668,7 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "contact", "account"];
+  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "contact", "account", ...LEGAL_VIEW_IDS];
   const normalizePath = (path) => {
     const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
     if (!trimmed) {
@@ -5092,10 +5688,7 @@ export default function App() {
     };
   };
   const getPathForView = (nextView) => {
-    if (nextView === "home") {
-      return "/home";
-    }
-    return `/${nextView}`;
+    return getViewPath(nextView);
   };
   const setPage = (next) => {
     if (!validViews.includes(next)) return;
@@ -5107,6 +5700,18 @@ export default function App() {
         window.history.pushState({}, "", nextPath);
       }
     }
+  };
+  const updatePrivacyPreference = (key, value) => {
+    setPrivacyPreferences((prev) => ({
+      ...prev,
+      [key]: Boolean(value),
+      adsPersonalization: false,
+      saleShare: false,
+    }));
+  };
+  const dismissPrivacyNotice = () => {
+    setPrivacyNoticeDismissed(true);
+    safeStorageSet(PRIVACY_NOTICE_KEY, "1");
   };
   const addOrg = () => {
     const name = window.prompt("Organization name");
@@ -5218,6 +5823,13 @@ export default function App() {
     if (typeof window === "undefined") return;
     safeStorageSet("rentmax_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    safeStorageSet(PRIVACY_PREFS_KEY, JSON.stringify(privacyPreferences));
+  }, [privacyPreferences]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -5345,12 +5957,13 @@ export default function App() {
       try {
         const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
           query
-        )}.json?access_token=${mapboxToken}&autocomplete=true&types=address&limit=5&country=us,ca`;
+        )}.json?access_token=${mapboxToken}&autocomplete=true&types=address&limit=5&country=us`;
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) return;
         const data = await response.json();
         const features = Array.isArray(data?.features) ? data.features : [];
         const next = features
+          .filter(isUsMapboxFeature)
           .map((item) => ({
             id: item?.id,
             label: item?.place_name,
@@ -5651,87 +6264,68 @@ export default function App() {
 
   const isEnterprise = useMemo(() => {
     if (typeof window !== "undefined") {
-      const localFlag = safeStorageGet("rentmax_enterprise");
+      const localFlag = safeStorageGet(PLAN_LOCAL_STORAGE_KEYS[PLAN_IDS.ENTERPRISE]);
       if (localFlag === "1") return true;
     }
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
-    return plan === "enterprise";
+    return normalizePlanId(plan) === PLAN_IDS.ENTERPRISE;
   }, [user, usageTick]);
 
   const isPremier = useMemo(() => {
     if (isEnterprise) return false;
     if (typeof window !== "undefined") {
-      const localFlag = safeStorageGet("rentmax_premier");
+      const localFlag = safeStorageGet(PLAN_LOCAL_STORAGE_KEYS[PLAN_IDS.PREMIER]);
       if (localFlag === "1") return true;
     }
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
-    return plan === "premier";
+    return normalizePlanId(plan) === PLAN_IDS.PREMIER;
   }, [user, usageTick, isEnterprise]);
 
   const isPro = useMemo(() => {
     if (isEnterprise || isPremier) return false;
     if (typeof window !== "undefined") {
-      const localFlag = safeStorageGet("rentmax_pro");
+      const localFlag = safeStorageGet(PLAN_LOCAL_STORAGE_KEYS[PLAN_IDS.PRO]);
       if (localFlag === "1") return true;
     }
     const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
-    return plan === "pro";
+    return normalizePlanId(plan) === PLAN_IDS.PRO;
   }, [user, usageTick, isEnterprise, isPremier]);
 
-  const isPaid = isPro || isPremier || isEnterprise;
-  const hasPremier = isPremier || isEnterprise;
-  const planLabel = isEnterprise ? "Enterprise" : isPremier ? "Premier" : isPro ? "Pro" : "Free";
+  const currentPlanId = getEffectivePlanId({ isEnterprise, isPremier, isPro });
+  const isPaid = isPaidPlan(currentPlanId);
+  const hasPremier = planHasUnlimitedUsage(currentPlanId);
+  const planLabel = getPlanLabel(currentPlanId);
+  const proPlanLabel = getPlanLabel(PLAN_IDS.PRO);
+  const premierPlanLabel = getPlanLabel(PLAN_IDS.PREMIER);
+  const nextUpgradePlanLabel = currentPlanId === PLAN_IDS.PRO ? premierPlanLabel : proPlanLabel;
+  const autofillLimitReachedMessage = currentPlanId === PLAN_IDS.PRO
+    ? `Autofill limit reached. Upgrade to ${nextUpgradePlanLabel} for unlimited runs.`
+    : `Autofill limit reached. Upgrade to ${nextUpgradePlanLabel} for more.`;
+  const exportLimitReachedMessage = currentPlanId === PLAN_IDS.PRO
+    ? `${planLabel} export limit reached. Upgrade to ${nextUpgradePlanLabel} for unlimited exports.`
+    : `${planLabel} export limit reached. Upgrade to ${nextUpgradePlanLabel} for more exports.`;
 
   const clearLocalPlans = () => {
     if (typeof window === "undefined") return;
-    safeStorageRemove("rentmax_pro");
-    safeStorageRemove("rentmax_premier");
-    safeStorageRemove("rentmax_enterprise");
+    Object.values(PLAN_LOCAL_STORAGE_KEYS).forEach((key) => safeStorageRemove(key));
     setUsageTick((t) => t + 1);
   };
 
-  const markPro = async () => {
+  const markPlan = async (planId) => {
+    const normalizedPlanId = normalizePlanId(planId);
     if (typeof window !== "undefined") {
-      safeStorageSet("rentmax_pro", "1");
+      Object.values(PLAN_LOCAL_STORAGE_KEYS).forEach((key) => safeStorageRemove(key));
+      const storageKey = PLAN_LOCAL_STORAGE_KEYS[normalizedPlanId];
+      if (storageKey) safeStorageSet(storageKey, "1");
     }
     setUsageTick((t) => t + 1);
     setShowPremiumBanner(false);
     if (!supabase || !user) return;
     const { error } = await supabase.auth.updateUser({
-      data: { plan: "pro" },
+      data: { plan: normalizedPlanId },
     });
     if (error) {
-      console.error("Pro update error:", error);
-    }
-  };
-
-  const markPremier = async () => {
-    if (typeof window !== "undefined") {
-      safeStorageSet("rentmax_premier", "1");
-    }
-    setUsageTick((t) => t + 1);
-    setShowPremiumBanner(false);
-    if (!supabase || !user) return;
-    const { error } = await supabase.auth.updateUser({
-      data: { plan: "premier" },
-    });
-    if (error) {
-      console.error("Premier update error:", error);
-    }
-  };
-
-  const markEnterprise = async () => {
-    if (typeof window !== "undefined") {
-      safeStorageSet("rentmax_enterprise", "1");
-    }
-    setUsageTick((t) => t + 1);
-    setShowPremiumBanner(false);
-    if (!supabase || !user) return;
-    const { error } = await supabase.auth.updateUser({
-      data: { plan: "enterprise" },
-    });
-    if (error) {
-      console.error("Enterprise update error:", error);
+      console.error(`${getPlanLabel(normalizedPlanId)} update error:`, error);
     }
   };
 
@@ -5864,17 +6458,37 @@ export default function App() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("paid") !== "1") return;
-    if (!user) return;
-    const tier = params.get("tier") || "pro";
-    const handler = tier === "premier" ? markPremier : tier === "enterprise" ? markEnterprise : markPro;
-    handler().then(() => {
-      const label = tier === "premier" ? "Premier" : tier === "enterprise" ? "Enterprise" : "Pro";
-      setProStatusNote(`Premium activated. Welcome to ${label}.`);
+    const checkoutStatus = params.get("checkout");
+    const legacyPaid = params.get("paid") === "1";
+    if (checkoutStatus !== "success" && checkoutStatus !== "canceled" && !legacyPaid) return;
+
+    const cleanupCheckoutParams = () => {
       params.delete("paid");
       params.delete("tier");
+      params.delete("checkout");
+      params.delete("session_id");
       const next = params.toString();
       window.history.replaceState({}, "", `${window.location.pathname}${next ? `?${next}` : ""}`);
+    };
+
+    if (checkoutStatus === "canceled") {
+      setProStatusNote("Checkout canceled. No plan changes were made.");
+      cleanupCheckoutParams();
+      return;
+    }
+
+    if (!user) {
+      setShowAuthModal(true);
+      setAuthError("Sign in to refresh your billing status.");
+      return;
+    }
+
+    setPage("account");
+    setAccountTab("subscription");
+    setProStatusNote("Checkout complete. Refreshing your billing status.");
+    loadBillingInfo().then((refreshed) => {
+      setProStatusNote(refreshed ? "Checkout complete. Billing status refreshed." : "Checkout complete. Billing status did not refresh yet.");
+      cleanupCheckoutParams();
     });
   }, [user]);
 
@@ -6241,23 +6855,16 @@ export default function App() {
           await supabase.auth.updateUser({ data: { plan: "free" } });
         }
       } else if (planFromStripe && supabase && user) {
-        if (typeof window !== "undefined") {
-          safeStorageRemove("rentmax_pro");
-          safeStorageRemove("rentmax_premier");
-          safeStorageRemove("rentmax_enterprise");
-          if (planFromStripe === "pro") safeStorageSet("rentmax_pro", "1");
-          if (planFromStripe === "premier") safeStorageSet("rentmax_premier", "1");
-          if (planFromStripe === "enterprise") safeStorageSet("rentmax_enterprise", "1");
-        }
-        await supabase.auth.updateUser({ data: { plan: planFromStripe } });
-        setUsageTick((t) => t + 1);
+        await markPlan(planFromStripe);
       }
       setBillingStatus("idle");
+      return true;
     } catch (err) {
       setBillingStatus("error");
       const message = supportMessage(err, "Unable to load billing info.");
       setBillingError(message);
       logEvent("billing.error", { error: message });
+      return false;
     }
   };
 
@@ -6433,10 +7040,19 @@ export default function App() {
       setLookupError("Enter an address first.");
       return;
     }
+    const unsupportedMessage = getUnsupportedAutofillMessage(address, selected?.raw || null);
+    if (unsupportedMessage) {
+      setAutofillStatus("error");
+      setLookupStatus("error");
+      setAutofillError(unsupportedMessage);
+      setLookupError(unsupportedMessage);
+      logEvent("autofill.blocked", { address, reason: "unsupported_country" });
+      return;
+    }
     const selectedPayload = selected || makeSelectedAddress(address);
     setSelectedAddress(selectedPayload);
     const ok = canUseUsage("autofill", autofillLimit, () =>
-      setAutofillError(isPro ? "Autofill limit reached. Upgrade to Premier for unlimited runs." : "Autofill limit reached. Upgrade to Pro for more.")
+      setAutofillError(autofillLimitReachedMessage)
     );
     if (!ok) {
       logEvent("autofill.blocked", { address, reason: "limit" });
@@ -7005,11 +7621,11 @@ export default function App() {
     }
     if (!isPaid) {
       setShowPremiumBanner(true);
-      alert("JSON exports are Pro only.");
+      alert(`JSON exports are ${proPlanLabel} only.`);
       return;
     }
     const ok = consumeUsage("exports", exportLimit, () =>
-      alert(isPro ? "Pro export limit reached. Upgrade to Premier for unlimited exports." : "Free export limit reached. Upgrade to Pro for more exports.")
+      alert(exportLimitReachedMessage)
     );
     if (!ok) return;
     const finishProgress = startExportProgress("Exporting JSON");
@@ -7231,7 +7847,7 @@ export default function App() {
       return;
     }
     const ok = consumeUsage("exports", exportLimit, () =>
-      alert(isPro ? "Pro export limit reached. Upgrade to Premier for unlimited exports." : "Free export limit reached. Upgrade to Pro for more exports.")
+      alert(exportLimitReachedMessage)
     );
     if (!ok) return;
     const finishProgress = startExportProgress("Exporting CSV");
@@ -7281,7 +7897,7 @@ export default function App() {
       return;
     }
     const ok = consumeUsage("exports", exportLimit, () =>
-      alert(isPro ? "Pro export limit reached. Upgrade to Premier for unlimited exports." : "Free export limit reached. Upgrade to Pro for more exports.")
+      alert(exportLimitReachedMessage)
     );
     if (!ok) return;
     const finishProgress = startExportProgress("Preparing PDF");
@@ -7293,39 +7909,24 @@ export default function App() {
     finishJob(jobId);
   };
 
-  /* ----- Stripe Checkout (Go Pro) ----- */
-  const PRO_PAYMENT_LINK = "https://buy.stripe.com/3cI00j65z108g6h6a2ffy02";
-  const PREMIER_PAYMENT_LINK = "https://buy.stripe.com/9B67sL65z38g3jv0PIffy01";
-  async function startCheckout(tier = "pro") {
+  /* ----- Stripe Checkout ----- */
+  async function startCheckout(tier = PLAN_IDS.PRO) {
+    const checkoutTier = getCheckoutPlanId(tier);
     if (!user) {
       setShowAuthModal(true);
-      setAuthError(getUpgradeAuthMessage(tier));
+      setAuthError(getUpgradeAuthMessage(checkoutTier));
       return;
     }
-    if (tier === "pro" && isPaid) {
-      alert(isEnterprise ? "You're already Enterprise." : (isPremier ? "You're already Premier." : "You're already Pro."));
+    if (checkoutTier === PLAN_IDS.PRO && isPaid) {
+      alert(`You're already ${planLabel}.`);
       return;
     }
-    if (tier === "premier" && (isPremier || isEnterprise)) {
-      alert(isEnterprise ? "You're already Enterprise." : "You're already Premier.");
+    if (checkoutTier === PLAN_IDS.PREMIER && (isPremier || isEnterprise)) {
+      alert(`You're already ${planLabel}.`);
       return;
-    }
-    if (tier === "pro" || tier === "premier") {
-      const base = tier === "pro" ? PRO_PAYMENT_LINK : PREMIER_PAYMENT_LINK;
-      try {
-        const url = new URL(base);
-        if (user?.email) {
-          url.searchParams.set("prefilled_email", user.email);
-        }
-        window.location.href = url.toString();
-        return;
-      } catch {
-        window.location.href = base;
-        return;
-      }
     }
     try {
-      logEvent("billing.checkout.start", {});
+      logEvent("billing.checkout.start", { plan: checkoutTier });
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData?.session?.access_token || "";
       const { data } = await requestJson(
@@ -7339,7 +7940,7 @@ export default function App() {
           body: JSON.stringify({
             email: user?.email || "",
             userId: user?.id || "",
-            tier,
+            tier: checkoutTier,
           }),
         },
         { retries: 2 }
@@ -8152,8 +8753,8 @@ export default function App() {
   const chartGrid = isDark ? "#2a3a52" : "#ddd8cf";
   const chartBarA = isDark ? "#74C6A7" : "#2D5A4C";
   const chartBarB = isDark ? "#9AD8BE" : "#1E3D34";
-  const exportLimit = hasPremier ? Infinity : (isPro ? PRO_EXPORT_LIMIT : FREE_EXPORT_LIMIT);
-  const autofillLimit = hasPremier ? Infinity : (isPro ? PRO_AUTOFILL_LIMIT : FREE_AUTOFILL_LIMIT);
+  const exportLimit = getUsageLimit(currentPlanId, "exports");
+  const autofillLimit = getUsageLimit(currentPlanId, "autofill");
   const exportsLeft = exportLimit === Infinity ? null : Math.max(0, exportLimit - usage.exports);
   const autofillLeft = autofillLimit === Infinity ? null : Math.max(0, autofillLimit - usage.autofill);
   const areaLabel = unitSystem === "sqm" ? "Square meters" : "Square feet";
@@ -8187,7 +8788,7 @@ export default function App() {
     { label: "Step 3", title: "Manage account", body: "Use Account to update your profile, subscription, and settings." },
   ];
   const currentTour = tourStep >= 0 ? tourSteps[tourStep] : null;
-  const showTourCard = currentTour && !showAuthModal && !mergeModal && !pdfPreviewOpen && !["home", "insights", "pricing", "contact"].includes(view);
+  const showTourCard = currentTour && !showAuthModal && !mergeModal && !pdfPreviewOpen && !["home", "insights", "pricing", "contact", ...LEGAL_VIEW_IDS].includes(view);
   const showLegacyReportTable = false;
   const skipTour = () => setTourStep(-1);
   const nextTourStep = () => {
@@ -8242,6 +8843,10 @@ export default function App() {
     if (view === "pricing") return ["Pricing"];
     if (view === "account") return ["Account"];
     if (view === "contact") return ["Contact"];
+    if (LEGAL_VIEW_IDS.includes(view)) {
+      const label = LEGAL_LINKS.find((link) => link.view === view)?.label || "Legal";
+      return view === "legal" ? ["Legal"] : ["Legal", label];
+    }
     return ["Home"];
   })();
   const activeBrand = brandingByOrg[activeOrgId] || {
@@ -8260,7 +8865,7 @@ export default function App() {
   return (
     <>
       <Styles />
-      <Analytics />
+      {privacyPreferences.analytics && <Analytics />}
       <ErrorBoundary>
       <div className={`appShell ${resolvedTheme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
       <PrintableReport
@@ -8335,7 +8940,7 @@ export default function App() {
                     <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5" strokeLinecap="round" />
                   </svg>
                 </button>
-                {(isPaid) && <span className="proPill">{isEnterprise ? "Enterprise" : (isPremier ? "Premier" : "Pro")}</span>}
+                {(isPaid) && <span className="proPill">{planLabel}</span>}
               </div>
               </div>
             </header>
@@ -8506,6 +9111,30 @@ export default function App() {
                   </>
                 )}
               </div>
+              {authMode === "signup" && (
+                <div className="legalMicrocopy">
+                  By creating an account, you agree to the{" "}
+                  <RoutedLink
+                    view="terms"
+                    onNavigate={(next) => {
+                      setShowAuthModal(false);
+                      setPage(next);
+                    }}
+                  >
+                    Terms
+                  </RoutedLink>{" "}
+                  and{" "}
+                  <RoutedLink
+                    view="privacy"
+                    onNavigate={(next) => {
+                      setShowAuthModal(false);
+                      setPage(next);
+                    }}
+                  >
+                    Privacy Policy
+                  </RoutedLink>.
+                </div>
+              )}
               {authError && <div className="cloudError">{authError}</div>}
               {authInfo && <div className="supportCode">{authInfo}</div>}
               <div className="limitNote" style={{ marginTop: 8 }}>
@@ -8803,9 +9432,9 @@ export default function App() {
         {showPremiumBanner && !hasPremier && (
           <div className="premiumBanner" style={{ marginBottom: 20 }}>
             <div>
-              <div className="lockTag">{isPro ? "RentMax AI Premier" : "RentMax AI Pro"}</div>
+              <div className="lockTag">RentMax AI {nextUpgradePlanLabel}</div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>
-                {isPro ? "Upgrade to Premier for unlimited exports and autofills." : "Upgrade to Pro for higher limits."}
+                {isPro ? `Upgrade to ${premierPlanLabel} for unlimited exports and autofills.` : `Upgrade to ${proPlanLabel} for higher limits.`}
               </div>
             </div>
             <div className="premiumBannerActions">
@@ -8829,7 +9458,7 @@ export default function App() {
         {proStatusNote && (
           <div className="premiumBanner" style={{ marginBottom: 20 }}>
             <div>
-              <div className="lockTag">RentMax AI Pro</div>
+              <div className="lockTag">RentMax AI Billing</div>
               <div style={{ fontSize: 18, fontWeight: 700 }}>
                 {proStatusNote}
               </div>
@@ -8901,10 +9530,7 @@ export default function App() {
             isPremier={isPremier}
             isEnterprise={isEnterprise}
             onContactSales={() => setPage("contact")}
-            freeExportLimit={FREE_EXPORT_LIMIT}
-            freeAutofillLimit={FREE_AUTOFILL_LIMIT}
-            proExportLimit={PRO_EXPORT_LIMIT}
-            proAutofillLimit={PRO_AUTOFILL_LIMIT}
+            onNavigate={setPage}
             onRequireAuth={(tier) => {
               setShowAuthModal(true);
               setAuthError(getUpgradeAuthMessage(tier));
@@ -8922,15 +9548,12 @@ export default function App() {
             billingStatus={billingStatus}
             billingError={billingError}
             usage={usage}
-            freeExportLimit={FREE_EXPORT_LIMIT}
-            freeAutofillLimit={FREE_AUTOFILL_LIMIT}
-            proExportLimit={PRO_EXPORT_LIMIT}
-            proAutofillLimit={PRO_AUTOFILL_LIMIT}
             onRefreshBilling={loadBillingInfo}
             onOpenPortal={openBillingPortal}
             portalStatus={portalStatus}
             portalError={portalError}
             onContactSupport={() => setPage("contact")}
+            onNavigate={setPage}
             emailVerified={emailVerified}
             onResendVerification={() => resendVerificationEmail(user?.email)}
             locale={locale}
@@ -8981,8 +9604,15 @@ export default function App() {
             onSignOutOthers={signOutOtherSessions}
             onSignOut={signOut}
           />
+        ) : LEGAL_VIEW_IDS.includes(view) ? (
+          <LegalPage
+            page={view}
+            onNavigate={setPage}
+            privacyPreferences={privacyPreferences}
+            onPrivacyPreferenceChange={updatePrivacyPreference}
+          />
         ) : view === "contact" ? (
-          <ContactPage />
+          <ContactPage onNavigate={setPage} />
         ) : (
           <div className={`rentmaxShell ${autofillStatus === "loading" ? "loading" : ""}`}>
           <div className="rentmaxContent">
@@ -9167,7 +9797,7 @@ export default function App() {
   <div className="autoHint">Autofill fills the draft fields. Edit anything you disagree with before generating the final analysis.</div>
   {autofillLimit !== Infinity && (
     <div className="limitNote">
-      {isPro ? "Pro plan" : "Free plan"}: {autofillLeft} autofills left this month.
+      {planLabel} plan: {autofillLeft} autofills left this month.
     </div>
   )}
   {formErrors.address && <div className="errorInline">{formErrors.address}</div>}
@@ -9487,7 +10117,7 @@ export default function App() {
                         </button>
                         {exportLimit !== Infinity && (
                           <div className="limitNote">
-                            {isPro ? "Pro plan" : "Free plan"} exports left this month: {exportsLeft}
+                            {planLabel} plan exports left this month: {exportsLeft}
                           </div>
                         )}
                       </div>
@@ -10432,6 +11062,9 @@ export default function App() {
             </div>
           )}
           </div>
+        )}
+        {!privacyNoticeDismissed && (
+          <PrivacyNotice onNavigate={setPage} onDismiss={dismissPrivacyNotice} />
         )}
         <AppFooter onNavigate={setPage} />
           </div>

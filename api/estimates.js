@@ -76,6 +76,96 @@ function normalizeAddress(raw) {
     .trim();
 }
 
+const US_STATE_CODES = new Set([
+  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
+  "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
+  "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+  "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+  "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+  "DC",
+]);
+const US_STATE_NAMES = [
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
+  "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
+  "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana",
+  "maine", "maryland", "massachusetts", "michigan", "minnesota",
+  "mississippi", "missouri", "montana", "nebraska", "nevada",
+  "new hampshire", "new jersey", "new mexico", "new york",
+  "north carolina", "north dakota", "ohio", "oklahoma", "oregon",
+  "pennsylvania", "rhode island", "south carolina", "south dakota",
+  "tennessee", "texas", "utah", "vermont", "virginia", "washington",
+  "west virginia", "wisconsin", "wyoming", "district of columbia",
+];
+const CANADIAN_PROVINCE_CODES = new Set(["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"]);
+const CANADIAN_PROVINCE_NAMES = [
+  "alberta", "british columbia", "manitoba", "new brunswick",
+  "newfoundland", "newfoundland and labrador", "nova scotia", "nunavut",
+  "ontario", "prince edward island", "quebec", "saskatchewan", "yukon",
+];
+const CANADIAN_POSTAL_RE = /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/i;
+const US_ZIP_RE = /\b\d{5}(?:-\d{4})?\b/;
+
+function normalizeAddressTokens(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function hasPhrase(value, phrase) {
+  const hay = ` ${normalizeAddressTokens(value)} `;
+  const needle = ` ${normalizeAddressTokens(phrase)} `;
+  return hay.includes(needle);
+}
+
+function hasAnyPhrase(value, phrases) {
+  return phrases.some((phrase) => hasPhrase(value, phrase));
+}
+
+function getAddressCodeTokens(value) {
+  return String(value || "")
+    .toUpperCase()
+    .split(/[^A-Z]+/)
+    .filter(Boolean);
+}
+
+function hasCodeToken(value, codes) {
+  return getAddressCodeTokens(value).some((token) => codes.has(token));
+}
+
+function hasUsAddressSignal(value) {
+  return (
+    US_ZIP_RE.test(String(value || "")) ||
+    hasCodeToken(value, US_STATE_CODES) ||
+    hasAnyPhrase(value, US_STATE_NAMES) ||
+    hasPhrase(value, "united states") ||
+    hasPhrase(value, "usa") ||
+    hasPhrase(value, "u s")
+  );
+}
+
+function hasCanadianAddressSignal(value) {
+  const text = String(value || "");
+  const hasProvinceCode = hasCodeToken(text, CANADIAN_PROVINCE_CODES);
+  return (
+    CANADIAN_POSTAL_RE.test(text) ||
+    hasPhrase(text, "canada") ||
+    hasAnyPhrase(text, CANADIAN_PROVINCE_NAMES) ||
+    (hasProvinceCode && !US_ZIP_RE.test(text) && !hasCodeToken(text, US_STATE_CODES))
+  );
+}
+
+function validateSupportedAddress(address) {
+  if (hasCanadianAddressSignal(address)) {
+    return "RentMax AI autofill currently supports U.S. addresses only.";
+  }
+  if (!hasUsAddressSignal(address)) {
+    return "RentMax AI autofill currently supports U.S. addresses only. Add a U.S. state or ZIP code and try again.";
+  }
+  return "";
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function requestWithRetry(config, options = {}) {
@@ -481,6 +571,11 @@ export default async function handler(req, res) {
 
   if (!address) {
     return sendError(res, ctx, 400, "MISSING_ADDRESS", "Missing address.");
+  }
+
+  const unsupportedMessage = validateSupportedAddress(address);
+  if (unsupportedMessage) {
+    return sendError(res, ctx, 400, "UNSUPPORTED_COUNTRY", unsupportedMessage);
   }
 
   const cached = getCached(address);
