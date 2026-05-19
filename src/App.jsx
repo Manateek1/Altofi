@@ -524,6 +524,8 @@ function Styles() {
         .tableCards { display: grid; }
         .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .metricGridCompact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .inputGridTwo,
+        .inputGridThree { grid-template-columns: 1fr; }
         .financeGrid { grid-template-columns: 1fr; }
         .financeSummaryGrid { grid-template-columns: 1fr; }
         .breakdownGrid { grid-template-columns: 1fr; }
@@ -622,12 +624,16 @@ function Styles() {
       .btn:active { transform: translateY(0) scale(0.985); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
       .inputSm, .selectSm {
-        height: 36px;
-        padding: 6px 10px;
+        box-sizing: border-box;
+        min-width: 0;
+        height: 40px;
+        padding: 9px 12px;
         border: 1px solid var(--border);
-        border-radius: 10px;
+        border-radius: 8px;
         background: var(--input-bg);
         color: var(--ink);
+        font-size: 14px;
+        line-height: 1.2;
         outline: none;
         transition:
           border-color var(--motion-quick) ease,
@@ -651,11 +657,13 @@ function Styles() {
         border-color: rgba(116,198,167,0.55);
         box-shadow: 0 0 0 3px rgba(116,198,167,0.14);
       }
-      .autoWrap { position: relative; flex: 1; min-width: 0; }
-      .autoRow { display:flex; gap:10px; align-items:center; }
+      .autoWrap { position: relative; min-width: 0; }
+      .autoWrap .inputSm { width: 100%; }
+      .autoRow { display:grid; grid-template-columns: minmax(0, 1fr) auto; gap:12px; align-items:end; }
+      .autoRow .btn { min-height: 40px; }
       .autoList {
         position: absolute;
-        top: 40px;
+        top: 44px;
         left: 0;
         right: 0;
         background: var(--card);
@@ -777,6 +785,70 @@ function Styles() {
       .theme-dark .summaryEmpty { color: var(--muted); }
       .summaryCenterWrap { display: flex; justify-content: center; margin: 10px 0 20px; }
       .summaryBoxWide { max-width: 100%; width: 100%; }
+      .addressFieldHeader {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 14px;
+        margin-bottom: 10px;
+      }
+      .addressTitleRow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .addressLabel {
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .addressHint {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 3px;
+      }
+      .addressBadge {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted);
+        background: var(--surface);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        padding: 6px 9px;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .workflowSteps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .workflowStep {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.2;
+        padding: 6px 10px;
+      }
+      .workflowStep.active {
+        border-color: rgba(45,90,76,0.28);
+        background: rgba(45,90,76,0.1);
+        color: var(--accent);
+      }
+      .workflowStep.complete {
+        border-color: rgba(24,127,90,0.35);
+        color: var(--success);
+      }
       .emptyState {
         border: 1px dashed var(--border);
         border-radius: 14px;
@@ -838,7 +910,7 @@ function Styles() {
         .manualGrid .wide { grid-column: auto; }
         .desktopUnderwritingForm { display: none; }
         .mobileUnderwritingWizard { display: grid; gap: 12px; }
-        .autoRow { align-items: stretch; flex-direction: column; }
+        .autoRow { grid-template-columns: 1fr; align-items: stretch; }
         .autoWrap { width: 100%; }
         .tourCard { bottom: 92px; }
       }
@@ -998,7 +1070,14 @@ function Styles() {
         .privacyNoticeActions { justify-content: flex-start; }
       }
       .rentmaxShell { position: relative; }
-      .rentmaxContent { position: relative; z-index: 1; }
+      .rentmaxContent {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 1180px);
+        max-width: 1180px;
+        margin: 0 auto;
+        padding-top: 32px;
+      }
       .rentmaxShell.loading .rentmaxContent { filter: blur(2px); pointer-events: none; }
       .rentmaxOverlay {
         position: absolute;
@@ -1995,9 +2074,10 @@ function Styles() {
       .sectionTitle { margin: 0 0 6px; font-size: 20px; }
       .sectionSub { margin: 0 0 18px; color: var(--muted); }
       .sectionEyebrow {
-        font-size: 11px;
+        font-size: 12px;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.24em;
+        letter-spacing: 0.12em;
         color: var(--muted);
       }
       .sectionRule { border-top: 1px solid var(--border); margin: 16px 0; }
@@ -2050,7 +2130,7 @@ function Styles() {
       .breakdownGrid .hr { grid-column: 1 / -1; }
       .breakdownGrid .row { padding: 6px 0; }
       .breakdownWide { grid-column: 1 / -1; }
-      .underwritingSplit { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.75fr); gap: 16px; align-items: start; }
+      .underwritingSplit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 32px; align-items: start; }
       .underwritingWorkspace {
         display: grid;
         grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
@@ -2119,13 +2199,39 @@ function Styles() {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
-      .underwritingMain { display: grid; gap: 16px; }
-      .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+      .underwritingMain { display: grid; gap: 0; min-width: 0; }
+      .underwritingSection { display: grid; gap: 0; min-width: 0; }
+      .underwritingSectionHeader {
+        margin: 32px 0 16px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+      .underwritingSection:first-child .underwritingSectionHeader { margin-top: 0; }
+      .inputSections { display: grid; gap: 24px; }
+      .inputSection { display: grid; gap: 16px; min-width: 0; }
+      .inputSectionTitle {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .inputGrid { display:grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+      .inputGridTwo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .inputGridThree { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .inputField,
+      .fieldStack { display: grid; gap: 8px; min-width: 0; }
+      .inputField .inputSm,
+      .fieldStack .inputSm,
+      .fieldStack .selectSm { width: 100%; }
+      .fieldHelp { color: var(--muted); font-size: 12px; margin-top: -6px; }
+      .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
       .financeSummaryGrid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-        margin-top: 12px;
+        gap: 16px;
+        margin-top: 16px;
       }
       .financeSummaryItem {
         border: 1px solid var(--border-soft);
@@ -2142,20 +2248,47 @@ function Styles() {
       }
       .draftInsightPanel {
         position: sticky;
-        top: 18px;
-        border: 1px solid var(--border);
-        border-radius: 14px;
+        top: 24px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
         background: var(--card);
-        padding: 14px;
+        padding: 18px;
         box-shadow: 0 16px 28px -24px var(--shadow);
         display: grid;
-        gap: 12px;
+        gap: 16px;
       }
-      .draftMetricList { display: grid; gap: 8px; }
-      .draftMetricRow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .draftMetricList { display: grid; gap: 10px; }
+      .draftMetricRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
       .draftMetricRow strong { font-size: 18px; }
+      .draftBarMeta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 12px;
+      }
       .draftBar { height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: var(--border-soft); }
       .draftBarSegment { height: 100%; min-width: 2px; }
+      .analysisRowLeader {
+        display: grid;
+        grid-template-columns: auto minmax(16px, 1fr) auto;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .analysisLeader {
+        border-bottom: 1px dotted var(--border);
+        transform: translateY(-3px);
+      }
+      .mutedValue { color: var(--muted); }
+      @media (max-width: 900px) {
+        .inputGridTwo,
+        .inputGridThree,
+        .financeGrid,
+        .financeSummaryGrid,
+        .underwritingSplit { grid-template-columns: 1fr; }
+        .draftInsightPanel { position: static; }
+      }
       .breakdownSections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
       .breakdownSection {
         border: 1px solid var(--border);
@@ -2180,7 +2313,7 @@ function Styles() {
       .simpleReportTitle { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .simpleReportMeta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .simpleCompareBox { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: rgba(44,108,97,0.08); }
-      .fieldStack { display: grid; gap: 6px; }
+      .fieldStack { display: grid; gap: 8px; min-width: 0; }
       .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
       .pillTag {
         border: 1px solid var(--border);
@@ -9814,19 +9947,22 @@ export default function App() {
     <span className={`workflowStep ${analysisReady && !analysisIsStale ? "complete" : ""}`}>3. Generate analysis</span>
   </div>
   <div className="sectionRule" />
-  <div className="row" style={{ alignItems: "center", paddingTop: 0 }}>
+  <div className="addressFieldHeader">
     <div>
-      <div className="label">Property Address</div>
-      <div style={{ fontSize: 18, fontWeight: 600 }}>AI autofill</div>
+      <div className="addressTitleRow">
+        <label className="addressLabel" htmlFor="property-address-input">Property Address</label>
+        <span className="addressBadge">AI Autofill</span>
+      </div>
+      <div className="addressHint">Autofill the draft, then edit any numbers before analysis.</div>
     </div>
     <span className="label">Optional</span>
   </div>
   <div className="autoRow">
     <div className="autoWrap">
       <input
+        id="property-address-input"
         className="inputSm"
         data-testid="property-address-input"
-        style={{ width: "100%", height: 36 }}
         type="text"
         placeholder="Type an address (e.g., 123 Main Street, San Francisco, CA 94127)"
         value={form.address}
@@ -9923,8 +10059,8 @@ export default function App() {
   <div className="sectionRule" />
   <div className="underwritingSplit">
     <div className="underwritingMain desktopUnderwritingForm">
-      <div>
-        <div className="sectionEyebrow">Property and rent</div>
+      <div className="underwritingSection">
+        <div className="sectionEyebrow underwritingSectionHeader">Property and rent</div>
         <Inputs
           values={form}
           setField={setField}
@@ -9936,8 +10072,8 @@ export default function App() {
           areaLabel={areaLabel}
         />
       </div>
-      <div>
-        <div className="sectionEyebrow">Purchase and financing</div>
+      <div className="underwritingSection">
+        <div className="sectionEyebrow underwritingSectionHeader">Purchase and financing</div>
         <div className="financeGrid">
           <label className="fieldStack">
             <span className="label">Purchase price</span>
@@ -10074,15 +10210,37 @@ export default function App() {
           <strong className={draftCalc.monthlyCashFlow >= 0 ? "pos" : "neg"}>{fmtUSD(draftCalc.monthlyCashFlow)}</strong>
         </div>
       </div>
+      <div className="draftBarMeta">
+        <span>Monthly rent allocation</span>
+        <span>{draftCalc.rentMid > 0 ? fmtPct(Math.min(100, draftOpExPct + draftDebtPct + draftCashPct)) : "Add rent"}</span>
+      </div>
       <div className="draftBar" title="Operating expenses, debt, and positive cash flow as a share of monthly rent">
         <span className="draftBarSegment" style={{ width: `${draftOpExPct}%`, background: chartBarA }} />
         <span className="draftBarSegment" style={{ width: `${draftDebtPct}%`, background: chartBarB }} />
         <span className="draftBarSegment" style={{ width: `${draftCashPct}%`, background: "#6ba36f" }} />
       </div>
       <div className="analysisList">
-        <div className="analysisRow"><span className="label">Break-even rent</span><span>{draftCalc.breakEvenRent == null ? "-" : fmtUSD(draftCalc.breakEvenRent)}</span></div>
-        <div className="analysisRow"><span className="label" title="Cap rate: yearly operating income before mortgage divided by purchase price.">Cap rate</span><span>{draftCalc.capRate == null ? "-" : fmtPct(draftCalc.capRate)}</span></div>
-        <div className="analysisRow"><span className="label" title="Cash-on-cash return: yearly cash flow compared to cash invested.">Cash-on-cash</span><span>{draftCalc.cashOnCash == null ? "-" : fmtPct(draftCalc.cashOnCash)}</span></div>
+        <div className="analysisRow analysisRowLeader">
+          <span className="label">Break-even rent</span>
+          <span className="analysisLeader" />
+          <span className={draftCalc.breakEvenRent === null ? "mutedValue" : ""}>
+            {draftCalc.breakEvenRent === null ? "$0" : fmtUSD(draftCalc.breakEvenRent)}
+          </span>
+        </div>
+        <div className="analysisRow analysisRowLeader">
+          <span className="label" title="Cap rate: yearly operating income before mortgage divided by purchase price.">Cap rate</span>
+          <span className="analysisLeader" />
+          <span className={draftCalc.capRate === null ? "mutedValue" : ""}>
+            {draftCalc.capRate === null ? "0.00%" : fmtPct(draftCalc.capRate)}
+          </span>
+        </div>
+        <div className="analysisRow analysisRowLeader">
+          <span className="label" title="Cash-on-cash return: yearly cash flow compared to cash invested.">Cash-on-cash</span>
+          <span className="analysisLeader" />
+          <span className={draftCalc.cashOnCash === null ? "mutedValue" : ""}>
+            {draftCalc.cashOnCash === null ? "0.00%" : fmtPct(draftCalc.cashOnCash)}
+          </span>
+        </div>
       </div>
       <button className="btn btnPrimary" type="button" onClick={generateAnalysis} disabled={isReadOnly}>
         Generate Analysis

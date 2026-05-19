@@ -325,6 +325,8 @@
         .tableCards { display: grid; }
         .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .metricGridCompact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .inputGridTwo,
+        .inputGridThree { grid-template-columns: 1fr; }
         .financeGrid { grid-template-columns: 1fr; }
         .breakdownGrid { grid-template-columns: 1fr; }
         .underwritingSplit { grid-template-columns: 1fr; }
@@ -419,12 +421,16 @@
       .btn:active { transform: translateY(0) scale(0.985); }
       .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
       .inputSm, .selectSm {
-        height: 36px;
-        padding: 6px 10px;
+        box-sizing: border-box;
+        min-width: 0;
+        height: 40px;
+        padding: 9px 12px;
         border: 1px solid var(--border);
-        border-radius: 10px;
+        border-radius: 8px;
         background: var(--input-bg);
         color: var(--ink);
+        font-size: 14px;
+        line-height: 1.2;
         outline: none;
         transition:
           border-color var(--motion-quick) ease,
@@ -448,11 +454,13 @@
         border-color: rgba(116,198,167,0.55);
         box-shadow: 0 0 0 3px rgba(116,198,167,0.14);
       }
-      .autoWrap { position: relative; flex: 1; min-width: 0; }
-      .autoRow { display:flex; gap:10px; align-items:center; }
+      .autoWrap { position: relative; min-width: 0; }
+      .autoWrap .inputSm { width: 100%; }
+      .autoRow { display:grid; grid-template-columns: minmax(0, 1fr) auto; gap:12px; align-items:end; }
+      .autoRow .btn { min-height: 40px; }
       .autoList {
         position: absolute;
-        top: 40px;
+        top: 44px;
         left: 0;
         right: 0;
         background: var(--card);
@@ -574,6 +582,70 @@
       .theme-dark .summaryEmpty { color: var(--muted); }
       .summaryCenterWrap { display: flex; justify-content: center; margin: 10px 0 20px; }
       .summaryBoxWide { max-width: 100%; width: 100%; }
+      .addressFieldHeader {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 14px;
+        margin-bottom: 10px;
+      }
+      .addressTitleRow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .addressLabel {
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .addressHint {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 3px;
+      }
+      .addressBadge {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted);
+        background: var(--surface);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        padding: 6px 9px;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .workflowSteps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .workflowStep {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.2;
+        padding: 6px 10px;
+      }
+      .workflowStep.active {
+        border-color: rgba(45,90,76,0.28);
+        background: rgba(45,90,76,0.1);
+        color: var(--accent);
+      }
+      .workflowStep.complete {
+        border-color: rgba(24,127,90,0.35);
+        color: var(--success);
+      }
       .emptyState {
         border: 1px dashed var(--border);
         border-radius: 14px;
@@ -641,14 +713,21 @@
         .guestBanner { align-items: flex-start; flex-direction: column; }
         .desktopUnderwritingForm { display: none; }
         .mobileUnderwritingWizard { display: grid; gap: 12px; }
-        .autoRow { align-items: stretch; flex-direction: column; }
+        .autoRow { grid-template-columns: 1fr; align-items: stretch; }
         .autoWrap { width: 100%; }
         .tourCard { bottom: 92px; }
       }
       .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
       .rentmaxShell { position: relative; }
-      .rentmaxContent { position: relative; z-index: 1; }
+      .rentmaxContent {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 1180px);
+        max-width: 1180px;
+        margin: 0 auto;
+        padding-top: 32px;
+      }
       .rentmaxShell.loading .rentmaxContent { filter: blur(2px); pointer-events: none; }
       .rentmaxOverlay {
         position: absolute;
@@ -1617,9 +1696,10 @@
       .sectionTitle { margin: 0 0 6px; font-size: 20px; }
       .sectionSub { margin: 0 0 18px; color: var(--muted); }
       .sectionEyebrow {
-        font-size: 11px;
+        font-size: 12px;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.24em;
+        letter-spacing: 0.12em;
         color: var(--muted);
       }
       .sectionRule { border-top: 1px solid var(--border); margin: 16px 0; }
@@ -1672,7 +1752,7 @@
       .breakdownGrid .hr { grid-column: 1 / -1; }
       .breakdownGrid .row { padding: 6px 0; }
       .breakdownWide { grid-column: 1 / -1; }
-      .underwritingSplit { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+      .underwritingSplit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 32px; align-items: start; }
       .underwritingWorkspace {
         display: grid;
         grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
@@ -1741,8 +1821,42 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
-      .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
-      .fieldStack { display: grid; gap: 6px; }
+      .underwritingMain { display: grid; gap: 0; min-width: 0; }
+      .underwritingSection { display: grid; gap: 0; min-width: 0; }
+      .underwritingSectionHeader {
+        margin: 32px 0 16px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+      .underwritingSection:first-child .underwritingSectionHeader { margin-top: 0; }
+      .inputSections { display: grid; gap: 24px; }
+      .inputSection { display: grid; gap: 16px; min-width: 0; }
+      .inputSectionTitle {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .inputGrid { display:grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+      .inputGridTwo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .inputGridThree { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .inputField,
+      .fieldStack { display: grid; gap: 8px; min-width: 0; }
+      .inputField .inputSm,
+      .fieldStack .inputSm,
+      .fieldStack .selectSm { width: 100%; }
+      .fieldHelp { color: var(--muted); font-size: 12px; margin-top: -6px; }
+      .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+      @media (max-width: 900px) {
+        .inputGridTwo,
+        .inputGridThree,
+        .financeGrid,
+        .financeSummaryGrid,
+        .underwritingSplit { grid-template-columns: 1fr; }
+        .draftInsightPanel { position: static; }
+      }
       .pillRow { display:flex; flex-wrap:wrap; gap:8px; }
       .pillTag {
         border: 1px solid var(--border);
