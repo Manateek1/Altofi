@@ -2027,10 +2027,25 @@ function Styles() {
       .bigTypeSub { color: var(--muted); margin: 0; max-width: 720px; }
       .featureColumns { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 18px; }
       .featureColumns h4 { margin: 0 0 6px; }
-      .contactGrid { display:grid; gap:18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 22px; }
-      .contactForm { display:grid; gap:12px; }
+      .contactGrid {
+        display:grid;
+        gap:18px;
+        grid-template-columns: minmax(360px, 2fr) repeat(3, minmax(240px, 1fr));
+        align-items: stretch;
+        margin-top: 22px;
+      }
+      .contactForm { display:grid; gap:12px; align-content: start; }
+      .contactInfoCard { display:grid; gap: 8px; align-content: start; }
       .contactWide { grid-column: span 2; }
-      @media (max-width: 960px) { .contactWide { grid-column: span 1; } }
+      @media (max-width: 1180px) {
+        .contactGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .contactForm { grid-column: 1 / -1; }
+        .contactWide { grid-column: span 1; }
+      }
+      @media (max-width: 760px) {
+        .contactGrid { grid-template-columns: 1fr; }
+        .contactForm { grid-column: auto; }
+      }
       .contactField { display:grid; gap:6px; }
       .contactEmailNote { font-size: 15px; line-height: 1.55; }
       .preferencesList { display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
@@ -5652,7 +5667,7 @@ function ContactPage({ onNavigate }) {
             <div className="limitNote">{contactError || "Message failed. Try again."}</div>
           )}
         </article>
-        <article className="homeCard contactWide">
+        <article className="homeCard contactInfoCard">
           <h3 className="homeCardTitle">Partnerships</h3>
           <p className="homeCardText">
             Interested in data partnerships or co-marketing? Let's build something aligned with your
@@ -5660,12 +5675,12 @@ function ContactPage({ onNavigate }) {
           </p>
           <div className="limitNote contactEmailNote">Email {PARTNERSHIPS_EMAIL} with a quick overview and timeline.</div>
         </article>
-        <article className="homeCard">
+        <article className="homeCard contactInfoCard">
           <h3 className="homeCardTitle">Support</h3>
           <p className="homeCardText">Need help with product questions, app access, or report issues? Email the RentMax AI support inbox.</p>
           <div className="limitNote">Email {SUPPORT_EMAIL} for support.</div>
         </article>
-        <article className="homeCard">
+        <article className="homeCard contactInfoCard">
           <h3 className="homeCardTitle">Legal and subscriptions</h3>
           <p className="homeCardText">For subscription, privacy, legal, or important account requests, use the priority contact inbox.</p>
           <div className="limitNote">Email {LEGAL_EMAIL} for legal, privacy, or subscription requests.</div>
