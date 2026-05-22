@@ -1,0 +1,3 @@
+## 2024-05-15 - Loading states for async actions
+**Learning:** Some async primary action buttons lack a unified visual indicator and proper accessibility attributes during their loading states. Instead of just changing text (e.g., "Loading..."), using a consistent CSS spinner alongside `aria-busy="true"` improves both visual feedback and screen reader experience.
+**Action:** Always add an inline `<span className="spinner" aria-hidden="true" />` and the `aria-busy={true}` attribute to buttons performing async actions when they are in a loading state. Keep button text changes if necessary, but the spinner and aria attribute should be standard.
