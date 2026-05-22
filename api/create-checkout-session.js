@@ -1,7 +1,7 @@
 // /api/create-checkout-session.js
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, parseRequestBody, sendError, sendSuccess, getSafeOrigin } from "./_lib/request.js";
 import { PLAN_IDS, getCheckoutPlanId, getPlanLabel, getStripePriceId } from "../src/config/pricing.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
       return sendError(res, ctx, 500, "CONFIG_PRICE_ID_MISSING", `Missing Stripe price id for ${getPlanLabel(tier)}.`);
     }
 
-    const origin = req.headers.origin || "https://rentmaxai.vercel.app";
+    const origin = getSafeOrigin(req);
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],

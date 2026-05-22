@@ -85,3 +85,28 @@ export function sendSuccess(res, ctx, payload, status = 200) {
   });
 }
 
+/**
+ * Validates and returns a safe origin for redirects based on a strict whitelist.
+ * Helps prevent Open Redirect vulnerabilities.
+ */
+export function getSafeOrigin(req) {
+  const origin = req?.headers?.origin || "";
+  const defaultOrigin = "https://rentmaxai.vercel.app";
+
+  if (!origin) return defaultOrigin;
+
+  if (
+    origin === "http://localhost:5173" ||
+    origin === "http://localhost:4173" ||
+    origin === defaultOrigin
+  ) {
+    return origin;
+  }
+
+  const vercelPreviewRegex = /^https:\/\/rentmaxai[a-zA-Z0-9-]+\.vercel\.app$/;
+  if (vercelPreviewRegex.test(origin)) {
+    return origin;
+  }
+
+  return defaultOrigin;
+}

@@ -7,3 +7,7 @@
 **Vulnerability:** Found insecure `Math.random()` used for generating shareable link tokens in `src/App.jsx`.
 **Learning:** `Math.random()` is not a cryptographically secure pseudo-random number generator (CSPRNG), making the tokens easily guessable. Attackers could guess the tokens to access unauthorized reports.
 **Prevention:** Use `crypto.randomUUID()` or `crypto.getRandomValues()` for generating any tokens that grant access or need to be unguessable.
+## 2024-05-24 - [Open Redirect in Stripe Checkout]
+**Vulnerability:** Open Redirect vulnerability present when setting the `return_url` and `success_url` / `cancel_url` for Stripe billing portals and checkout sessions based on an unvalidated `req.headers.origin`.
+**Learning:** Blindly trusting `req.headers.origin` allows attackers to redirect users to malicious sites after successful or canceled payments. Vercel preview domains are also tricky to whitelist securely because `endsWith(".vercel.app")` is insufficient—an attacker can register a malicious Vercel project that matches the suffix.
+**Prevention:** Always validate `req.headers.origin` against a hardcoded whitelist using strict equality for exact matches and strict Regex (e.g., `/^https:\/\/rentmaxai[a-zA-Z0-9-]+\.vercel\.app$/`) for dynamic preview domains. Use a helper function like `getSafeOrigin` centrally.
