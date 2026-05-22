@@ -8606,19 +8606,25 @@ export default function App() {
     }
     const finishProgress = startExportProgress("Exporting portfolio");
     const jobId = startJob("export", "Export portfolio CSV", { format: "csv" });
-    const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","CoC%","CreatedAt"];
-    const rows = portfolio.map(r => [
-      r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
-      r.cap==null?"":(Math.round(r.cap*100)/100),
-      r.coc==null?"":(Math.round(r.coc*100)/100), r.createdAt
-    ]);
-    const content = [headers.join(",")].concat(rows.map(row => row.map(csvEscape).join(","))).join("\n") + "\n";
+    // ⚡ Bolt Performance Optimization: Replace chained .map() and .join() array
+    // operations with a single-pass loop and direct string concatenation.
+    // This minimizes intermediate memory allocations and CPU overhead for large lists.
+    let content = "Report,Address,Rent,MonthlyCF,NOI,CapRate%,CoC%,CreatedAt\n";
+    for (let i = 0; i < portfolio.length; i++) {
+      const r = portfolio[i];
+      const cap = r.cap == null ? "" : (Math.round(r.cap * 100) / 100);
+      const coc = r.coc == null ? "" : (Math.round(r.coc * 100) / 100);
+      content += csvEscape(r.name) + "," + csvEscape(r.address) + "," +
+                 csvEscape(Math.round(r.rent)) + "," + csvEscape(Math.round(r.cf)) + "," +
+                 csvEscape(Math.round(r.noi)) + "," + csvEscape(cap) + "," +
+                 csvEscape(coc) + "," + csvEscape(r.createdAt) + "\n";
+    }
     const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "rentmax_reports.csv";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
     rememberExportSnapshot("portfolio_csv");
-    logEvent("report.export_portfolio_csv", { count: rows.length });
+    logEvent("report.export_portfolio_csv", { count: portfolio.length });
     finishProgress();
     finishJob(jobId);
   };
@@ -8644,19 +8650,30 @@ export default function App() {
     }
     const finishProgress = startExportProgress("Exporting selection");
     const jobId = startJob("export", "Export selected reports", { format: "csv" });
-    const headers = ["Report","Address","Rent","MonthlyCF","NOI","CapRate%","CoC%","CreatedAt"];
-    const rows = portfolio.filter(r => selectedIds.includes(r.id)).map(r => [
-      r.name, r.address, Math.round(r.rent), Math.round(r.cf), Math.round(r.noi),
-      r.cap==null?"":(Math.round(r.cap*100)/100),
-      r.coc==null?"":(Math.round(r.coc*100)/100), r.createdAt
-    ]);
-    const content = [headers.join(",")].concat(rows.map(row => row.map(csvEscape).join(","))).join("\n") + "\n";
+    // ⚡ Bolt Performance Optimization: Replace O(N*M) Array.includes() inside filter
+    // and chained .map()/.join() operations with an O(1) Set lookup and single-pass string
+    // concatenation. This avoids intermediate array allocations and reduces garbage collection.
+    const selectedSet = new Set(selectedIds);
+    let content = "Report,Address,Rent,MonthlyCF,NOI,CapRate%,CoC%,CreatedAt\n";
+    let rowsCount = 0;
+    for (let i = 0; i < portfolio.length; i++) {
+      const r = portfolio[i];
+      if (selectedSet.has(r.id)) {
+        rowsCount++;
+        const cap = r.cap == null ? "" : (Math.round(r.cap * 100) / 100);
+        const coc = r.coc == null ? "" : (Math.round(r.coc * 100) / 100);
+        content += csvEscape(r.name) + "," + csvEscape(r.address) + "," +
+                   csvEscape(Math.round(r.rent)) + "," + csvEscape(Math.round(r.cf)) + "," +
+                   csvEscape(Math.round(r.noi)) + "," + csvEscape(cap) + "," +
+                   csvEscape(coc) + "," + csvEscape(r.createdAt) + "\n";
+      }
+    }
     const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "rentmax_selected_reports.csv";
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
     rememberExportSnapshot("selected_csv");
-    logEvent("report.export_selected_csv", { count: rows.length });
+    logEvent("report.export_selected_csv", { count: rowsCount });
     finishProgress();
     finishJob(jobId);
   };
