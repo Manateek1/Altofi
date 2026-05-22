@@ -9276,16 +9276,16 @@ export default function App() {
               </div>
               <div className="cloudRow" style={{ marginTop: 10 }}>
                 {authMode === "signup" ? (
-                  <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail}>
-                    {authStatus === "loading" ? "Creating..." : "Create account"}
+                  <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail} aria-busy={authStatus === "loading"}>
+                    {authStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Create account"}
                   </button>
                 ) : (
                   <>
-                    <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail}>
-                      {authStatus === "loading" ? "Signing in..." : "Sign in"}
+                    <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail} aria-busy={authStatus === "loading"}>
+                      {authStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Sign in"}
                     </button>
-                    <button className="btn btnSecondary" type="button" disabled={authStatus==="loading"} onClick={signInWithMagicLink}>
-                      {authStatus === "loading" ? "Sending..." : "Email sign-in link"}
+                    <button className="btn btnSecondary" type="button" disabled={authStatus==="loading"} onClick={signInWithMagicLink} aria-busy={authStatus === "loading"}>
+                      {authStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Email sign-in link"}
                     </button>
                   </>
                 )}
@@ -10031,8 +10031,9 @@ export default function App() {
       type="button"
       onClick={() => runAutofill()}
       disabled={autofillStatus === "loading" || isReadOnly}
+      aria-busy={autofillStatus === "loading"}
     >
-      {autofillStatus === "loading" ? "Loading..." : "Autofill"}
+      {autofillStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Autofill"}
     </button>
   </div>
   <div className="autoHint">Autofill fills the draft fields. Edit anything you disagree with before generating the final analysis.</div>
@@ -10903,8 +10904,8 @@ export default function App() {
               onChange={(e) => setNpsComment(e.target.value)}
             />
             <div className="reportActions">
-              <button className="btn btnPrimary" type="button" onClick={submitNpsFeedback} disabled={npsScore == null || npsStatus === "loading"}>
-                {npsStatus === "loading" ? "Submitting..." : "Submit feedback"}
+              <button className="btn btnPrimary" type="button" onClick={submitNpsFeedback} disabled={npsScore == null || npsStatus === "loading"} aria-busy={npsStatus === "loading"}>
+                {npsStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Submit feedback"}
               </button>
               <button className="btn btnSecondary" type="button" onClick={() => setShowNpsPrompt(false)}>Later</button>
             </div>
