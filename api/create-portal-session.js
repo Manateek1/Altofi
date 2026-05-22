@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, parseRequestBody, sendError, sendSuccess, getSafeOrigin } from "./_lib/request.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2023-10-16",
@@ -45,7 +45,7 @@ export default async function handler(req, res) {
       return sendError(res, ctx, 404, "CUSTOMER_NOT_FOUND", "Customer not found.");
     }
 
-    const origin = req.headers.origin || "https://rentmaxai.vercel.app";
+    const origin = getSafeOrigin(req);
     const session = await stripe.billingPortal.sessions.create({
       customer: customer.id,
       return_url: `${origin}/?account=1`,
