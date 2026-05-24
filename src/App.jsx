@@ -917,29 +917,61 @@ function Styles() {
       .autoHint { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .footerNote { margin-top: 26px; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
       .appFooter {
-        margin-top: 32px;
-        padding: 20px 0 0;
-        border-top: 1px solid var(--border-soft);
-        display: flex;
-        align-items: center;
+        margin-top: 40px;
+        padding: 22px 24px;
+        border: 1px solid var(--border-soft);
+        border-radius: 18px;
+        background:
+          linear-gradient(135deg, rgba(45,90,76,0.08), rgba(255,255,255,0.7)),
+          var(--card);
+        box-shadow: 0 16px 34px -30px var(--shadow);
+        display: grid;
+        grid-template-columns: minmax(260px, 420px) minmax(0, 1fr);
+        align-items: start;
         justify-content: space-between;
-        gap: 20px;
+        gap: 24px;
         color: var(--muted);
         font-size: 13px;
       }
-      .footerBrand { display: grid; gap: 4px; max-width: 360px; }
-      .footerBrandName { color: var(--ink); font-weight: 700; font-size: 16px; }
-      .footerLinks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 16px; }
+      .theme-dark .appFooter {
+        background:
+          linear-gradient(135deg, rgba(116,198,167,0.08), rgba(17,27,23,0.78)),
+          var(--card);
+      }
+      .footerBrand { display: grid; gap: 7px; max-width: 420px; }
+      .footerBrandName {
+        color: var(--ink);
+        font-family: "DM Serif Display", "Inter", serif;
+        font-weight: 400;
+        font-size: 24px;
+        line-height: 1;
+      }
+      .footerTagline { color: var(--muted); line-height: 1.55; max-width: 34rem; }
+      .footerCopy { color: var(--muted); font-size: 12px; }
+      .footerLinks {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-content: flex-start;
+        gap: 10px;
+      }
       .footerLink {
-        border: 0;
-        border-radius: 0;
-        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 7px 10px;
         color: var(--muted);
         background: transparent;
         text-decoration: none;
         font-weight: 650;
+        line-height: 1;
+        white-space: nowrap;
       }
-      .footerLink:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+      .footerLink:hover {
+        color: var(--ink);
+        border-color: var(--border);
+        background: var(--surface);
+        text-decoration: none;
+      }
       .inlineLegalLink {
         color: var(--accent);
         font-weight: 650;
@@ -1061,8 +1093,12 @@ function Styles() {
         justify-content: flex-end;
       }
       @media (max-width: 700px) {
-        .appFooter { flex-direction: column; }
-        .footerLinks { justify-content: flex-start; }
+        .appFooter {
+          grid-template-columns: 1fr;
+          padding: 20px;
+          margin-top: 28px;
+        }
+        .footerLinks { justify-content: flex-start; gap: 8px; }
         .privacyNotice {
           align-items: flex-start;
           flex-direction: column;
@@ -3849,8 +3885,8 @@ function AppFooter({ onNavigate }) {
     <footer className="appFooter">
       <div className="footerBrand">
         <div className="footerBrandName">RentMax AI</div>
-        <div>Rental underwriting, rent checks, and cash-flow reporting for small landlords.</div>
-        <div>&copy; 2026 RentMax AI. All rights reserved.</div>
+        <div className="footerTagline">Rental underwriting, rent checks, cash-flow reporting, and saved deal analysis for small landlords.</div>
+        <div className="footerCopy">&copy; 2026 RentMax AI. All rights reserved.</div>
       </div>
       <nav className="footerLinks" aria-label="Footer">
         <RoutedLink className="footerLink" view="home" onNavigate={onNavigate}>Home</RoutedLink>
