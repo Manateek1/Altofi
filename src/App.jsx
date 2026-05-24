@@ -5327,12 +5327,6 @@ function AccountPage({
               </>
             )}
           </article>
-
-          <article className="homeCard">
-            <h3 className="homeCardTitle">Account</h3>
-            <p className="homeCardText">Signed in as {user?.email}</p>
-            <button className="ghostBtn" type="button" onClick={onSignOut}>Sign out</button>
-          </article>
         </section>
       ) : accountTab === "user" ? (
         <section className="homeGrid" style={{ marginTop: 16 }}>
@@ -5376,6 +5370,9 @@ function AccountPage({
                 Resend verification email
               </button>
             )}
+            <div className="reportActions" style={{ marginTop: 12 }}>
+              <button className="ghostBtn" type="button" onClick={onSignOut}>Sign out</button>
+            </div>
           </article>
 
           <article className="homeCard">
