@@ -13,7 +13,7 @@ import {
 import { runCalc, toNum } from "../utils/calc.js";
 import { requestWithFallback, supportMessage } from "../utils/http.js";
 
-const REMOTE_API_BASE = "https://rentmaxai.vercel.app";
+const REMOTE_API_BASE = "https://rentmaxai.com";
 const DASHBOARD_TABS = [
   { id: "overview", label: "Dashboard" },
   { id: "holdings", label: "Holdings" },

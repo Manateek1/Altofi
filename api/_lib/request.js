@@ -91,7 +91,7 @@ export function sendSuccess(res, ctx, payload, status = 200) {
  */
 export function getSafeOrigin(req) {
   const origin = req?.headers?.origin || "";
-  const defaultOrigin = "https://rentmaxai.vercel.app";
+  const defaultOrigin = "https://rentmaxai.com";
 
   if (!origin) return defaultOrigin;
 

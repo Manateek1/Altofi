@@ -36,7 +36,7 @@ import {
 // If you're on localhost, call the deployed API instead.
 // Replace the domain if your Vercel URL is different.
 const API_BASE = typeof window !== "undefined" && window.location.origin.includes("localhost")
-  ? "https://rentmaxai.vercel.app"
+  ? "https://rentmaxai.com"
   : "";
 const SUPPORT_EMAIL = "support@rentmaxai.com";
 const LEGAL_EMAIL = "contact@rentmaxai.com";
