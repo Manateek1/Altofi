@@ -741,10 +741,6 @@ function Styles() {
       .summaryLabel { font-weight: 600; color: var(--ink); }
       .summaryEmpty { color: var(--muted); }
       .summaryError { color: #b5473c; font-size: 12px; margin-top: 6px; }
-      .summarySignals { display: grid; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
-      .summarySignal { display:flex; align-items:center; justify-content:space-between; gap: 12px; font-size: 13px; }
-      .summarySignalLabel { color: var(--muted); }
-      .summarySignalValue { font-weight: 600; color: var(--ink); }
       .summaryWarning {
         border: 1px solid rgba(219,165,91,0.45);
         border-radius: 12px;
@@ -753,32 +749,103 @@ function Styles() {
         color: var(--ink);
         font-size: 13px;
       }
-      .structuredSummary { display: grid; gap: 14px; }
-      .structuredSummaryGrid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      .structuredSummary { display: grid; gap: 16px; }
       .structuredCard {
         border: 1px solid var(--border-soft);
-        border-radius: 14px;
-        padding: 14px;
-        background: var(--card);
+        border-radius: var(--radius-card);
+        padding: 16px;
+        background: var(--surface);
         display: grid;
         gap: 8px;
       }
       .structuredCardWide { grid-column: 1 / -1; }
       .structuredTitle { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
       .structuredText { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.65; }
+      .dealSummaryLead {
+        margin: 0;
+        color: var(--ink);
+        font-size: clamp(1.12rem, 1.8vw, 1.4rem);
+        font-weight: 800;
+        line-height: 1.25;
+      }
+      .dealSummaryExplanation {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
       .structuredList { margin: 0; padding-left: 18px; display:grid; gap: 6px; color: var(--ink); }
-      .structuredMetrics { width: 100%; border-collapse: collapse; font-size: 13px; }
-      .structuredMetrics td { border-top: 1px solid var(--border-soft); padding: 8px 0; }
-      .structuredMetrics td:last-child { text-align: right; font-weight: 700; }
-      .sourceFooter {
-        border-top: 1px dashed var(--border);
-        padding-top: 10px;
+      .summaryMetricGrid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .summaryMetricCard {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        padding: 14px;
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+      }
+      .summaryMetricValue {
+        color: var(--ink);
+        font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+        font-weight: 800;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+      .summaryMetricHint { color: var(--muted); font-size: 12px; line-height: 1.35; }
+      .summaryInsightGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .summaryTakeawayCard {
+        border-left: 4px solid rgba(219,165,91,0.68);
+      }
+      .summaryCashFlowCard {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        padding: 16px;
+        display: grid;
+        gap: 10px;
+      }
+      .summaryCashFlowRows { display: grid; gap: 4px; }
+      .summaryCashFlowRow {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 5px 0;
+        font-size: 13px;
+      }
+      .summaryCashFlowRow span:last-child {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .summaryCashFlowNet {
+        margin-top: 4px;
+        padding-top: 9px;
+        border-top: 1px solid var(--border);
+      }
+      .summaryCashFlowNet span {
+        font-size: 14px;
+        font-weight: 800;
+      }
+      .summarySourceRow {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px 14px;
+        gap: 8px 16px;
         color: var(--muted);
         font-size: 12px;
+        line-height: 1.5;
       }
+      .summarySourceRow span { white-space: nowrap; }
       .theme-dark .summaryBox { background: var(--card); border-color: var(--border); }
       .theme-dark .summaryTitle { color: var(--muted); }
       .theme-dark .summaryBody { color: var(--ink); }
@@ -1099,6 +1166,9 @@ function Styles() {
           margin-top: 28px;
         }
         .footerLinks { justify-content: flex-start; gap: 8px; }
+        .summaryMetricGrid,
+        .summaryInsightGrid { grid-template-columns: 1fr; }
+        .summarySourceRow span { white-space: normal; }
         .privacyNotice {
           align-items: flex-start;
           flex-direction: column;
@@ -2152,6 +2222,28 @@ function Styles() {
       .metricCard:hover { transform: translateY(-1px); border-color: rgba(45,90,76,0.22); box-shadow: 0 16px 26px -24px var(--shadow); }
       .metricValue { font-size: clamp(1.08rem, 1.8vw, 1.45rem); font-weight: 800; letter-spacing: 0; }
       .metricHint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+      .cashFlowBridge {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+        padding: 14px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .cashFlowStep {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+      .cashFlowStep .label { min-height: 34px; }
+      .cashFlowAmount { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+      .cashFlowStepFinal {
+        padding-left: 10px;
+        border-left: 1px solid var(--border);
+      }
       .analysisCards { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
       .analysisCard {
         border: 1px solid var(--border-soft);
@@ -2337,7 +2429,10 @@ function Styles() {
         .inputGridThree,
         .financeGrid,
         .financeSummaryGrid,
-        .underwritingSplit { grid-template-columns: 1fr; }
+        .underwritingSplit,
+        .cashFlowBridge { grid-template-columns: 1fr; }
+        .cashFlowStep .label { min-height: 0; }
+        .cashFlowStepFinal { padding-left: 0; padding-top: 10px; border-left: 0; border-top: 1px solid var(--border); }
         .draftInsightPanel { position: static; }
       }
       .breakdownSections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
@@ -3279,7 +3374,7 @@ const buildGeneratedSummary = (values, calc, meta = null) => {
     dealSummary,
     keyMetrics: [
       { label: "Monthly rent", value: fmtUSD(calc.rentMid) },
-      { label: "Monthly expenses", value: fmtUSD(calc.monthlyOperatingExpenses) },
+      { label: "OpEx before vacancy/mgmt", value: fmtUSD(calc.monthlyOperatingExpenses) },
       { label: "Mortgage payment", value: fmtUSD(calc.monthlyDebtService) },
       { label: "Net cash flow", value: fmtUSD(calc.monthlyCashFlow) },
       { label: "Cap rate", value: calc.capRate == null ? "-" : fmtPct(calc.capRate) },
@@ -3337,10 +3432,12 @@ const validateAnalysisValues = (values, calc) => {
   const ratePct = toNum(values.ratePct);
   const termYears = toNum(values.termYears);
   const purchasePrice = toNum(values.purchasePrice);
+  const insurance = toNum(values.insurance);
   if (vac > 50) warnings.push("Vacancy is above 50%. That may be intentional, but it will heavily reduce cash flow.");
   if (vac > 100) errors.vacancyRatePct = "Vacancy must be between 0 and 100%.";
   if (mgmt > 25) warnings.push("Management fee is above 25%. Verify this is not a dollar amount.");
   if (mgmt > 100) errors.mgmtFeePct = "Management fee must be between 0 and 100%.";
+  if (insurance > 1000) warnings.push("Insurance is entered monthly. If this is an annual premium, divide it by 12.");
   if (downPct > 100) errors.downPct = "Down payment must be 100% or less.";
   if (ratePct > 20) warnings.push("Interest rate is above 20%. Verify this is an annual percentage, not a monthly payment.");
   if (termYears > 50) warnings.push("Loan term is above 50 years. Verify the term before relying on the mortgage payment.");
@@ -3364,6 +3461,39 @@ const getSourceFooter = (meta) => {
     `Rent estimate: ${safeSourceLabel(sources.rentEstimate, "RentMax rent signals") || (meta?.compsCount > 0 ? "nearby rental comps" : meta?.manual ? "User-entered values" : "Source unavailable")}`,
     `Assumptions: ${safeSourceLabel(sources.assumptions, "RentMax assumptions") || (meta?.manual ? "User-entered values" : "AI-generated estimate")}`,
     `Date generated: ${formatDate(generatedAt, { dateStyle: "medium", timeStyle: "short" })}`,
+  ];
+};
+
+const getSummarySourceRows = (meta, generatedAt) => {
+  const sources = meta?.sources || {};
+  const triedExternal = Boolean(meta && !meta.manual);
+  const propertySource =
+    meta?.manual
+      ? "Manual input"
+      : sources.propertyData
+        ? safeSourceLabel(sources.propertyData, "RentMax property data")
+        : meta?.source
+          ? safeSourceLabel(meta.source, "RentMax market data")
+          : triedExternal && meta?.dataAvailability?.propertyData === false
+            ? "Source unavailable"
+            : "Manual input";
+  const rentSource =
+    meta?.manual
+      ? "Manual input"
+      : sources.rentEstimate
+        ? safeSourceLabel(sources.rentEstimate, "RentMax rent signals")
+        : meta?.compsCount > 0
+          ? "Nearby rental comps"
+          : triedExternal && meta?.dataAvailability?.rentComps === false
+            ? "Source unavailable"
+            : "Manual input";
+  const finalGeneratedAt = generatedAt || meta?.generatedAt || new Date().toISOString();
+
+  return [
+    { label: "Property data", value: propertySource || "Manual input" },
+    { label: "Rent estimate", value: rentSource || "Manual input" },
+    { label: "Assumptions", value: "Based on reviewed inputs" },
+    { label: "Generated", value: formatDate(finalGeneratedAt, { dateStyle: "medium", timeStyle: "short" }) },
   ];
 };
 
@@ -3396,7 +3526,7 @@ const FIELD_LABELS = {
   targetRent: "Target Rent",
   vacancyRatePct: "Vacancy Rate",
   mgmtFeePct: "Management Fee",
-  insurance: "Insurance",
+  insurance: "Insurance / month",
   hoa: "HOA",
   maintenance: "Maintenance",
   mortgagePI: "Mortgage P&I",
@@ -3670,7 +3800,7 @@ function PropertyLookupFallback({ value, onChange, onContinue, onRetry, isLoadin
     ["targetRent", "Estimated rent", "", "numeric"],
     ["purchasePrice", "Estimated purchase price", "wide", "numeric"],
     ["propertyTaxAnnual", "Taxes", "", "numeric"],
-    ["insurance", "Insurance", "", "numeric"],
+    ["insurance", "Insurance / month", "", "numeric"],
     ["hoa", "HOA", "", "numeric"],
     ["maintenance", "Repairs / maintenance", "", "numeric"],
   ];
@@ -3706,7 +3836,7 @@ function PropertyLookupFallback({ value, onChange, onContinue, onRetry, isLoadin
   );
 }
 
-function StructuredAISummary({ summary, metrics, warning, sourceLines, emptyActions = [] }) {
+function StructuredAISummary({ summary, metrics, calc, warning, sourceRows = [], emptyActions = [] }) {
   const normalized = normalizeAiPayload(summary);
   if (!normalized) {
     return (
@@ -3717,36 +3847,92 @@ function StructuredAISummary({ summary, metrics, warning, sourceLines, emptyActi
       />
     );
   }
-  const keyMetrics = Array.isArray(normalized.keyMetrics) && normalized.keyMetrics.length ? normalized.keyMetrics : metrics;
+  const fallbackMetrics = Array.isArray(normalized.keyMetrics) && normalized.keyMetrics.length ? normalized.keyMetrics : metrics;
   const strengths = Array.isArray(normalized.strengths) ? normalized.strengths.filter(Boolean) : [];
   const risks = Array.isArray(normalized.risks) ? normalized.risks.filter(Boolean) : [];
   const nextSteps = Array.isArray(normalized.nextSteps) ? normalized.nextSteps.filter(Boolean) : [];
+  const hasCalc = calc && typeof calc === "object";
+  const cashFlow = Number(calc?.monthlyCashFlow);
+  const hasCashFlow = Number.isFinite(cashFlow);
+  const dealLead = hasCashFlow
+    ? cashFlow < 0
+      ? `This property is projected to lose ${fmtUSD(Math.abs(cashFlow))}/month.`
+      : cashFlow > 0
+        ? `This property is projected to produce ${fmtUSD(cashFlow)}/month.`
+        : "This property is projected to break even each month."
+    : normalized.dealSummary || normalized.summary || "Summary unavailable.";
+  const dealExplanation = hasCalc
+    ? cashFlow < 0
+      ? `At the current rent of ${fmtUSD(calc.rentMid)}/month, the property does not cover vacancy, operating expenses, management, and debt service.`
+      : cashFlow > 0
+        ? `At the current rent of ${fmtUSD(calc.rentMid)}/month, the property covers vacancy, operating expenses, management, and debt service.`
+        : `At the current rent of ${fmtUSD(calc.rentMid)}/month, the property is right around break-even after vacancy, operating expenses, management, and debt service.`
+    : normalized.summary || "";
+  const summaryMetricCards = hasCalc
+    ? [
+        { label: "Monthly rent", value: fmtUSD(calc.rentMid), hint: "Reviewed target rent" },
+        { label: "Operating expenses", value: fmtUSD(calc.monthlyOperatingExpenses), hint: "Before vacancy and management" },
+        { label: "Mortgage payment", value: fmtUSD(calc.monthlyDebtService), hint: "Monthly debt service" },
+        { label: "Net cash flow", value: fmtUSD(calc.monthlyCashFlow), hint: "After all monthly costs", tone: calc.monthlyCashFlow >= 0 ? "pos" : "neg" },
+        { label: "Cap rate", value: calc.capRate === null ? "-" : fmtPct(calc.capRate), hint: "Before mortgage" },
+        { label: "Cash-on-cash", value: calc.cashOnCash === null ? "-" : fmtPct(calc.cashOnCash), hint: "Annual cash flow vs. cash invested" },
+      ]
+    : (fallbackMetrics || []).slice(0, 6).map((row) => ({ ...row, hint: "" }));
+  const fmtDeduction = (value) => (Number(value) > 0 ? `-${fmtUSD(value)}` : fmtUSD(0));
+  const cashFlowRows = hasCalc ? [
+    { label: "Monthly rent", value: fmtUSD(calc.rentMid) },
+    { label: "Vacancy loss", value: fmtDeduction(calc.vacancy) },
+    { label: "Operating expenses", value: fmtDeduction(calc.monthlyOperatingExpenses) },
+    { label: "Management fee", value: fmtDeduction(calc.mgmtFee) },
+    { label: "Mortgage payment", value: fmtDeduction(calc.monthlyDebtService) },
+  ] : [];
 
   return (
     <div className="structuredSummary">
       {warning ? <div className="summaryWarning">{warning}</div> : null}
-      <div className="structuredSummaryGrid">
-        <div className="structuredCard structuredCardWide">
-          <h4 className="structuredTitle">Deal Summary</h4>
-          <p className="structuredText">{normalized.dealSummary || normalized.summary || "Summary unavailable."}</p>
+      <div className="structuredCard structuredCardWide">
+        <h4 className="structuredTitle">Deal Summary</h4>
+        <p className="dealSummaryLead">{dealLead}</p>
+        {dealExplanation ? <p className="dealSummaryExplanation">{dealExplanation}</p> : null}
+      </div>
+      <div className="summaryMetricGrid">
+        {summaryMetricCards.map((row) => (
+          <div key={row.label} className="summaryMetricCard">
+            <span className="label">{row.label}</span>
+            <span className={`summaryMetricValue ${row.tone || ""}`.trim()}>{row.value}</span>
+            {row.hint ? <span className="summaryMetricHint">{row.hint}</span> : null}
+          </div>
+        ))}
+      </div>
+      {hasCalc && (
+        <div className="summaryCashFlowCard">
+          <h4 className="structuredTitle">Cash Flow Breakdown</h4>
+          <div className="summaryCashFlowRows">
+            {cashFlowRows.map((row) => (
+              <div key={row.label} className="summaryCashFlowRow">
+                <span className="label">{row.label}</span>
+                <span>{row.value}</span>
+              </div>
+            ))}
+            <div className="summaryCashFlowRow summaryCashFlowNet">
+              <span>Net monthly cash flow</span>
+              <span className={calc.monthlyCashFlow >= 0 ? "pos" : "neg"}>{fmtUSD(calc.monthlyCashFlow)}</span>
+            </div>
+          </div>
         </div>
-        <div className="structuredCard">
-          <h4 className="structuredTitle">Key Metrics</h4>
-          <table className="structuredMetrics">
-            <tbody>
-              {keyMetrics.map((row) => (
-                <tr key={row.label}>
-                  <td>{row.label}</td>
-                  <td>{row.value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      )}
+      {strengths.length ? (
         <div className="structuredCard">
           <h4 className="structuredTitle">Strengths</h4>
-          {strengths.length ? <ul className="structuredList">{strengths.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="structuredText">No strengths were identified from the available data.</p>}
+          <ul className="structuredList">{strengths.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>
+      ) : (
+        <div className="structuredCard summaryTakeawayCard">
+          <h4 className="structuredTitle">Current takeaway</h4>
+          <p className="structuredText">The property may still have location or appreciation upside, but based on the numbers entered, it does not currently show strong cash flow.</p>
+        </div>
+      )}
+      <div className="summaryInsightGrid">
         <div className="structuredCard">
           <h4 className="structuredTitle">Risks</h4>
           {risks.length ? <ul className="structuredList">{risks.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="structuredText">No material risks were identified from the available data.</p>}
@@ -3756,9 +3942,13 @@ function StructuredAISummary({ summary, metrics, warning, sourceLines, emptyActi
           {nextSteps.length ? <ul className="structuredList">{nextSteps.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="structuredText">Verify inputs, save the report, and compare against another property.</p>}
         </div>
       </div>
-      <div className="sourceFooter">
-        {(sourceLines || []).map((line) => <span key={line}>{line}</span>)}
-      </div>
+      {sourceRows.length > 0 && (
+        <div className="summarySourceRow">
+          {sourceRows.map((row) => (
+            <span key={row.label}>{row.label}: {row.value}</span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -4249,7 +4439,7 @@ function LegalPage({ page, onNavigate }) {
 function MobileUnderwritingWizard({ values, setField, setFieldExternal, step, onStepChange, errors, readOnly, areaLabel, onRunAnalysis }) {
   const steps = [
     { title: "Property basics", fields: [["beds", "Beds", "numeric"], ["baths", "Baths", "decimal"], ["sqft", areaLabel, "numeric"], ["targetRent", "Estimated rent", "numeric"]] },
-    { title: "Income & expenses", fields: [["vacancyRatePct", "Vacancy rate %", "numeric"], ["mgmtFeePct", "Management fee %", "numeric"], ["insurance", "Insurance", "numeric"], ["hoa", "HOA", "numeric"], ["maintenance", "Repairs / maintenance", "numeric"], ["propertyTaxAnnual", "Taxes", "numeric"], ["mortgagePI", "Mortgage P&I", "numeric"]] },
+    { title: "Income & expenses", fields: [["vacancyRatePct", "Vacancy rate %", "numeric"], ["mgmtFeePct", "Management fee %", "numeric"], ["insurance", "Insurance / month", "numeric"], ["hoa", "HOA", "numeric"], ["maintenance", "Repairs / maintenance", "numeric"], ["propertyTaxAnnual", "Taxes", "numeric"], ["mortgagePI", "Mortgage P&I", "numeric"]] },
     { title: "Financing & assumptions", fields: [["purchasePrice", "Purchase price", "numeric"], ["downPct", "Down %", "numeric"], ["ratePct", "Rate %", "decimal"], ["termYears", "Term (years)", "numeric"], ["pmiAnnualPct", "PMI % (annual)", "decimal"], ["closingCostPct", "Closing %", "decimal"], ["capexAnnual", "CapEx (annual)", "numeric"]] },
   ];
   const active = steps[step] || steps[0];
@@ -8107,7 +8297,7 @@ export default function App() {
     const jobId = startJob("export", "Export report CSV", { format: "csv" });
     const h = [
       "Address","Beds","Baths","SqFt","TargetRent","VacancyRatePct","MgmtFeePct",
-      "Insurance","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
+      "InsuranceMonthly","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
       "PurchasePrice","DownPct","RatePct","TermYears","PMIAnnualPct","ClosingCostPct",
       "SuggestedRentLow","SuggestedRentMid","SuggestedRentHigh",
       "VacancyMonthly","MgmtFeeMonthly","EffectiveRentMid",
@@ -8797,46 +8987,16 @@ export default function App() {
     setFieldExternal(key, String(e.target.value).replace(/,/g,""));
   };
 
-  const summaryLines = useMemo(() => {
-    if (!aiSummary) return [];
-    return String(aiSummary)
-      .split(/\n+/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => line.replace(/\*\*/g, ""));
-  }, [aiSummary]);
-  const summarySignals = useMemo(() => {
-    const signals = [];
-    if (Number.isFinite(calc.monthlyCashFlow)) {
-      const label = calc.monthlyCashFlow >= 0 ? "Positive cash flow" : "Negative cash flow";
-      signals.push({ label, value: `${fmtUSD(calc.monthlyCashFlow)} / mo` });
-    }
-    if (calc.breakEvenRent != null) {
-      signals.push({ label: "Break-even rent", value: fmtUSD(calc.breakEvenRent) });
-    }
-    if (calc.breakEvenOcc != null) {
-      signals.push({ label: "Break-even occupancy", value: fmtPct(calc.breakEvenOcc * 100) });
-    }
-    if (calc.cashOnCash != null) {
-      signals.push({ label: "Cash-on-cash", value: fmtPct(calc.cashOnCash) });
-    }
-    if (autofillMeta?.compsCount != null) {
-      signals.push({ label: "Comps matched", value: String(autofillMeta.compsCount) });
-    }
-    if (autofillMeta?.status) {
-      signals.push({ label: "Listing status", value: String(autofillMeta.status) });
-    }
-    return signals.slice(0, 7);
-  }, [autofillMeta, calc]);
   const structuredSummaryMetrics = useMemo(() => ([
     { label: "Monthly rent", value: fmtUSD(calc.rentMid) },
-    { label: "Monthly expenses", value: fmtUSD(calc.monthlyOperatingExpenses) },
+    { label: "OpEx before vacancy/mgmt", value: fmtUSD(calc.monthlyOperatingExpenses) },
     { label: "Mortgage payment", value: fmtUSD(calc.monthlyDebtService) },
     { label: "Monthly cash flow", value: fmtUSD(calc.monthlyCashFlow) },
     { label: "Cap rate", value: calc.capRate === null ? "-" : fmtPct(calc.capRate) },
     ...(calc.cashOnCash === null ? [] : [{ label: "Cash-on-cash", value: fmtPct(calc.cashOnCash) }]),
   ]), [calc]);
   const reportSourceLines = useMemo(() => getSourceFooter(autofillMeta), [autofillMeta]);
+  const summarySourceRows = useMemo(() => getSummarySourceRows(autofillMeta, analysisGeneratedAt), [autofillMeta, analysisGeneratedAt]);
   const incompleteDataWarning = autofillMeta?.manual || autofillMeta?.dataAvailability?.propertyData === false
     ? "Some values are estimated because full property data was unavailable."
     : "";
@@ -8848,7 +9008,7 @@ export default function App() {
     return flags;
   }, [calc]);
 
-  const renderSummaryLine = (line, idx) => {
+  const _renderSummaryLine = (line, idx) => {
     const isBullet = line.startsWith("-") || line.startsWith("•");
     const cleaned = line.replace(/^[-•]\s*/, "");
     const parts = cleaned.split(/:\s+/, 2);
@@ -8948,7 +9108,8 @@ export default function App() {
   }, [comparisonPortfolio]);
   const incomeExpenseChartData = useMemo(() => ([
     { name: "Monthly rent", amount: Math.round(calc.rentMid || 0) },
-    { name: "Expenses", amount: Math.round(calc.monthlyOperatingExpenses || 0) },
+    { name: "Vacancy + Mgmt", amount: Math.round((calc.vacancy || 0) + (calc.mgmtFee || 0)) },
+    { name: "OpEx", amount: Math.round(calc.monthlyOperatingExpenses || 0) },
     { name: "Mortgage", amount: Math.round(calc.monthlyDebtService || 0) },
     { name: "Cash flow", amount: Math.round(calc.monthlyCashFlow || 0) },
   ]), [calc]);
@@ -9975,8 +10136,9 @@ export default function App() {
                   <StructuredAISummary
                     summary={aiSummaryData || aiSummary}
                     metrics={structuredSummaryMetrics}
+                    calc={calc}
                     warning={incompleteDataWarning}
-                    sourceLines={reportSourceLines}
+                    sourceRows={summarySourceRows}
                     emptyActions={[
                       { label: "Start Analysis", primary: true, onClick: () => setRentmaxTab("input") },
                       { label: "Enter property details manually", onClick: () => {
@@ -9985,16 +10147,6 @@ export default function App() {
                       } },
                     ]}
                   />
-                )}
-                {analysisReady && summarySignals.length > 0 && (
-                  <div className="summarySignals">
-                    {summarySignals.map((signal, idx) => (
-                      <div key={`${signal.label}-${idx}`} className="summarySignal">
-                        <span className="summarySignalLabel">{signal.label}</span>
-                        <span className="summarySignalValue">{signal.value}</span>
-                      </div>
-                    ))}
-                  </div>
                 )}
                 {aiSummaryError && <div className="summaryError">{aiSummaryError}</div>}
               </div>
@@ -10269,7 +10421,8 @@ export default function App() {
       </div>
       <div className="draftMetricList">
         <div className="draftMetricRow"><span className="label">Monthly rent</span><strong>{fmtUSD(draftCalc.rentMid)}</strong></div>
-        <div className="draftMetricRow"><span className="label">Operating expenses</span><strong>{fmtUSD(draftCalc.monthlyOperatingExpenses)}</strong></div>
+        <div className="draftMetricRow"><span className="label">OpEx before vacancy/mgmt</span><strong>{fmtUSD(draftCalc.monthlyOperatingExpenses)}</strong></div>
+        <div className="draftMetricRow"><span className="label">Vacancy + management</span><strong>{fmtUSD(draftCalc.vacancy + draftCalc.mgmtFee)}</strong></div>
         <div className="draftMetricRow"><span className="label">Mortgage / debt</span><strong>{fmtUSD(draftCalc.monthlyDebtService)}</strong></div>
         <div className="draftMetricRow">
           <span className="label">Draft cash flow</span>
@@ -10505,9 +10658,14 @@ export default function App() {
                 <div className="metricHint">Reviewed target rent</div>
               </div>
               <div className="metricCard">
-                <div className="label">Monthly expenses</div>
+                <div className="label">Operating expenses</div>
                 <div className="metricValue">{fmtUSD(calc.monthlyOperatingExpenses)}</div>
-                <div className="metricHint">Taxes, insurance, HOA, repairs, reserves</div>
+                <div className="metricHint">Before vacancy and management</div>
+              </div>
+              <div className="metricCard">
+                <div className="label">Vacancy + management</div>
+                <div className="metricValue">{fmtUSD(calc.vacancy + calc.mgmtFee)}</div>
+                <div className="metricHint">{fmtPct(calc.vacPct)} vacancy + {fmtPct(calc.mgmtPct)} management</div>
               </div>
               <div className="metricCard">
                 <div className="label">Mortgage payment</div>
@@ -10517,7 +10675,29 @@ export default function App() {
               <div className="metricCard">
                 <div className="label">Net monthly cash flow</div>
                 <div className={`metricValue ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</div>
-                <div className="metricHint">Rent minus expenses and mortgage</div>
+                <div className="metricHint">After vacancy, management, OpEx, and debt</div>
+              </div>
+              <div className="cashFlowBridge" aria-label="Monthly cash flow breakdown">
+                <div className="cashFlowStep">
+                  <span className="label">Monthly rent</span>
+                  <span className="cashFlowAmount">{fmtUSD(calc.rentMid)}</span>
+                </div>
+                <div className="cashFlowStep">
+                  <span className="label">Vacancy</span>
+                  <span className="cashFlowAmount neg">-{fmtUSD(calc.vacancy)}</span>
+                </div>
+                <div className="cashFlowStep">
+                  <span className="label">Management</span>
+                  <span className="cashFlowAmount neg">-{fmtUSD(calc.mgmtFee)}</span>
+                </div>
+                <div className="cashFlowStep">
+                  <span className="label">OpEx + mortgage</span>
+                  <span className="cashFlowAmount neg">-{fmtUSD(calc.monthlyOperatingExpenses + calc.monthlyDebtService)}</span>
+                </div>
+                <div className="cashFlowStep cashFlowStepFinal">
+                  <span className="label">Cash flow</span>
+                  <span className={`cashFlowAmount ${calc.monthlyCashFlow >= 0 ? "pos" : "neg"}`}>{fmtUSD(calc.monthlyCashFlow)}</span>
+                </div>
               </div>
               <div className="metricCard">
                 <div className="label">Annual cash flow</div>
@@ -10579,7 +10759,7 @@ export default function App() {
               <div className="row"><span className="label">Mgmt Fee (monthly)</span><span>-{fmtUSD(calc.mgmtFee)}</span></div>
               <div className="row"><span className="label">Effective Rent</span><span>{fmtUSD(calc.effectiveRentMid)}</span></div>
               <div className="row"><span className="label">Property Tax (monthly)</span><span>-{fmtUSD(calc.taxMonthly)}</span></div>
-              <div className="row"><span className="label">Insurance / HOA / repairs / reserves</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
+              <div className="row"><span className="label">Insurance / month, HOA, repairs, reserves</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
               <div className="row"><span className="label">Principal + interest</span><span>-{fmtUSD(calc.monthlyPI)}</span></div>
               {calc.monthlyPMI > 0 && <div className="row"><span className="label">PMI (monthly)</span><span>-{fmtUSD(calc.monthlyPMI)}</span></div>}
             </details>

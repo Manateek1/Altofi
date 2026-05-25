@@ -83,6 +83,27 @@ describe("runCalc", () => {
     expect(result.cashOnCash).toBeNull();
   });
 
+  it("keeps vacancy and management separate from operating expenses in cash-flow math", () => {
+    const result = runCalc({
+      targetRent: "3000",
+      vacancyRatePct: "5",
+      mgmtFeePct: "8",
+      propertyTaxAnnual: "4800",
+      insurance: "158",
+      hoa: "100",
+      maintenance: "200",
+      capexAnnual: "0",
+      mortgagePI: "2594",
+      useLoan: "0",
+    });
+
+    closeTo(result.vacancy, 150);
+    closeTo(result.mgmtFee, 240);
+    closeTo(result.monthlyOperatingExpenses, 858);
+    closeTo(result.monthlyDebtService, 2594);
+    closeTo(result.monthlyCashFlow, 3000 - 150 - 240 - 858 - 2594);
+  });
+
   it("subtracts capex reserves from monthly cash flow", () => {
     const result = runCalc({
       targetRent: "2000",
