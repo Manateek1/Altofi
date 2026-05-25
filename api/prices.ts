@@ -39,6 +39,10 @@ const metalsCache: {
   previous?: Record<string, number>;
   previousDate?: string;
 } = {};
+const cryptoCache: {
+  assets?: Asset[];
+  cachedAt?: number;
+} = {};
 
 const TRACKED = {
   crypto: [
@@ -141,6 +145,12 @@ function mockDayPct(symbol: string, dateKey: string): number {
 }
 
 async function fetchCrypto(): Promise<Asset[]> {
+  if (cryptoCache.assets && cryptoCache.cachedAt) {
+    if (Date.now() - cryptoCache.cachedAt < CACHE_TTL_MS) {
+      return cryptoCache.assets;
+    }
+  }
+
   const ids = TRACKED.crypto.map((item) => item.id).join(",");
   const url =
     `https://api.coingecko.com/api/v3/simple/price?ids=${ids}` +
@@ -150,7 +160,7 @@ async function fetchCrypto(): Promise<Asset[]> {
     throw new Error("CoinGecko request failed");
   }
   const data = await response.json();
-  return TRACKED.crypto.map((item) => {
+  const assets = TRACKED.crypto.map((item) => {
     const entry = data[item.id];
     return {
       type: "crypto",
@@ -160,6 +170,9 @@ async function fetchCrypto(): Promise<Asset[]> {
       dayPct: entry?.usd_24h_change ?? null,
     };
   });
+  cryptoCache.assets = assets;
+  cryptoCache.cachedAt = Date.now();
+  return assets;
 }
 
 function pickLatestSeriesKeys(
