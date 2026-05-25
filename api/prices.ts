@@ -161,6 +161,7 @@ async function fetchCrypto(): Promise<Asset[]> {
     throw new Error("CoinGecko request failed");
   }
   const data = await response.json();
+  const assets = TRACKED.crypto.map((item) => {
   const assets: Asset[] = TRACKED.crypto.map((item) => {
     const entry = data[item.id];
     return {
