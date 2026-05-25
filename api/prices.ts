@@ -44,6 +44,7 @@ const cryptoCache: {
   cachedAt?: number;
 } = {};
 
+
 const TRACKED = {
   crypto: [
     { id: "bitcoin", symbol: "BTC", name: "Bitcoin" },
@@ -161,6 +162,7 @@ async function fetchCrypto(): Promise<Asset[]> {
   }
   const data = await response.json();
   const assets = TRACKED.crypto.map((item) => {
+  const assets: Asset[] = TRACKED.crypto.map((item) => {
     const entry = data[item.id];
     return {
       type: "crypto",
@@ -170,6 +172,7 @@ async function fetchCrypto(): Promise<Asset[]> {
       dayPct: entry?.usd_24h_change ?? null,
     };
   });
+
   cryptoCache.assets = assets;
   cryptoCache.cachedAt = Date.now();
   return assets;
@@ -255,30 +258,35 @@ async function fetchStock(
 
 async function fetchStocks(asOfIso: string, errors: string[]): Promise<Asset[]> {
   const apiKey = process.env.ALPHAVANTAGE_API_KEY;
-  return Promise.all(
-    TRACKED.stocks.map(async (stock) => {
-      try {
-        const asset = await fetchStock(stock.symbol, stock.name, apiKey, asOfIso);
-        if (asset.name?.includes("(mocked)")) {
-          errors.push(
-            `Alpha Vantage unavailable for ${stock.symbol}; using mocked change.`
-          );
+  const results: Asset[] = new Array(TRACKED.stocks.length);
+  let i = 0;
+
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      while (i < TRACKED.stocks.length) {
+        const index = i++;
+        const stock = TRACKED.stocks[index];
+        try {
+          const asset = await fetchStock(stock.symbol, stock.name, apiKey, asOfIso);
+          if (asset.name?.includes("(mocked)")) {
+            errors.push(`Alpha Vantage unavailable for ${stock.symbol}; using mocked change.`);
+          }
+          results[index] = asset;
+        } catch (error) {
+          errors.push(`Alpha Vantage error for ${stock.symbol}.`);
+          results[index] = {
+            type: "stock",
+            symbol: stock.symbol,
+            name: `${stock.name} (mocked)`,
+            price: 0,
+            dayPct: mockDayPct(stock.symbol, asOfIso.slice(0, 10)),
+          };
         }
-        return asset;
-      } catch (error) {
-        errors.push(`Alpha Vantage error for ${stock.symbol}.`);
-        const mockPct = mockDayPct(stock.symbol, asOfIso.slice(0, 10));
-        const asset: Asset = {
-          type: "stock",
-          symbol: stock.symbol,
-          name: `${stock.name} (mocked)`,
-          price: 0,
-          dayPct: mockPct,
-        };
-        return asset;
       }
     })
   );
+
+  return results;
 }
 
 function extractMetalsFromTimeseries(

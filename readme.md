@@ -23,8 +23,12 @@ RentMax AI is a real estate rental analysis and underwriting tool built with Rea
 ## Tech Stack
 
 - **Frontend**: React, Vite
+- **Backend/Infrastructure**: Node.js (v22), Vercel Serverless Functions
+- **Database / Auth**: Supabase
+- **State Management**: Immer
 - **Charts**: Recharts
-- **API integrations**: OpenAI API, RapidAPI (Property Data)
+- **API integrations**: OpenAI API, RapidAPI (Property Data), Stripe (Payments), Resend (Email)
+- **Analytics & Performance**: Vercel Analytics, Vercel Speed Insights
 - **Tooling**: ESLint, Playwright (e2e tests), Vitest (unit tests)
 - **Package Manager**: pnpm
 
