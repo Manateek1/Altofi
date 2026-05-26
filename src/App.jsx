@@ -1186,13 +1186,14 @@ function Styles() {
       }
       .rentmaxShell.loading .rentmaxContent { filter: blur(2px); pointer-events: none; }
       .rentmaxOverlay {
-        position: absolute;
+        position: fixed;
         inset: 0;
         display: grid;
         place-items: center;
         background: rgba(244, 243, 239, 0.6);
-        z-index: 2;
-        border-radius: 24px;
+        z-index: 80;
+        padding: 16px;
+        border-radius: 0;
         backdrop-filter: none;
       }
       .theme-dark .rentmaxOverlay { background: rgba(10, 15, 22, 0.7); }
@@ -2370,6 +2371,30 @@ function Styles() {
       .fieldStack .selectSm { width: 100%; }
       .fieldHelp { color: var(--muted); font-size: 12px; margin-top: -6px; }
       .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+      .segmentedControl {
+        display: inline-flex;
+        gap: 4px;
+        margin-top: 14px;
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .segmentBtn {
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-weight: 750;
+        padding: 9px 12px;
+      }
+      .segmentBtn.active {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 10px 18px -16px rgba(45,90,76,0.72);
+      }
+      .segmentBtn:disabled { cursor: not-allowed; opacity: 0.65; }
       .financeSummaryGrid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2401,6 +2426,7 @@ function Styles() {
         gap: 16px;
       }
       .draftMetricList { display: grid; gap: 10px; }
+      .livePreviewGrid { display: grid; gap: 10px; }
       .draftMetricRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
       .draftMetricRow strong { font-size: 18px; }
       .draftBarMeta {
@@ -3357,13 +3383,13 @@ const buildManualAiSummary = (values, calc, partialRent = false) => ({
   assumptions: "Manual and estimated values are clearly labeled because external property data was unavailable.",
 });
 
-const buildGeneratedSummary = (values, calc, meta = null) => {
+const buildGeneratedSummary = (values, calc) => {
   const cashFlowPositive = calc.monthlyCashFlow >= 0;
   const hasFinancing = calc.monthlyDebtService > 0;
   const hasPurchase = toNum(values.purchasePrice) > 0;
   const dealSummary = cashFlowPositive
-    ? `This property is projected to produce ${fmtUSD(calc.monthlyCashFlow)} in monthly cash flow after vacancy, operating expenses, reserves, and debt service.`
-    : `This property is projected to run ${fmtUSD(Math.abs(calc.monthlyCashFlow))} short each month after vacancy, operating expenses, reserves, and debt service.`;
+    ? `This property is projected to produce ${fmtUSD(calc.monthlyCashFlow)} in monthly cash flow after vacancy, operating expenses, other monthly costs, and debt service.`
+    : `This property is projected to run ${fmtUSD(Math.abs(calc.monthlyCashFlow))} short each month after vacancy, operating expenses, other monthly costs, and debt service.`;
   const risks = [];
   if (!cashFlowPositive) risks.push("Cash flow is negative with the current rent and expense assumptions.");
   if (!hasPurchase) risks.push("Purchase price is missing, so cap rate and equity projection are limited.");
@@ -3383,7 +3409,6 @@ const buildGeneratedSummary = (values, calc, meta = null) => {
     strengths: [
       ...(cashFlowPositive ? ["Projected monthly cash flow is positive."] : []),
       ...(calc.capRate != null && calc.capRate >= 5 ? ["Cap rate is in a reasonable range for a first-pass rental screen."] : []),
-      ...(meta?.compsCount ? [`Autofill found ${meta.compsCount} comparable rent signal${meta.compsCount === 1 ? "" : "s"}.`] : []),
     ],
     risks: risks.length ? risks : ["No major red flags from the entered numbers. Still verify rent, taxes, insurance, and repairs before deciding."],
     nextSteps: [
@@ -3391,7 +3416,7 @@ const buildGeneratedSummary = (values, calc, meta = null) => {
       "Replace estimates with actual tax, insurance, HOA, and repair quotes.",
       "Check financing terms before relying on cash-on-cash return.",
     ],
-    assumptions: "Cash flow subtracts vacancy, management, operating expenses, CapEx reserve, PMI, and mortgage/debt payment. Purchase price is not treated as a monthly expense.",
+    assumptions: "Cash flow subtracts vacancy, management, operating expenses, other monthly costs, and mortgage/debt payment. Purchase price is not treated as a monthly expense.",
   };
 };
 
@@ -3412,9 +3437,8 @@ const validateAnalysisValues = (values, calc) => {
     "downPct",
     "ratePct",
     "termYears",
-    "pmiAnnualPct",
     "closingCostPct",
-    "capexAnnual",
+    "otherMonthlyCosts",
   ];
 
   if (!String(values.address || "").trim()) errors.address = "Add the property address before generating analysis.";
@@ -3446,7 +3470,7 @@ const validateAnalysisValues = (values, calc) => {
   }
   if (!purchasePrice) warnings.push("Purchase price is missing. Cap rate and equity projection will be limited.");
   if (String(values.useLoan || "1") === "1" && purchasePrice > 0 && !calc.hasLoanInputs && !toNum(values.mortgagePI)) {
-    warnings.push("Financing is turned on, but loan details are incomplete. Add rate, term, and down payment or enter a manual mortgage payment.");
+    warnings.push("Financing is set to calculate mortgage, but loan details are incomplete. Add rate, term, and down payment or switch to manual mortgage.");
   }
   if (calc.expenseRatio != null && calc.expenseRatio > 65) warnings.push("Expenses are more than 65% of rent. Check for annual amounts entered as monthly amounts.");
 
@@ -3461,39 +3485,6 @@ const getSourceFooter = (meta) => {
     `Rent estimate: ${safeSourceLabel(sources.rentEstimate, "RentMax rent signals") || (meta?.compsCount > 0 ? "nearby rental comps" : meta?.manual ? "User-entered values" : "Source unavailable")}`,
     `Assumptions: ${safeSourceLabel(sources.assumptions, "RentMax assumptions") || (meta?.manual ? "User-entered values" : "AI-generated estimate")}`,
     `Date generated: ${formatDate(generatedAt, { dateStyle: "medium", timeStyle: "short" })}`,
-  ];
-};
-
-const getSummarySourceRows = (meta, generatedAt) => {
-  const sources = meta?.sources || {};
-  const triedExternal = Boolean(meta && !meta.manual);
-  const propertySource =
-    meta?.manual
-      ? "Manual input"
-      : sources.propertyData
-        ? safeSourceLabel(sources.propertyData, "RentMax property data")
-        : meta?.source
-          ? safeSourceLabel(meta.source, "RentMax market data")
-          : triedExternal && meta?.dataAvailability?.propertyData === false
-            ? "Source unavailable"
-            : "Manual input";
-  const rentSource =
-    meta?.manual
-      ? "Manual input"
-      : sources.rentEstimate
-        ? safeSourceLabel(sources.rentEstimate, "RentMax rent signals")
-        : meta?.compsCount > 0
-          ? "Nearby rental comps"
-          : triedExternal && meta?.dataAvailability?.rentComps === false
-            ? "Source unavailable"
-            : "Manual input";
-  const finalGeneratedAt = generatedAt || meta?.generatedAt || new Date().toISOString();
-
-  return [
-    { label: "Property data", value: propertySource || "Manual input" },
-    { label: "Rent estimate", value: rentSource || "Manual input" },
-    { label: "Assumptions", value: "Based on reviewed inputs" },
-    { label: "Generated", value: formatDate(finalGeneratedAt, { dateStyle: "medium", timeStyle: "short" }) },
   ];
 };
 
@@ -3535,9 +3526,8 @@ const FIELD_LABELS = {
   downPct: "Down Payment %",
   ratePct: "Interest Rate %",
   termYears: "Loan Term",
-  pmiAnnualPct: "PMI %",
   closingCostPct: "Closing Cost %",
-  capexAnnual: "CapEx Annual",
+  otherMonthlyCosts: "Other monthly costs",
 };
 
 function diffSnapshots(previous, current) {
@@ -3591,13 +3581,24 @@ const DEFAULTS = {
 
   /* Finance (loan) */
   purchasePrice: "",
-  downPct: "",
-  ratePct: "",
-  termYears: "",
+  downPct: "20",
+  ratePct: "6.5",
+  termYears: "30",
   pmiAnnualPct: "",
   closingCostPct: "",
   useLoan: "1",
   capexAnnual: "0",
+  otherMonthlyCosts: "0",
+};
+
+const normalizeSavedValues = (values = {}) => {
+  const hadExplicitOther = values.otherMonthlyCosts !== undefined && values.otherMonthlyCosts !== null && String(values.otherMonthlyCosts).trim() !== "";
+  const next = { ...DEFAULTS, ...(values || {}) };
+  if (!hadExplicitOther) {
+    const legacyOther = runCalc(values || {}).otherMonthlyCosts;
+    next.otherMonthlyCosts = legacyOther > 0 ? String(Math.round(legacyOther)) : DEFAULTS.otherMonthlyCosts;
+  }
+  return next;
 };
 
 /**
@@ -3836,7 +3837,31 @@ function PropertyLookupFallback({ value, onChange, onContinue, onRetry, isLoadin
   );
 }
 
-function StructuredAISummary({ summary, metrics, calc, warning, sourceRows = [], emptyActions = [] }) {
+function DraftPreviewPanel({ values, calc, areaLabelShort }) {
+  return (
+    <aside className="draftInsightPanel livePreviewPanel" data-testid="live-preview">
+      <div>
+        <div className="sectionEyebrow">Live preview</div>
+        <h4 className="structuredTitle">Updates as you type</h4>
+        <div className="limitNote">The generated report is still locked until you click Generate Analysis.</div>
+      </div>
+      <div className="livePreviewGrid">
+        <div className="draftMetricRow"><span className="label">Beds / Baths / {areaLabelShort}</span><strong>{`${values.beds || 0} / ${values.baths || 0} / ${values.sqft || 0}`}</strong></div>
+        <div className="draftMetricRow"><span className="label">Monthly rent</span><strong>{fmtUSD(calc.rentMid)}</strong></div>
+        <div className="draftMetricRow"><span className="label">Purchase price</span><strong>{calc.purchasePrice ? fmtUSD(calc.purchasePrice) : "-"}</strong></div>
+        <div className="draftMetricRow"><span className="label">Mortgage</span><strong>{fmtUSD(calc.monthlyDebtService)}</strong></div>
+        <div className="draftMetricRow">
+          <span className="label">Cash flow</span>
+          <strong className={calc.monthlyCashFlow >= 0 ? "pos" : "neg"}>{fmtUSD(calc.monthlyCashFlow)}</strong>
+        </div>
+        <div className="draftMetricRow"><span className="label">Cap rate</span><strong>{calc.capRate === null ? "-" : fmtPct(calc.capRate)}</strong></div>
+        <div className="draftMetricRow"><span className="label">Cash-on-cash</span><strong>{calc.cashOnCash === null ? "-" : fmtPct(calc.cashOnCash)}</strong></div>
+      </div>
+    </aside>
+  );
+}
+
+function StructuredAISummary({ summary, metrics, calc, warning, emptyActions = [] }) {
   const normalized = normalizeAiPayload(summary);
   if (!normalized) {
     return (
@@ -3942,13 +3967,6 @@ function StructuredAISummary({ summary, metrics, calc, warning, sourceRows = [],
           {nextSteps.length ? <ul className="structuredList">{nextSteps.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="structuredText">Verify inputs, save the report, and compare against another property.</p>}
         </div>
       </div>
-      {sourceRows.length > 0 && (
-        <div className="summarySourceRow">
-          {sourceRows.map((row) => (
-            <span key={row.label}>{row.label}: {row.value}</span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
@@ -4007,11 +4025,11 @@ function PrintableReport({ name, values, calc, summary, warnings, sourceLines, g
         <table>
           <tbody>
             <tr><td>Gross monthly rent</td><td>{fmtUSD(calc.rentMid)}</td></tr>
-            <tr><td>Vacancy reserve</td><td>-{fmtUSD(calc.vacancy)}</td></tr>
+            <tr><td>Vacancy</td><td>-{fmtUSD(calc.vacancy)}</td></tr>
             <tr><td>Management fee</td><td>-{fmtUSD(calc.mgmtFee)}</td></tr>
             <tr><td>Effective rent</td><td>{fmtUSD(calc.effectiveRentMid)}</td></tr>
             <tr><td>Property tax</td><td>-{fmtUSD(calc.taxMonthly)}</td></tr>
-            <tr><td>Insurance / HOA / repairs / reserves</td><td>-{fmtUSD(calc.otherFixed)}</td></tr>
+            <tr><td>Insurance / HOA / repairs / other</td><td>-{fmtUSD(calc.otherFixed)}</td></tr>
             <tr><td>Monthly operating expenses</td><td>-{fmtUSD(calc.monthlyOperatingExpenses)}</td></tr>
           </tbody>
         </table>
@@ -4023,7 +4041,6 @@ function PrintableReport({ name, values, calc, summary, warnings, sourceLines, g
           <tbody>
             <tr><td>Loan amount</td><td>{calc.loanAmount ? fmtUSD(calc.loanAmount) : "-"}</td></tr>
             <tr><td>Principal + interest</td><td>-{fmtUSD(calc.monthlyPI)}</td></tr>
-            <tr><td>PMI</td><td>-{fmtUSD(calc.monthlyPMI)}</td></tr>
             <tr><td>Total mortgage/debt payment</td><td>-{fmtUSD(calc.monthlyDebtService)}</td></tr>
             <tr><td>Net monthly cash flow</td><td>{fmtUSD(calc.monthlyCashFlow)}</td></tr>
             <tr><td>Annual cash flow</td><td>{fmtUSD(calc.annualProfit)}</td></tr>
@@ -4432,54 +4449,6 @@ function LegalPage({ page, onNavigate }) {
           .
         </p>
       </section>
-    </div>
-  );
-}
-
-function MobileUnderwritingWizard({ values, setField, setFieldExternal, step, onStepChange, errors, readOnly, areaLabel, onRunAnalysis }) {
-  const steps = [
-    { title: "Property basics", fields: [["beds", "Beds", "numeric"], ["baths", "Baths", "decimal"], ["sqft", areaLabel, "numeric"], ["targetRent", "Estimated rent", "numeric"]] },
-    { title: "Income & expenses", fields: [["vacancyRatePct", "Vacancy rate %", "numeric"], ["mgmtFeePct", "Management fee %", "numeric"], ["insurance", "Insurance / month", "numeric"], ["hoa", "HOA", "numeric"], ["maintenance", "Repairs / maintenance", "numeric"], ["propertyTaxAnnual", "Taxes", "numeric"], ["mortgagePI", "Mortgage P&I", "numeric"]] },
-    { title: "Financing & assumptions", fields: [["purchasePrice", "Purchase price", "numeric"], ["downPct", "Down %", "numeric"], ["ratePct", "Rate %", "decimal"], ["termYears", "Term (years)", "numeric"], ["pmiAnnualPct", "PMI % (annual)", "decimal"], ["closingCostPct", "Closing %", "decimal"], ["capexAnnual", "CapEx (annual)", "numeric"]] },
-  ];
-  const active = steps[step] || steps[0];
-  const isLast = step >= steps.length - 1;
-
-  return (
-    <div className="mobileUnderwritingWizard">
-      <div className="wizardPanel">
-        <div className="wizardProgress" aria-hidden="true">
-          {steps.map((item, idx) => <span key={item.title} className={`wizardDot ${idx <= step ? "active" : ""}`} />)}
-        </div>
-        <div>
-          <div className="sectionEyebrow">Step {step + 1} of {steps.length}</div>
-          <h4 className="structuredTitle">{active.title}</h4>
-        </div>
-        <div className="manualGrid">
-          {active.fields.map(([key, label, inputMode]) => (
-            <label key={key} className="fieldStack">
-              <span className="label">{label}</span>
-              <input className="inputSm mono" type="text" inputMode={inputMode} value={values[key] || ""} onChange={(e) => setField(key, e.target.value, e.target.selectionStart, e.target.selectionEnd)} disabled={readOnly} />
-              {errors?.[key] ? <div className="errorInline">{errors[key]}</div> : null}
-            </label>
-          ))}
-          {isLast ? (
-            <label className="fieldStack">
-              <span className="label">Use Loan</span>
-              <select className="selectSm" value={values.useLoan} onChange={(e) => setFieldExternal("useLoan", e.target.value)} disabled={readOnly}>
-                <option value="1">Yes</option>
-                <option value="0">No</option>
-              </select>
-            </label>
-          ) : null}
-        </div>
-      </div>
-      <div className="wizardSticky">
-        <button className="btn btnSecondary" type="button" onClick={() => onStepChange(Math.max(0, step - 1))} disabled={step === 0}>Back</button>
-        <button className="btn btnPrimary" type="button" onClick={() => (isLast ? onRunAnalysis() : onStepChange(step + 1))} disabled={readOnly}>
-          {isLast ? "Generate Analysis" : "Next"}
-        </button>
-      </div>
     </div>
   );
 }
@@ -5919,7 +5888,7 @@ export default function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [view, setView] = useState("home");
   const [accountTab, setAccountTab] = useState("user");
-  const [rentmaxTab, setRentmaxTab] = useState("input");
+  const [rentmaxTab, setRentmaxTab] = useState("autofill");
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "device";
     const stored = safeStorageGet("rentmax_theme");
@@ -6031,7 +6000,6 @@ export default function App() {
   const [autofillMeta, setAutofillMeta] = useState(null);
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(!supabase);
-  const [mobileWizardStep, setMobileWizardStep] = useState(0);
 
   // Keep values as strings (sticky focus lives in Inputs.jsx)
   const [form, setForm] = useState({ ...DEFAULTS });
@@ -7579,6 +7547,7 @@ export default function App() {
       setAiSummaryError("");
       setAutofillStatus("success");
       setAnalysisNotice("Autofill is ready. Review the fields, edit anything that looks off, then generate the analysis.");
+      setRentmaxTab("underwrite");
       incrementUsage("autofill");
       logEvent("autofill.success", { address });
     } catch (err) {
@@ -7651,7 +7620,7 @@ export default function App() {
     setLookupStatus("manual");
     setLookupError("");
     setAutofillStatus("success");
-    setRentmaxTab("input");
+    setRentmaxTab("underwrite");
     logEvent("autofill.manual_continue", { address: nextValues.address });
   };
 
@@ -7704,8 +7673,9 @@ export default function App() {
   const loadScenario = (id) => {
     const item = scenariosForOrg.find((s) => s.id === id) || scenarios.find((s) => s.id === id && !s.deletedAt);
     if (!item) return;
-    setForm(item.values); setSelectedId(id); setScenarioName(item.name || "");
-    setAnalysisSnapshot({ ...(item.values || {}) });
+    const loadedValues = normalizeSavedValues(item.values || {});
+    setForm(loadedValues); setSelectedId(id); setScenarioName(item.name || "");
+    setAnalysisSnapshot({ ...loadedValues });
     setAnalysisGeneratedAt(item.updatedAt || item.createdAt || new Date().toISOString());
     setAnalysisWarnings([]);
     setAnalysisNotice("");
@@ -7715,10 +7685,11 @@ export default function App() {
     setAiSummaryError("");
     setLookupStatus(item.propertyMeta?.manual ? "manual" : item.propertyMeta ? "found" : "idle");
     setLookupError("");
-    setSelectedAddress(item.values?.address ? makeSelectedAddress(item.values.address) : null);
-    setLastSavedSnapshot(JSON.stringify(item.values));
+    setSelectedAddress(loadedValues.address ? makeSelectedAddress(loadedValues.address) : null);
+    setLastSavedSnapshot(JSON.stringify(loadedValues));
     setLastSavedAt(item.createdAt || null);
     setFormErrors({});
+    setRentmaxTab("analysis");
     if (activeField) setActiveField(activeField);
     logEvent("report.view", { id: item.id, name: item.name });
   };
@@ -7880,13 +7851,14 @@ export default function App() {
       updatedAt: new Date().toISOString(),
     }));
     if (selectedId === scenarioId) {
-      setForm(version.values);
-      setAnalysisSnapshot({ ...(version.values || {}) });
+      const restoredValues = normalizeSavedValues(version.values || {});
+      setForm(restoredValues);
+      setAnalysisSnapshot({ ...restoredValues });
       setAnalysisGeneratedAt(new Date().toISOString());
       setAnalysisWarnings([]);
       setAnalysisNotice("");
       setScenarioName(scenario.name || "");
-      setLastSavedSnapshot(JSON.stringify(version.values));
+      setLastSavedSnapshot(JSON.stringify(restoredValues));
       setLastSavedAt(new Date().toISOString());
     }
     logEvent("report.restore", { id: scenarioId, versionId });
@@ -8153,7 +8125,7 @@ export default function App() {
   };
 
   const guessMap = (headers) => {
-    const want = ["address","beds","baths","sqft","targetRent","vacancyRatePct","mgmtFeePct","insurance","hoa","maintenance","mortgagePI","propertyTaxAnnual","purchasePrice","downPct","ratePct","termYears"];
+    const want = ["address","beds","baths","sqft","targetRent","vacancyRatePct","mgmtFeePct","insurance","hoa","maintenance","mortgagePI","propertyTaxAnnual","purchasePrice","downPct","ratePct","termYears","closingCostPct","otherMonthlyCosts"];
     const m = {};
     headers.forEach(h => {
       const k = h.toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -8173,7 +8145,9 @@ export default function App() {
         (k.includes("price") ? "purchasePrice" : null) ||
         (k.includes("down") ? "downPct" : null) ||
         (k.includes("rate") ? "ratePct" : null) ||
-        (k.includes("term") ? "termYears" : null);
+        (k.includes("term") ? "termYears" : null) ||
+        (k.includes("closing") ? "closingCostPct" : null) ||
+        (k.includes("other") ? "otherMonthlyCosts" : null);
       if (hit) m[hit] = h;
     });
     if (!m.targetRent) m.targetRent = headers.find(h => /rent/i.test(h)) || headers[0];
@@ -8286,7 +8260,7 @@ export default function App() {
     }
     if (!analysisReady) {
       setAnalysisNotice("Generate the analysis before exporting.");
-      setRentmaxTab("input");
+      setRentmaxTab("financing");
       return;
     }
     const ok = consumeUsage("exports", exportLimit, () =>
@@ -8298,10 +8272,10 @@ export default function App() {
     const h = [
       "Address","Beds","Baths","SqFt","TargetRent","VacancyRatePct","MgmtFeePct",
       "InsuranceMonthly","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
-      "PurchasePrice","DownPct","RatePct","TermYears","PMIAnnualPct","ClosingCostPct",
+      "PurchasePrice","DownPct","RatePct","TermYears","ClosingCostPct","OtherMonthlyCosts",
       "SuggestedRentLow","SuggestedRentMid","SuggestedRentHigh",
       "VacancyMonthly","MgmtFeeMonthly","EffectiveRentMid",
-      "PropertyTaxMonthly","OtherFixedCosts","MonthlyPI","MonthlyPMI",
+      "PropertyTaxMonthly","OtherFixedCosts","MonthlyPI",
       "MonthlyCashFlow","AnnualProfit","NOI","CapRatePct","CashOnCashPct",
       "ExportTemplate"
     ];
@@ -8310,10 +8284,10 @@ export default function App() {
     const vals = [
       values.address, values.beds, values.baths, values.sqft, values.targetRent, values.vacancyRatePct, values.mgmtFeePct,
       values.insurance, values.hoa, values.maintenance, values.mortgagePI, values.propertyTaxAnnual,
-      values.purchasePrice, values.downPct, values.ratePct, values.termYears, values.pmiAnnualPct, values.closingCostPct,
+      values.purchasePrice, values.downPct, values.ratePct, values.termYears, values.closingCostPct, values.otherMonthlyCosts,
       Math.round(c.rentLow), Math.round(c.rentMid), Math.round(c.rentHigh),
       Math.round(c.vacancy), Math.round(c.mgmtFee), Math.round(c.effectiveRentMid),
-      Math.round(c.taxMonthly), Math.round(c.otherFixed), Math.round(c.monthlyPI), Math.round(c.monthlyPMI),
+      Math.round(c.taxMonthly), Math.round(c.otherFixed), Math.round(c.monthlyPI),
       Math.round(c.monthlyCashFlow), Math.round(c.annualProfit), Math.round(c.noi),
       c.capRate==null?"":(Math.round(c.capRate*100)/100),
       c.cashOnCash==null?"":(Math.round(c.cashOnCash*100)/100),
@@ -8337,7 +8311,7 @@ export default function App() {
     }
     if (!analysisReady) {
       setAnalysisNotice("Generate the analysis before exporting a PDF.");
-      setRentmaxTab("input");
+      setRentmaxTab("financing");
       return;
     }
     const ok = consumeUsage("exports", exportLimit, () =>
@@ -8425,8 +8399,8 @@ export default function App() {
     const steps = {
       targetRent: 25, insurance: 25, hoa: 25, maintenance: 25,
       mortgagePI: 50, propertyTaxAnnual: 100, sqft: 50, beds: 1, baths: 1,
-      purchasePrice: 1000, capexAnnual: 100, downPct: 1, ratePct: 0.125, termYears: 1,
-      vacancyRatePct: 1, mgmtFeePct: 1, pmiAnnualPct: 0.1, closingCostPct: 0.25
+      purchasePrice: 1000, otherMonthlyCosts: 25, downPct: 1, ratePct: 0.125, termYears: 1,
+      vacancyRatePct: 1, mgmtFeePct: 1, closingCostPct: 0.25
     };
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
@@ -8462,14 +8436,6 @@ export default function App() {
   const calc = useMemo(() => runCalc(analysisValues), [analysisValues]);
   const analysisReady = Boolean(analysisSnapshot);
   const analysisIsStale = analysisReady && JSON.stringify(form) !== JSON.stringify(analysisSnapshot);
-  const draftPreviewTotal = Math.max(
-    1,
-    draftCalc.rentMid,
-    draftCalc.monthlyOperatingExpenses + draftCalc.monthlyDebtService + Math.max(0, draftCalc.monthlyCashFlow)
-  );
-  const draftOpExPct = Math.min(100, Math.max(0, (draftCalc.monthlyOperatingExpenses / draftPreviewTotal) * 100));
-  const draftDebtPct = Math.min(100, Math.max(0, (draftCalc.monthlyDebtService / draftPreviewTotal) * 100));
-  const draftCashPct = Math.min(100, Math.max(0, (Math.max(0, draftCalc.monthlyCashFlow) / draftPreviewTotal) * 100));
 
   const generateAnalysis = () => {
     if (requireSignedIn("Create an account or sign in to generate analysis.")) return;
@@ -8479,7 +8445,9 @@ export default function App() {
     setAnalysisWarnings(warnings);
     if (Object.keys(errors).length > 0) {
       setAnalysisNotice("Fix the highlighted fields before generating the analysis.");
-      setRentmaxTab("input");
+      if (errors.address) setRentmaxTab("autofill");
+      else if (errors.targetRent || errors.vacancyRatePct || errors.mgmtFeePct || errors.insurance || errors.hoa || errors.maintenance || errors.propertyTaxAnnual) setRentmaxTab("underwrite");
+      else setRentmaxTab("financing");
       return;
     }
     const snapshot = { ...form };
@@ -8489,7 +8457,7 @@ export default function App() {
     setAiSummary("Generated from the reviewed RentMax AI inputs.");
     setAiSummaryError("");
     setAnalysisNotice("");
-    setRentmaxTab("output");
+    setRentmaxTab("ai-summary");
     logEvent("analysis.generate", { address: snapshot.address || "", warnings: warnings.length });
   };
 
@@ -8776,7 +8744,7 @@ export default function App() {
     const items = [
       { label: "Debt service", value: calc.monthlyPI, color: "#1E3D34" },
       { label: "Taxes", value: calc.taxMonthly, color: "#b08b5b" },
-      { label: "Ops + PMI", value: calc.otherFixed, color: "#2D5A4C" },
+      { label: "Ops + other", value: calc.otherFixed, color: "#2D5A4C" },
     ];
     const total = items.reduce((sum, item) => sum + item.value, 0);
     return {
@@ -8986,6 +8954,19 @@ export default function App() {
     clearStickyFocus();
     setFieldExternal(key, String(e.target.value).replace(/,/g,""));
   };
+  const setMortgageMode = (mode) => {
+    if (requireSignedIn()) return;
+    if (guardReadOnly()) return;
+    setForm((f) => ({
+      ...f,
+      useLoan: mode,
+      ...(mode === "1" ? {
+        downPct: String(f.downPct || "").trim() ? f.downPct : DEFAULTS.downPct,
+        ratePct: String(f.ratePct || "").trim() ? f.ratePct : DEFAULTS.ratePct,
+        termYears: String(f.termYears || "").trim() ? f.termYears : DEFAULTS.termYears,
+      } : {}),
+    }));
+  };
 
   const structuredSummaryMetrics = useMemo(() => ([
     { label: "Monthly rent", value: fmtUSD(calc.rentMid) },
@@ -8996,7 +8977,6 @@ export default function App() {
     ...(calc.cashOnCash === null ? [] : [{ label: "Cash-on-cash", value: fmtPct(calc.cashOnCash) }]),
   ]), [calc]);
   const reportSourceLines = useMemo(() => getSourceFooter(autofillMeta), [autofillMeta]);
-  const summarySourceRows = useMemo(() => getSummarySourceRows(autofillMeta, analysisGeneratedAt), [autofillMeta, analysisGeneratedAt]);
   const incompleteDataWarning = autofillMeta?.manual || autofillMeta?.dataAvailability?.propertyData === false
     ? "Some values are estimated because full property data was unavailable."
     : "";
@@ -9232,7 +9212,7 @@ export default function App() {
   const skipTour = () => setTourStep(-1);
   const nextTourStep = () => {
     if (tourStep === 0) setPage("rentmax");
-    if (tourStep === 1) setRentmaxTab("output");
+    if (tourStep === 1) setRentmaxTab("analysis");
     if (tourStep >= tourSteps.length - 1) {
       setTourStep(-1);
       return;
@@ -9276,7 +9256,17 @@ export default function App() {
 
   const breadcrumbs = (() => {
     if (view === "home") return ["Home"];
-    if (view === "rentmax") return ["RentMax AI", rentmaxTab === "input" ? "Underwriting" : rentmaxTab === "output" ? "Final Analysis" : "Visuals"];
+    if (view === "rentmax") {
+      const tabLabels = {
+        autofill: "Autofill",
+        underwrite: "Underwrite",
+        financing: "Financing",
+        "ai-summary": "AI Summary",
+        analysis: "Analysis",
+        visuals: "Visuals",
+      };
+      return ["RentMax AI", tabLabels[rentmaxTab] || "Autofill"];
+    }
     if (view === "reports") return ["RentMax AI", "Reports"];
     if (view === "insights") return ["RentMax AI", "Insights"];
     if (view === "pricing") return ["Pricing"];
@@ -9960,7 +9950,7 @@ export default function App() {
             reports={reportList}
             onLoadReport={(id) => {
               loadScenario(id);
-              setRentmaxTab("output");
+              setRentmaxTab("analysis");
               setPage("rentmax");
             }}
             onDeleteReport={deleteReportById}
@@ -10068,9 +10058,9 @@ export default function App() {
           <section className="homeHero" style={{ marginBottom: 24 }}>
             <div className="homeHeroContent">
               <div className="homeEyebrow">RentMax AI analysis</div>
-              <h2 className="homeTitle">Check the rental in three steps.</h2>
+              <h2 className="homeTitle">Check the rental in a guided flow.</h2>
               <p className="homeSubtitle">
-                Autofill what you can, review the numbers, then generate a clear cash-flow report.
+                Autofill what you can, underwrite the basics, choose financing, then generate the summary and report.
               </p>
             </div>
             <div className="homeStats">
@@ -10089,32 +10079,26 @@ export default function App() {
             </div>
           </section>
           <div className="rentmaxTabs">
-            <button
-              className={`rentmaxTab ${rentmaxTab === "input" ? "rentmaxTabActive" : ""}`}
-              type="button"
-              data-testid="rentmax-tab-input"
-              onClick={() => setRentmaxTab("input")}
-            >
-              Underwriting
-            </button>
-            <button
-              className={`rentmaxTab ${rentmaxTab === "output" ? "rentmaxTabActive" : ""}`}
-              type="button"
-              data-testid="rentmax-tab-output"
-              onClick={() => setRentmaxTab("output")}
-            >
-              Final Analysis
-            </button>
-            <button
-              className={`rentmaxTab ${rentmaxTab === "analysis" ? "rentmaxTabActive" : ""}`}
-              type="button"
-              data-testid="rentmax-tab-analysis"
-              onClick={() => setRentmaxTab("analysis")}
-            >
-              Visuals
-            </button>
+            {[
+              ["autofill", "Autofill"],
+              ["underwrite", "Underwrite"],
+              ["financing", "Financing"],
+              ["ai-summary", "AI Summary"],
+              ["analysis", "Analysis"],
+              ["visuals", "Visuals"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                className={`rentmaxTab ${rentmaxTab === id ? "rentmaxTabActive" : ""}`}
+                type="button"
+                data-testid={`rentmax-tab-${id}`}
+                onClick={() => setRentmaxTab(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          {rentmaxTab === "output" && (
+          {rentmaxTab === "ai-summary" && (
             <div className="summaryCenterWrap">
               <div className="summaryBox summaryBoxWide">
                 <div className="summaryHeader">
@@ -10128,7 +10112,7 @@ export default function App() {
                   <EmptyState
                     title="Generate the analysis when the draft is ready."
                     text="The final report will use the reviewed values, not every keystroke while you edit."
-                    actions={[{ label: "Review inputs", primary: true, onClick: () => setRentmaxTab("input") }]}
+                    actions={[{ label: "Go to financing", primary: true, onClick: () => setRentmaxTab("financing") }]}
                   />
                 ) : lookupStatus === "searching" ? (
                   <LoadingProgressCard activeStep={lookupStep} />
@@ -10138,12 +10122,11 @@ export default function App() {
                     metrics={structuredSummaryMetrics}
                     calc={calc}
                     warning={incompleteDataWarning}
-                    sourceRows={summarySourceRows}
                     emptyActions={[
-                      { label: "Start Analysis", primary: true, onClick: () => setRentmaxTab("input") },
+                      { label: "Start Analysis", primary: true, onClick: () => setRentmaxTab("autofill") },
                       { label: "Enter property details manually", onClick: () => {
                         setLookupStatus("manual");
-                        setRentmaxTab("input");
+                        setRentmaxTab("autofill");
                       } },
                     ]}
                   />
@@ -10153,15 +10136,16 @@ export default function App() {
             </div>
           )}
           <div className="grid" style={{ gridTemplateColumns: "1fr" }}>
-          {rentmaxTab === "input" && (
+          {rentmaxTab === "autofill" && (
           <section className="card">
-  <div className="sectionEyebrow">Property brief</div>
-  <h3 className="sectionTitle">Review inputs</h3>
-  <div className="sectionSub">Autofill can help, but the final analysis only updates when you click Generate Analysis.</div>
+  <div className="sectionEyebrow">Autofill</div>
+  <h3 className="sectionTitle">Start with the address</h3>
+  <div className="sectionSub">Autofill the property when possible, or continue with manual details.</div>
   <div className="workflowSteps" aria-label="Analysis workflow">
-    <span className={`workflowStep ${autofillMeta ? "complete" : ""}`}>1. Autofill or enter</span>
-    <span className="workflowStep active">2. Review fields</span>
-    <span className={`workflowStep ${analysisReady && !analysisIsStale ? "complete" : ""}`}>3. Generate analysis</span>
+    <span className="workflowStep active">1. Autofill</span>
+    <span className={`workflowStep ${form.targetRent && toNum(form.targetRent) > 0 ? "complete" : ""}`}>2. Underwrite</span>
+    <span className={`workflowStep ${draftCalc.monthlyDebtService > 0 ? "complete" : ""}`}>3. Financing</span>
+    <span className={`workflowStep ${analysisReady && !analysisIsStale ? "complete" : ""}`}>4. Summary</span>
   </div>
   <div className="sectionRule" />
   <div className="addressFieldHeader">
@@ -10238,7 +10222,7 @@ export default function App() {
       {autofillStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Autofill"}
     </button>
   </div>
-  <div className="autoHint">Autofill fills the draft fields. Edit anything you disagree with before generating the final analysis.</div>
+  <div className="autoHint">Autofill fills the draft fields. You can edit every number before generating the final analysis.</div>
   {autofillLimit !== Infinity && (
     <div className="limitNote">
       {planLabel} plan: {autofillLeft} autofills left this month.
@@ -10274,238 +10258,157 @@ export default function App() {
   )}
   {analysisNotice && <div className="summaryWarning" style={{ marginTop: 10 }}>{analysisNotice}</div>}
   {analysisIsStale && <div className="summaryWarning" style={{ marginTop: 10 }}>You changed the draft after the last analysis. Click Generate Analysis to refresh the results.</div>}
-  <div className="sectionRule" />
-  <div className="underwritingSplit">
-    <div className="underwritingMain desktopUnderwritingForm">
-      <div className="underwritingSection">
-        <div className="sectionEyebrow underwritingSectionHeader">Property and rent</div>
-        <Inputs
-          values={form}
-          setField={setField}
-          activeField={activeField}
-          selection={selection}
-          onFocusField={setActiveField}
-          errors={{ ...inlineErrors, ...formErrors }}
-          readOnly={isReadOnly}
-          areaLabel={areaLabel}
-        />
-      </div>
-      <div className="underwritingSection">
-        <div className="sectionEyebrow underwritingSectionHeader">Purchase and financing</div>
-        <div className="financeGrid">
-          <label className="fieldStack">
-            <span className="label">Purchase price</span>
-            <input
-              className="inputSm mono"
-              type="text"
-              inputMode="numeric"
-              dir="ltr"
-              value={form.purchasePrice}
-              onFocus={unmaskOnFocus("purchasePrice")}
-              onBlur={maskOnBlur("purchasePrice")}
-              onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
-              disabled={isReadOnly}
-            />
-            {formErrors.purchasePrice && <div className="errorInline">{formErrors.purchasePrice}</div>}
-          </label>
-          <label className="fieldStack">
-            <span className="label">Down payment %</span>
-            <input
-              className="inputSm mono"
-              type="text"
-              inputMode="numeric"
-              value={form.downPct}
-              onChange={(e) => setFieldExternal("downPct", e.target.value)}
-              disabled={isReadOnly}
-            />
-            {formErrors.downPct && <div className="errorInline">{formErrors.downPct}</div>}
-          </label>
-          <label className="fieldStack">
-            <span className="label">Interest rate %</span>
-            <input
-              className="inputSm mono"
-              type="text"
-              inputMode="numeric"
-              value={form.ratePct}
-              onChange={(e) => setFieldExternal("ratePct", e.target.value)}
-              disabled={isReadOnly}
-            />
-            {formErrors.ratePct && <div className="errorInline">{formErrors.ratePct}</div>}
-          </label>
-          <label className="fieldStack">
-            <span className="label">Loan term (years)</span>
-            <input
-              className="inputSm mono"
-              type="text"
-              inputMode="numeric"
-              value={form.termYears}
-              onChange={(e) => setFieldExternal("termYears", e.target.value)}
-              placeholder="30"
-              disabled={isReadOnly}
-            />
-            {formErrors.termYears && <div className="errorInline">{formErrors.termYears}</div>}
-          </label>
-          <label className="fieldStack">
-            <span className="label">PMI % (annual)</span>
-            <input
-              className="inputSm mono"
-              type="text"
-              inputMode="numeric"
-              value={form.pmiAnnualPct}
-              onChange={(e) => setFieldExternal("pmiAnnualPct", e.target.value)}
-              disabled={isReadOnly}
-            />
-            {formErrors.pmiAnnualPct && <div className="errorInline">{formErrors.pmiAnnualPct}</div>}
-          </label>
-          <label className="fieldStack">
-            <span className="label">Closing costs %</span>
-            <input
-              className="inputSm mono"
-              type="text"
-              inputMode="numeric"
-              value={form.closingCostPct}
-              onChange={(e) => setFieldExternal("closingCostPct", e.target.value)}
-              disabled={isReadOnly}
-            />
-            {formErrors.closingCostPct && <div className="errorInline">{formErrors.closingCostPct}</div>}
-          </label>
-          <label className="fieldStack">
-            <span className="label">Financing</span>
-            <select
-              className="selectSm"
-              value={form.useLoan}
-              onChange={(e) => setFieldExternal("useLoan", e.target.value)}
-              disabled={isReadOnly}
-            >
-              <option value="1">Calculate mortgage</option>
-              <option value="0">Use manual payment</option>
-            </select>
-          </label>
-          <label className="fieldStack">
-            <span className="label">CapEx reserve (annual)</span>
-            <input
-              className="inputSm mono"
-              type="text"
-              inputMode="numeric"
-              value={form.capexAnnual}
-              onFocus={unmaskOnFocus("capexAnnual")}
-              onBlur={maskOnBlur("capexAnnual")}
-              onChange={(e) => setFieldExternal("capexAnnual", e.target.value)}
-              placeholder="0"
-              disabled={isReadOnly}
-            />
-            {formErrors.capexAnnual && <div className="errorInline">{formErrors.capexAnnual}</div>}
-          </label>
-        </div>
-        <div className="financeSummaryGrid" aria-label="Financing summary">
-          <div className="financeSummaryItem">
-            <span className="label">Calculated loan amount</span>
-            <strong>{fmtUSD(draftCalc.loanAmount)}</strong>
-          </div>
-          <div className="financeSummaryItem">
-            <span className="label">Monthly principal and interest</span>
-            <strong>{fmtUSD(draftCalc.monthlyPI)}</strong>
-          </div>
-          <div className="financeSummaryItem">
-            <span className="label">Monthly debt service</span>
-            <strong>{fmtUSD(draftCalc.monthlyDebtService)}</strong>
-          </div>
-        </div>
-      </div>
-    </div>
-    <aside className="draftInsightPanel">
-      <div>
-        <div className="sectionEyebrow">Draft preview</div>
-        <h4 className="structuredTitle">What the numbers say right now</h4>
-        <div className="limitNote">This preview helps you edit. The final report is created only after Generate Analysis.</div>
-      </div>
-      <div className="draftMetricList">
-        <div className="draftMetricRow"><span className="label">Monthly rent</span><strong>{fmtUSD(draftCalc.rentMid)}</strong></div>
-        <div className="draftMetricRow"><span className="label">OpEx before vacancy/mgmt</span><strong>{fmtUSD(draftCalc.monthlyOperatingExpenses)}</strong></div>
-        <div className="draftMetricRow"><span className="label">Vacancy + management</span><strong>{fmtUSD(draftCalc.vacancy + draftCalc.mgmtFee)}</strong></div>
-        <div className="draftMetricRow"><span className="label">Mortgage / debt</span><strong>{fmtUSD(draftCalc.monthlyDebtService)}</strong></div>
-        <div className="draftMetricRow">
-          <span className="label">Draft cash flow</span>
-          <strong className={draftCalc.monthlyCashFlow >= 0 ? "pos" : "neg"}>{fmtUSD(draftCalc.monthlyCashFlow)}</strong>
-        </div>
-      </div>
-      <div className="draftBarMeta">
-        <span>Monthly rent allocation</span>
-        <span>{draftCalc.rentMid > 0 ? fmtPct(Math.min(100, draftOpExPct + draftDebtPct + draftCashPct)) : "Add rent"}</span>
-      </div>
-      <div className="draftBar" title="Operating expenses, debt, and positive cash flow as a share of monthly rent">
-        <span className="draftBarSegment" style={{ width: `${draftOpExPct}%`, background: chartBarA }} />
-        <span className="draftBarSegment" style={{ width: `${draftDebtPct}%`, background: chartBarB }} />
-        <span className="draftBarSegment" style={{ width: `${draftCashPct}%`, background: "#6ba36f" }} />
-      </div>
-      <div className="analysisList">
-        <div className="analysisRow analysisRowLeader">
-          <span className="label">Break-even rent</span>
-          <span className="analysisLeader" />
-          <span className={draftCalc.breakEvenRent === null ? "mutedValue" : ""}>
-            {draftCalc.breakEvenRent === null ? "$0" : fmtUSD(draftCalc.breakEvenRent)}
-          </span>
-        </div>
-        <div className="analysisRow analysisRowLeader">
-          <span className="label" title="Cap rate: yearly operating income before mortgage divided by purchase price.">Cap rate</span>
-          <span className="analysisLeader" />
-          <span className={draftCalc.capRate === null ? "mutedValue" : ""}>
-            {draftCalc.capRate === null ? "0.00%" : fmtPct(draftCalc.capRate)}
-          </span>
-        </div>
-        <div className="analysisRow analysisRowLeader">
-          <span className="label" title="Cash-on-cash return: yearly cash flow compared to cash invested.">Cash-on-cash</span>
-          <span className="analysisLeader" />
-          <span className={draftCalc.cashOnCash === null ? "mutedValue" : ""}>
-            {draftCalc.cashOnCash === null ? "0.00%" : fmtPct(draftCalc.cashOnCash)}
-          </span>
-        </div>
-      </div>
-      <button className="btn btnPrimary" type="button" onClick={generateAnalysis} disabled={isReadOnly}>
-        Generate Analysis
-      </button>
-    </aside>
-    <MobileUnderwritingWizard
-      values={form}
-      setField={setField}
-      setFieldExternal={setFieldExternal}
-      step={mobileWizardStep}
-      onStepChange={setMobileWizardStep}
-      errors={inlineErrors}
-      readOnly={isReadOnly}
-      areaLabel={areaLabel}
-      onRunAnalysis={generateAnalysis}
-    />
-  </div>
-  {analysisWarnings.length > 0 && (
-    <div className="warningList">
-      {analysisWarnings.map((warning) => <div key={warning} className="limitNote">{warning}</div>)}
-    </div>
-  )}
-  <div className="analysisActionBar">
-    <div>
-      <div className="label">Ready to run?</div>
-      <div className="limitNote">The report, charts, comparison values, and exports use the generated analysis snapshot.</div>
-    </div>
-    <button className="btn btnPrimary" type="button" onClick={generateAnalysis} disabled={isReadOnly}>
-      Generate Analysis
+  <div className="reportActions">
+    <button className="btn btnPrimary" type="button" onClick={() => setRentmaxTab("underwrite")}>
+      Continue to Underwrite
     </button>
   </div>
 
           </section>
           )}
 
+          {rentmaxTab === "underwrite" && (
+          <section className="card">
+            <div className="sectionEyebrow">Underwrite</div>
+            <h3 className="sectionTitle">Property, rent, and expenses</h3>
+            <div className="sectionSub">Edit the property facts and operating assumptions. The live preview updates immediately.</div>
+            {analysisIsStale && <div className="summaryWarning" style={{ marginTop: 10 }}>You changed the draft after the last analysis. Generate again from Financing when ready.</div>}
+            <div className="sectionRule" />
+            <div className="underwritingSplit">
+              <div className="underwritingMain">
+                <Inputs
+                  values={form}
+                  setField={setField}
+                  activeField={activeField}
+                  selection={selection}
+                  onFocusField={setActiveField}
+                  errors={{ ...inlineErrors, ...formErrors }}
+                  readOnly={isReadOnly}
+                  areaLabel={areaLabel}
+                />
+                <div className="reportActions">
+                  <button className="btn btnSecondary" type="button" onClick={() => setRentmaxTab("autofill")}>Back to Autofill</button>
+                  <button className="btn btnPrimary" type="button" onClick={() => setRentmaxTab("financing")}>Continue to Financing</button>
+                </div>
+              </div>
+              <DraftPreviewPanel values={form} calc={draftCalc} areaLabelShort={areaLabelShort} />
+            </div>
+          </section>
+          )}
+
+          {rentmaxTab === "financing" && (
+          <section className="card">
+            <div className="sectionEyebrow">Financing</div>
+            <h3 className="sectionTitle">Choose how mortgage is entered</h3>
+            <div className="sectionSub">Use the calculator for a quick loan estimate, or switch to manual if you already know the payment.</div>
+            <div className="segmentedControl" role="group" aria-label="Mortgage entry mode">
+              <button className={`segmentBtn ${String(form.useLoan || "1") === "1" ? "active" : ""}`} type="button" onClick={() => setMortgageMode("1")} disabled={isReadOnly}>
+                Calculate mortgage
+              </button>
+              <button className={`segmentBtn ${String(form.useLoan || "1") === "0" ? "active" : ""}`} type="button" onClick={() => setMortgageMode("0")} disabled={isReadOnly}>
+                Manual mortgage
+              </button>
+            </div>
+            <div className="sectionRule" />
+            <div className="underwritingSplit">
+              <div className="underwritingMain">
+                <div className="financeGrid">
+                  <label className="fieldStack">
+                    <span className="label">Purchase price</span>
+                    <input
+                      className="inputSm mono"
+                      type="text"
+                      inputMode="numeric"
+                      dir="ltr"
+                      value={form.purchasePrice}
+                      onFocus={unmaskOnFocus("purchasePrice")}
+                      onBlur={maskOnBlur("purchasePrice")}
+                      onChange={(e) => setFieldExternal("purchasePrice", e.target.value)}
+                      disabled={isReadOnly}
+                    />
+                    {formErrors.purchasePrice && <div className="errorInline">{formErrors.purchasePrice}</div>}
+                  </label>
+                  {String(form.useLoan || "1") === "1" ? (
+                    <>
+                      <label className="fieldStack">
+                        <span className="label">Down payment %</span>
+                        <input className="inputSm mono" type="text" inputMode="numeric" value={form.downPct} onChange={(e) => setFieldExternal("downPct", e.target.value)} disabled={isReadOnly} />
+                        {formErrors.downPct && <div className="errorInline">{formErrors.downPct}</div>}
+                      </label>
+                      <label className="fieldStack">
+                        <span className="label">Interest rate %</span>
+                        <input className="inputSm mono" type="text" inputMode="decimal" value={form.ratePct} onChange={(e) => setFieldExternal("ratePct", e.target.value)} disabled={isReadOnly} />
+                        {formErrors.ratePct && <div className="errorInline">{formErrors.ratePct}</div>}
+                      </label>
+                      <label className="fieldStack">
+                        <span className="label">Loan term (years)</span>
+                        <input className="inputSm mono" type="text" inputMode="numeric" value={form.termYears} onChange={(e) => setFieldExternal("termYears", e.target.value)} placeholder="30" disabled={isReadOnly} />
+                        {formErrors.termYears && <div className="errorInline">{formErrors.termYears}</div>}
+                      </label>
+                    </>
+                  ) : (
+                    <label className="fieldStack">
+                      <span className="label">Manual mortgage payment</span>
+                      <input className="inputSm mono" type="text" inputMode="numeric" value={form.mortgagePI} onFocus={unmaskOnFocus("mortgagePI")} onBlur={maskOnBlur("mortgagePI")} onChange={(e) => setFieldExternal("mortgagePI", e.target.value)} disabled={isReadOnly} />
+                      {formErrors.mortgagePI && <div className="errorInline">{formErrors.mortgagePI}</div>}
+                    </label>
+                  )}
+                  <label className="fieldStack">
+                    <span className="label">Closing costs %</span>
+                    <input className="inputSm mono" type="text" inputMode="decimal" value={form.closingCostPct} onChange={(e) => setFieldExternal("closingCostPct", e.target.value)} disabled={isReadOnly} />
+                    {formErrors.closingCostPct && <div className="errorInline">{formErrors.closingCostPct}</div>}
+                  </label>
+                  <label className="fieldStack">
+                    <span className="label">Other monthly costs</span>
+                    <input className="inputSm mono" type="text" inputMode="numeric" value={form.otherMonthlyCosts} onFocus={unmaskOnFocus("otherMonthlyCosts")} onBlur={maskOnBlur("otherMonthlyCosts")} onChange={(e) => setFieldExternal("otherMonthlyCosts", e.target.value)} placeholder="0" disabled={isReadOnly} />
+                    {formErrors.otherMonthlyCosts && <div className="errorInline">{formErrors.otherMonthlyCosts}</div>}
+                  </label>
+                </div>
+                <div className="financeSummaryGrid" aria-label="Financing summary">
+                  <div className="financeSummaryItem">
+                    <span className="label">Loan amount</span>
+                    <strong>{fmtUSD(draftCalc.loanAmount)}</strong>
+                  </div>
+                  <div className="financeSummaryItem">
+                    <span className="label">Principal and interest</span>
+                    <strong>{fmtUSD(draftCalc.monthlyPI)}</strong>
+                  </div>
+                  <div className="financeSummaryItem">
+                    <span className="label">Total debt payment</span>
+                    <strong>{fmtUSD(draftCalc.monthlyDebtService)}</strong>
+                  </div>
+                </div>
+                {analysisWarnings.length > 0 && (
+                  <div className="warningList">
+                    {analysisWarnings.map((warning) => <div key={warning} className="limitNote">{warning}</div>)}
+                  </div>
+                )}
+                <div className="analysisActionBar">
+                  <div>
+                    <div className="label">Ready to run?</div>
+                    <div className="limitNote">Generate Analysis creates the AI summary, report metrics, charts, and exports from this draft.</div>
+                  </div>
+                  <button className="btn btnPrimary" type="button" onClick={generateAnalysis} disabled={isReadOnly}>
+                    Generate Analysis
+                  </button>
+                </div>
+              </div>
+              <DraftPreviewPanel values={form} calc={draftCalc} areaLabelShort={areaLabelShort} />
+            </div>
+          </section>
+          )}
+
           {/* RIGHT: Actions + Finance + Results + Slider + Portfolio */}
-          {rentmaxTab === "output" && !analysisReady && (
+          {rentmaxTab === "analysis" && !analysisReady && (
           <section className="card">
             <EmptyState
               title="No generated analysis yet."
               text="Review the fields, then click Generate Analysis to create the final cash-flow report."
-              actions={[{ label: "Review inputs", primary: true, onClick: () => setRentmaxTab("input") }]}
+              actions={[{ label: "Go to financing", primary: true, onClick: () => setRentmaxTab("financing") }]}
             />
           </section>
           )}
-          {rentmaxTab === "output" && analysisReady && (
+          {rentmaxTab === "analysis" && analysisReady && (
           <section className="card">
             <div className="snapshotHeader">
               <div>
@@ -10616,7 +10519,7 @@ export default function App() {
                     <span className="muted">Choose which CSV columns map to fields</span>
                   </div>
                   <div style={{ display:"grid", gridTemplateColumns:"repeat(3, 1fr)", gap:10 }}>
-                    {["address","beds","baths","sqft","targetRent","vacancyRatePct","mgmtFeePct","insurance","hoa","maintenance","mortgagePI","propertyTaxAnnual","purchasePrice","downPct","ratePct","termYears"].map((key)=>(
+                    {["address","beds","baths","sqft","targetRent","vacancyRatePct","mgmtFeePct","insurance","hoa","maintenance","mortgagePI","propertyTaxAnnual","purchasePrice","downPct","ratePct","termYears","closingCostPct","otherMonthlyCosts"].map((key)=>(
                       <div key={key} className="row" style={{ paddingTop:0 }}>
                         <span className="label" style={{ textTransform:"none" }}>{key}</span>
                         <select className="selectSm" value={csvMap.map[key]||""}
@@ -10759,9 +10662,8 @@ export default function App() {
               <div className="row"><span className="label">Mgmt Fee (monthly)</span><span>-{fmtUSD(calc.mgmtFee)}</span></div>
               <div className="row"><span className="label">Effective Rent</span><span>{fmtUSD(calc.effectiveRentMid)}</span></div>
               <div className="row"><span className="label">Property Tax (monthly)</span><span>-{fmtUSD(calc.taxMonthly)}</span></div>
-              <div className="row"><span className="label">Insurance / month, HOA, repairs, reserves</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
+              <div className="row"><span className="label">Insurance / month, HOA, repairs, other</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
               <div className="row"><span className="label">Principal + interest</span><span>-{fmtUSD(calc.monthlyPI)}</span></div>
-              {calc.monthlyPMI > 0 && <div className="row"><span className="label">PMI (monthly)</span><span>-{fmtUSD(calc.monthlyPMI)}</span></div>}
             </details>
             <div className="hr" />
             <div className="row">
@@ -10793,16 +10695,16 @@ export default function App() {
           </section>
           )}
         </div>
-        {rentmaxTab === "analysis" && !analysisReady && (
+        {rentmaxTab === "visuals" && !analysisReady && (
           <section className="card" style={{ marginTop: 14 }}>
             <EmptyState
               title="Generate an analysis to see visuals."
               text="Charts use the final analysis snapshot so they do not change while you are typing."
-              actions={[{ label: "Review inputs", primary: true, onClick: () => setRentmaxTab("input") }]}
+              actions={[{ label: "Go to financing", primary: true, onClick: () => setRentmaxTab("financing") }]}
             />
           </section>
         )}
-        {rentmaxTab === "analysis" && analysisReady && (
+        {rentmaxTab === "visuals" && analysisReady && (
           <section className="card" style={{ marginTop: 14 }}>
             <div className="sectionEyebrow">Visuals</div>
             <h3 className="sectionTitle">Simple property visuals</h3>
@@ -10933,36 +10835,10 @@ export default function App() {
                 )}
               </div>
             </div>
-
-            <div className="analysisPanel" style={{ marginTop: 16 }}>
-              <div className="analysisPanelHeader">
-                <span className="label">Property signals</span>
-                <span className="mono">{autofillMeta?.source ? safeSourceLabel(autofillMeta.source, "RentMax market data") : "Autofill required"}</span>
-              </div>
-              {autofillMeta ? (
-                <div className="analysisList">
-                  <div className="analysisRow"><span className="label">Status</span><span>{autofillMeta.status || "—"}</span></div>
-                  <div className="analysisRow"><span className="label">Type</span><span>{autofillMeta.homeType || "—"}</span></div>
-                  <div className="analysisRow"><span className="label">Year built</span><span>{autofillMeta.yearBuilt || "—"}</span></div>
-                  <div className="analysisRow"><span className="label">Comps count</span><span>{autofillMeta.compsCount ?? "—"}</span></div>
-                  <div className="analysisRow">
-                    <span className="label">Rent Zestimate</span>
-                    <span>{Number.isFinite(Number(autofillMeta.rentZestimate)) ? fmtUSD(Number(autofillMeta.rentZestimate)) : "—"}</span>
-                  </div>
-                  <div className="analysisRow">
-                    <span className="label">Zestimate</span>
-                    <span>{Number.isFinite(Number(autofillMeta.zestimate)) ? fmtUSD(Number(autofillMeta.zestimate)) : "—"}</span>
-                  </div>
-                  <div className="analysisRow"><span className="label">Days on Zillow</span><span>{autofillMeta.daysOn || "—"}</span></div>
-                </div>
-              ) : (
-                <div className="limitNote">Run autofill to populate property signals.</div>
-              )}
-            </div>
           </section>
         )}
 
-        {rentmaxTab === "analysis" && analysisReady && (
+        {rentmaxTab === "visuals" && analysisReady && (
           <section className="card" style={{ marginTop: 14 }}>
             <div className="sectionEyebrow">Compare</div>
             <h3 className="sectionTitle">Compare saved analyses</h3>
@@ -11039,7 +10915,7 @@ export default function App() {
             </div>
           </section>
         )}
-        {rentmaxTab === "output" && analysisReady && (
+        {rentmaxTab === "analysis" && analysisReady && (
           <section className="card" style={{ marginTop: 14 }}>
             <div className="row" style={{ paddingTop: 0 }}>
               <span className="label">Property notes</span>
@@ -11141,7 +11017,7 @@ export default function App() {
             </div>
           </section>
         )}
-        {rentmaxTab === "output" && (
+        {rentmaxTab === "analysis" && (
           <section className="card" style={{ marginTop: 24 }}>
             <div className="row" style={{ paddingTop: 0 }}>
               <div>
@@ -11186,7 +11062,7 @@ export default function App() {
             )}
           </section>
         )}
-        {showLegacyReportTable && rentmaxTab === "output" && (
+        {showLegacyReportTable && rentmaxTab === "analysis" && (
         <section className="card" style={{ marginTop: 24 }}>
           <div className="row" style={{ paddingTop: 0 }}>
             <span className="label">Reports</span>

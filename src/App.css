@@ -730,13 +730,14 @@
       }
       .rentmaxShell.loading .rentmaxContent { filter: blur(2px); pointer-events: none; }
       .rentmaxOverlay {
-        position: absolute;
+        position: fixed;
         inset: 0;
         display: grid;
         place-items: center;
         background: rgba(244, 243, 239, 0.6);
-        z-index: 2;
-        border-radius: 24px;
+        z-index: 80;
+        padding: 16px;
+        border-radius: 0;
         backdrop-filter: none;
       }
       .theme-dark .rentmaxOverlay { background: rgba(10, 15, 22, 0.7); }
@@ -1849,6 +1850,31 @@
       .fieldStack .selectSm { width: 100%; }
       .fieldHelp { color: var(--muted); font-size: 12px; margin-top: -6px; }
       .financeGrid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+      .segmentedControl {
+        display: inline-flex;
+        gap: 4px;
+        margin-top: 14px;
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .segmentBtn {
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-weight: 750;
+        padding: 9px 12px;
+      }
+      .segmentBtn.active {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 10px 18px -16px rgba(45,90,76,0.72);
+      }
+      .segmentBtn:disabled { cursor: not-allowed; opacity: 0.65; }
+      .livePreviewGrid { display: grid; gap: 10px; }
       @media (max-width: 900px) {
         .inputGridTwo,
         .inputGridThree,

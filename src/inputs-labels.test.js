@@ -12,7 +12,13 @@ describe("underwriting input labels", () => {
 
     expect(inputsSource).toContain('label: "Insurance / month"');
     expect(appSource).toContain('insurance: "Insurance / month"');
-    expect(appSource).toContain('"Insurance / month", "numeric"');
     expect(appSource).toContain("Insurance is entered monthly");
+  });
+
+  it("keeps mortgage controls out of the underwriting input component", () => {
+    const inputsSource = readFileSync(resolve(__dirname, "utils", "Inputs.jsx"), "utf8");
+
+    expect(inputsSource).not.toContain("Manual mortgage payment");
+    expect(inputsSource).not.toContain("mortgagePI");
   });
 });

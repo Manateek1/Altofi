@@ -46,10 +46,9 @@ describe("runCalc", () => {
       downPct: "20",
       ratePct: "5",
       termYears: "30",
-      pmiAnnualPct: "1",
       closingCostPct: "3",
       useLoan: "1",
-      capexAnnual: "0",
+      otherMonthlyCosts: "0",
     });
 
     closeTo(result.rentMid, 1000);
@@ -104,7 +103,7 @@ describe("runCalc", () => {
     closeTo(result.monthlyCashFlow, 3000 - 150 - 240 - 858 - 2594);
   });
 
-  it("subtracts capex reserves from monthly cash flow", () => {
+  it("subtracts other monthly costs from monthly cash flow", () => {
     const result = runCalc({
       targetRent: "2000",
       vacancyRatePct: "0",
@@ -113,17 +112,40 @@ describe("runCalc", () => {
       hoa: "0",
       maintenance: "100",
       propertyTaxAnnual: "2400",
-      capexAnnual: "1200",
+      otherMonthlyCosts: "100",
       mortgagePI: "500",
       useLoan: "0",
     });
 
-    closeTo(result.capexMonthly, 100);
+    closeTo(result.otherMonthlyCosts, 100);
     closeTo(result.monthlyOperatingExpenses, 500);
     closeTo(result.monthlyCashFlow, 1000);
   });
 
-  it("keeps PMI in financing instead of operating expenses", () => {
+  it("keeps calculated mortgage to principal and interest only", () => {
+    const result = runCalc({
+      targetRent: "2500",
+      vacancyRatePct: "0",
+      mgmtFeePct: "0",
+      insurance: "100",
+      hoa: "50",
+      maintenance: "150",
+      propertyTaxAnnual: "3600",
+      purchasePrice: "300000",
+      downPct: "10",
+      ratePct: "6",
+      termYears: "30",
+      closingCostPct: "3",
+      useLoan: "1",
+      otherMonthlyCosts: "100",
+    });
+
+    closeTo(result.monthlyOperatingExpenses, 700);
+    closeTo(result.monthlyDebtService, result.monthlyPI);
+    closeTo(result.noi, (2500 * 12) - (700 * 12));
+  });
+
+  it("folds legacy capex and PMI into other monthly costs when no other field exists", () => {
     const result = runCalc({
       targetRent: "2500",
       vacancyRatePct: "0",
@@ -142,9 +164,24 @@ describe("runCalc", () => {
       capexAnnual: "1200",
     });
 
-    closeTo(result.monthlyOperatingExpenses, 700);
-    expect(result.monthlyDebtService).toBeGreaterThan(result.monthlyPI);
-    closeTo(result.noi, (2500 * 12) - (700 * 12));
+    closeTo(result.otherMonthlyCosts, 100 + (270000 * 0.005) / 12);
+    closeTo(result.monthlyDebtService, result.monthlyPI);
+    closeTo(result.monthlyOperatingExpenses, 700 + (270000 * 0.005) / 12);
+  });
+
+  it("calculates a nonzero mortgage with default financing assumptions", () => {
+    const result = runCalc({
+      targetRent: "2400",
+      purchasePrice: "400000",
+      downPct: "20",
+      ratePct: "6.5",
+      termYears: "30",
+      useLoan: "1",
+      otherMonthlyCosts: "0",
+    });
+
+    expect(result.monthlyPI).toBeGreaterThan(0);
+    closeTo(result.loanAmount, 320000);
   });
 
   it("calculates a 0% interest loan instead of falling back to manual payment", () => {
@@ -162,7 +199,7 @@ describe("runCalc", () => {
       termYears: "30",
       mortgagePI: "9999",
       useLoan: "1",
-      capexAnnual: "1200",
+      otherMonthlyCosts: "100",
     });
 
     closeTo(result.loanAmount, 300000);

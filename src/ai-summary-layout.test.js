@@ -25,28 +25,53 @@ describe("AI Summary layout", () => {
     expect(summaryComponent).not.toContain("<table");
   });
 
-  it("moves source metadata into muted summary rows without defaulting to unavailable", () => {
-    const sourceHelper = appSource.slice(
-      appSource.indexOf("const getSummarySourceRows"),
-      appSource.indexOf("const getSessionLabel"),
+  it("does not render source metadata in the on-screen summary", () => {
+    const summaryComponent = appSource.slice(
+      appSource.indexOf("function StructuredAISummary"),
+      appSource.indexOf("function PrintableReport"),
     );
 
-    expect(sourceHelper).toContain('"Manual input"');
-    expect(sourceHelper).toContain('"Based on reviewed inputs"');
-    expect(sourceHelper).toContain('label: "Generated"');
-    expect(sourceHelper).toContain("triedExternal && meta?.dataAvailability?.propertyData === false");
-    expect(sourceHelper).toContain("triedExternal && meta?.dataAvailability?.rentComps === false");
+    expect(summaryComponent).not.toContain("sourceRows");
+    expect(summaryComponent).not.toContain("summarySourceRow");
+    expect(appSource).not.toContain("const getSummarySourceRows");
   });
 
-  it("does not render the old standalone summary signal strip", () => {
-    const outputTab = appSource.slice(
-      appSource.indexOf('rentmaxTab === "output"'),
+  it("uses a dedicated AI summary tab without the old signal strip", () => {
+    const summaryTab = appSource.slice(
+      appSource.indexOf('rentmaxTab === "ai-summary"'),
       appSource.indexOf('<div className="grid" style={{ gridTemplateColumns: "1fr" }}>'),
     );
 
-    expect(outputTab).toContain("summarySourceRows");
-    expect(outputTab).toContain("calc={calc}");
-    expect(outputTab).not.toContain("summarySignals");
-    expect(outputTab).not.toContain("Break-even occupancy");
+    expect(summaryTab).toContain("calc={calc}");
+    expect(summaryTab).not.toContain("summarySignals");
+    expect(summaryTab).not.toContain("Break-even occupancy");
+  });
+
+  it("removes property signals and legacy financing labels from the main RentMax UI", () => {
+    const start = appSource.indexOf('<div className="rentmaxTabs">');
+    const rentmaxUi = appSource.slice(
+      start,
+      appSource.indexOf("<AppFooter", start),
+    );
+
+    expect(rentmaxUi).not.toContain("Property signals");
+    expect(rentmaxUi).not.toContain("PMI");
+    expect(rentmaxUi).not.toContain("CapEx");
+    expect(rentmaxUi).toContain("Other monthly costs");
+  });
+
+  it("has one generate button and routes generation to AI summary", () => {
+    const start = appSource.indexOf('<div className="rentmaxTabs">');
+    const rentmaxUi = appSource.slice(
+      start,
+      appSource.indexOf("<AppFooter", start),
+    );
+    const generateButtons = rentmaxUi.match(/<button[^>]*>\s*Generate Analysis\s*<\/button>/g) || [];
+
+    expect(generateButtons).toHaveLength(1);
+    expect(appSource).toContain('setRentmaxTab("ai-summary")');
+    expect(rentmaxUi).toContain('data-testid={`rentmax-tab-${id}`}');
+    expect(rentmaxUi).toContain('"autofill", "Autofill"');
+    expect(rentmaxUi).toContain('"financing", "Financing"');
   });
 });

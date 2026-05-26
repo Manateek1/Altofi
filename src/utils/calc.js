@@ -36,6 +36,7 @@ export function runCalc(values) {
   const hoa = Math.max(0, toNum(v.hoa));
   const maint = Math.max(0, toNum(v.maintenance));
   const mortOverride = Math.max(0, toNum(v.mortgagePI));
+  const hasExplicitOther = v.otherMonthlyCosts !== undefined && v.otherMonthlyCosts !== null && String(v.otherMonthlyCosts).trim() !== "";
   const capexMonthly = Math.max(0, toNum(v.capexAnnual)) / 12;
 
   const purchasePrice = Math.max(0, toNum(v.purchasePrice));
@@ -50,11 +51,13 @@ export function runCalc(values) {
   const loanAmount = Math.max(0, purchasePrice * (1 - downPct / 100));
   const hasLoanInputs = useLoan && purchasePrice > 0 && loanAmount > 0 && termYears > 0;
   const monthlyPI = hasLoanInputs ? mortgagePI(loanAmount, ratePct, termYears) : mortOverride;
-  const monthlyPMI = hasLoanInputs && downPct < 20 && pmiPct > 0 ? (loanAmount * (pmiPct / 100)) / 12 : 0;
+  const legacyMonthlyPMI = hasLoanInputs && downPct < 20 && pmiPct > 0 ? (loanAmount * (pmiPct / 100)) / 12 : 0;
+  const otherMonthlyCosts = Math.max(0, toNum(v.otherMonthlyCosts)) + (hasExplicitOther ? 0 : capexMonthly + legacyMonthlyPMI);
+  const monthlyPMI = 0;
 
-  const monthlyOperatingExpenses = taxMonthly + ins + hoa + maint + capexMonthly;
-  const monthlyDebtService = monthlyPI + monthlyPMI;
-  const otherFixed = ins + hoa + maint + capexMonthly;
+  const monthlyOperatingExpenses = taxMonthly + ins + hoa + maint + otherMonthlyCosts;
+  const monthlyDebtService = monthlyPI;
+  const otherFixed = ins + hoa + maint + otherMonthlyCosts;
   const monthlyFixed = monthlyOperatingExpenses + monthlyDebtService;
   const monthlyExpenses = monthlyFixed;
 
@@ -62,7 +65,7 @@ export function runCalc(values) {
   const annualProfit = monthlyCashFlow * 12;
 
   const capexAnnual = Math.max(0, toNum(v.capexAnnual));
-  const noi = (effectiveRentMid * 12) - propertyTaxAnnual - ((ins + hoa + maint + capexMonthly) * 12);
+  const noi = (effectiveRentMid * 12) - propertyTaxAnnual - ((ins + hoa + maint + otherMonthlyCosts) * 12);
   const capRate = purchasePrice > 0 ? (noi / purchasePrice) * 100 : null;
 
   const annualDebt = monthlyDebtService * 12;
@@ -94,7 +97,7 @@ export function runCalc(values) {
     vacancy, mgmtFee, effectiveRentMid,
     taxMonthly, otherFixed, monthlyFixed,
     monthlyPI, monthlyPMI,
-    monthlyOperatingExpenses, monthlyDebtService, monthlyExpenses, capexMonthly,
+    monthlyOperatingExpenses, monthlyDebtService, monthlyExpenses, capexMonthly, otherMonthlyCosts,
     monthlyCashFlow, annualProfit,
     vacPct, mgmtPct,
     noi, capRate,

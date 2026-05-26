@@ -85,13 +85,6 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
         </div>
       </section>
 
-      <section className="inputSection">
-        <div className="inputSectionTitle">Financing cost</div>
-        <div className="inputGrid">
-          {renderField({ key: "mortgagePI", label: "Manual mortgage payment" })}
-        </div>
-        <div className="fieldHelp">Use this when you already know the monthly principal and interest payment, or turn off loan calculation in the financing panel.</div>
-      </section>
     </form>
   );
 }
