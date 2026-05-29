@@ -1361,37 +1361,53 @@ export default function Wealthmax({
     [propertyAssets, manualAssets],
   );
 
-  const totalValue = useMemo(
-    () => allAssets.reduce((sum, asset) => sum + asset.currentValue, 0),
-    [allAssets],
-  );
-  const totalCostBasis = useMemo(
-    () => allAssets.reduce((sum, asset) => sum + asset.costBasis, 0),
-    [allAssets],
-  );
+  // ⚡ Bolt Performance Optimization: Replace multiple chained .reduce() and .filter()
+  // iterations with a single-pass loop using scalar accumulators.
+  const stats = useMemo(() => {
+    let tValue = 0;
+    let tCostBasis = 0;
+    let reValue = 0;
+    let dmValue = 0;
+    let rRoll = 0;
+    let propCF = 0;
+    const grouped = {};
+
+    for (let i = 0; i < allAssets.length; i++) {
+      const asset = allAssets[i];
+      const cv = asset.currentValue || 0;
+      tValue += cv;
+      tCostBasis += asset.costBasis || 0;
+
+      grouped[asset.type] = (grouped[asset.type] || 0) + cv;
+
+      if (asset.source === "property") {
+        reValue += cv;
+        rRoll += asset.monthlyRent || 0;
+        propCF += asset.monthlyCashFlow || 0;
+      } else if (asset.source === "manual") {
+        if (Number.isFinite(asset.dayPct)) {
+          dmValue += (cv * asset.dayPct) / 100;
+        }
+      }
+    }
+
+    return { tValue, tCostBasis, reValue, dmValue, rRoll, propCF, grouped };
+  }, [allAssets]);
+
+  const totalValue = stats.tValue;
+  const totalCostBasis = stats.tCostBasis;
   const totalGain = totalValue - totalCostBasis;
   const totalReturnPct = totalCostBasis > 0 ? (totalGain / totalCostBasis) * 100 : 0;
-  const realEstateValue = useMemo(
-    () => propertyAssets.reduce((sum, asset) => sum + asset.currentValue, 0),
-    [propertyAssets],
-  );
-  const dailyMoveValue = useMemo(
-    () => manualAssets.reduce((sum, asset) => {
-      if (!Number.isFinite(asset.dayPct)) {return sum;}
-      return sum + (asset.currentValue * asset.dayPct) / 100;
-    }, 0),
-    [manualAssets],
-  );
+  const realEstateValue = stats.reValue;
+  const dailyMoveValue = stats.dmValue;
+
   const dailyMovePct = totalValue > 0 ? (dailyMoveValue / totalValue) * 100 : 0;
   const portfolioTimeline = useMemo(() => buildPortfolioTimeline(allAssets, locale), [allAssets, locale]);
   const realEstateTimeline = useMemo(() => buildPortfolioTimeline(propertyAssets, locale), [propertyAssets, locale]);
+
   const allocation = useMemo(() => {
-    if (totalValue <= 0) {return [];}
-    const grouped = allAssets.reduce((map, asset) => {
-      map[asset.type] = (map[asset.type] || 0) + asset.currentValue;
-      return map;
-    }, {});
-    return Object.entries(grouped)
+    if (totalValue <= 0) return [];
+    return Object.entries(stats.grouped)
       .map(([type, value]) => ({
         type,
         label: TYPE_META[type]?.plural || TYPE_META[type]?.label || type,
@@ -1400,7 +1416,7 @@ export default function Wealthmax({
         color: TYPE_META[type]?.color || "#2D5A4C",
       }))
       .sort((a, b) => b.value - a.value);
-  }, [allAssets, totalValue]);
+  }, [stats.grouped, totalValue]);
 
   const visibleOverviewAssets = useMemo(() => allAssets.filter((asset) => assetFilter === "all" || asset.type === assetFilter), [allAssets, assetFilter]);
   const visibleManualAssets = useMemo(() => manualAssets.filter((asset) => assetFilter === "all" || asset.type === assetFilter), [manualAssets, assetFilter]);
@@ -1420,10 +1436,8 @@ export default function Wealthmax({
 
   const manualCount = manualAssets.length;
   const propertyCount = propertyAssets.length;
-  const rentRoll = propertyAssets.reduce((sum, asset) => sum + (asset.monthlyRent || 0), 0);
-  const avgPropertyCashFlow = propertyAssets.length
-    ? propertyAssets.reduce((sum, asset) => sum + (asset.monthlyCashFlow || 0), 0) / propertyAssets.length
-    : 0;
+  const rentRoll = stats.rRoll;
+  const avgPropertyCashFlow = propertyCount ? stats.propCF / propertyCount : 0;
 
   const handleFieldChange = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
