@@ -79,7 +79,7 @@ export default function Inputs({ values, setField, activeField, selection, onFoc
         <div className="inputSectionTitle">Monthly expenses</div>
         <div className="inputGrid inputGridTwo">
           {renderField({ key: "insurance", label: "Insurance / month" })}
-          {renderField({ key: "hoa", label: "HOA" })}
+          {renderField({ key: "hoa", label: "Other expenses" })}
           {renderField({ key: "maintenance", label: "Repairs / maintenance" })}
           {renderField({ key: "propertyTaxAnnual", label: "Property tax (annual)" })}
         </div>

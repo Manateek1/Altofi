@@ -3394,7 +3394,7 @@ const buildGeneratedSummary = (values, calc) => {
   if (!cashFlowPositive) risks.push("Cash flow is negative with the current rent and expense assumptions.");
   if (!hasPurchase) risks.push("Purchase price is missing, so cap rate and equity projection are limited.");
   if (hasPurchase && !hasFinancing) risks.push("Financing details are incomplete, so mortgage payment may need manual entry.");
-  if (calc.expenseRatio != null && calc.expenseRatio > 55) risks.push("Operating expenses look high compared with rent. Verify taxes, insurance, HOA, and repairs.");
+  if (calc.expenseRatio != null && calc.expenseRatio > 55) risks.push("Operating expenses look high compared with rent. Verify taxes, insurance, other expenses, and repairs.");
   if (calc.breakEvenRent != null && calc.breakEvenRent > calc.rentMid) risks.push("Break-even rent is above the target rent.");
   return {
     dealSummary,
@@ -3413,7 +3413,7 @@ const buildGeneratedSummary = (values, calc) => {
     risks: risks.length ? risks : ["No major red flags from the entered numbers. Still verify rent, taxes, insurance, and repairs before deciding."],
     nextSteps: [
       "Confirm rent with active listings and recently leased properties nearby.",
-      "Replace estimates with actual tax, insurance, HOA, and repair quotes.",
+      "Replace estimates with actual tax, insurance, other expenses, and repair quotes.",
       "Check financing terms before relying on cash-on-cash return.",
     ],
     assumptions: "Cash flow subtracts vacancy, management, operating expenses, other monthly costs, and mortgage/debt payment. Purchase price is not treated as a monthly expense.",
@@ -3518,7 +3518,7 @@ const FIELD_LABELS = {
   vacancyRatePct: "Vacancy Rate",
   mgmtFeePct: "Management Fee",
   insurance: "Insurance / month",
-  hoa: "HOA",
+  hoa: "Other expenses",
   maintenance: "Maintenance",
   mortgagePI: "Mortgage P&I",
   propertyTaxAnnual: "Property Tax",
@@ -3802,7 +3802,7 @@ function PropertyLookupFallback({ value, onChange, onContinue, onRetry, isLoadin
     ["purchasePrice", "Estimated purchase price", "wide", "numeric"],
     ["propertyTaxAnnual", "Taxes", "", "numeric"],
     ["insurance", "Insurance / month", "", "numeric"],
-    ["hoa", "HOA", "", "numeric"],
+    ["hoa", "Other expenses", "", "numeric"],
     ["maintenance", "Repairs / maintenance", "", "numeric"],
   ];
 
@@ -4029,7 +4029,7 @@ function PrintableReport({ name, values, calc, summary, warnings, sourceLines, g
             <tr><td>Management fee</td><td>-{fmtUSD(calc.mgmtFee)}</td></tr>
             <tr><td>Effective rent</td><td>{fmtUSD(calc.effectiveRentMid)}</td></tr>
             <tr><td>Property tax</td><td>-{fmtUSD(calc.taxMonthly)}</td></tr>
-            <tr><td>Insurance / HOA / repairs / other</td><td>-{fmtUSD(calc.otherFixed)}</td></tr>
+            <tr><td>Insurance / other expenses / repairs / other</td><td>-{fmtUSD(calc.otherFixed)}</td></tr>
             <tr><td>Monthly operating expenses</td><td>-{fmtUSD(calc.monthlyOperatingExpenses)}</td></tr>
           </tbody>
         </table>
@@ -4150,7 +4150,7 @@ function getLegalDocument(page) {
           paragraphs: [
             "RentMax may generate estimates, summaries, projections, recommendations, rent signals, underwriting analysis, and other AI-assisted outputs. These outputs are informational only and may be incomplete, inaccurate, outdated, or based on assumptions that do not match the property or market.",
             "RentMax is not financial, investment, tax, legal, lending, appraisal, brokerage, property management, real estate, insurance, or other professional advice. RentMax does not guarantee rental income, appreciation, profit, occupancy, cash flow, financing approval, investment success, tax treatment, or any other result.",
-            "You are responsible for independently verifying property data, rent estimates, costs, taxes, insurance, HOA dues, utilities, repairs, vacancy, property management fees, financing terms, loan assumptions, underwriting inputs, reports, and all other information before making decisions.",
+            "You are responsible for independently verifying property data, rent estimates, costs, taxes, insurance, other expenses, utilities, repairs, vacancy, property management fees, financing terms, loan assumptions, underwriting inputs, reports, and all other information before making decisions.",
             "You are solely responsible for purchase, sale, lease, financing, pricing, investment, and other property decisions. Consult qualified professionals before relying on analysis for legal, tax, accounting, lending, investment, insurance, appraisal, inspection, or real estate decisions.",
           ],
         },
@@ -4378,7 +4378,7 @@ function getLegalDocument(page) {
           title: "AI outputs",
           paragraphs: [
             "AI summaries can be incomplete, outdated, or wrong. They depend on user inputs, available data, and model behavior.",
-            "Always verify rent, taxes, insurance, HOA fees, financing terms, property facts, and local rules before relying on a report.",
+            "Always verify rent, taxes, insurance, other expenses, financing terms, property facts, and local rules before relying on a report.",
           ],
         },
         {
@@ -8271,7 +8271,7 @@ export default function App() {
     const jobId = startJob("export", "Export report CSV", { format: "csv" });
     const h = [
       "Address","Beds","Baths","SqFt","TargetRent","VacancyRatePct","MgmtFeePct",
-      "InsuranceMonthly","HOA","Maintenance","MortgagePI","PropertyTaxAnnual",
+      "InsuranceMonthly","OtherExpenses","Maintenance","MortgagePI","PropertyTaxAnnual",
       "PurchasePrice","DownPct","RatePct","TermYears","ClosingCostPct","OtherMonthlyCosts",
       "SuggestedRentLow","SuggestedRentMid","SuggestedRentHigh",
       "VacancyMonthly","MgmtFeeMonthly","EffectiveRentMid",
@@ -10662,7 +10662,7 @@ export default function App() {
               <div className="row"><span className="label">Mgmt Fee (monthly)</span><span>-{fmtUSD(calc.mgmtFee)}</span></div>
               <div className="row"><span className="label">Effective Rent</span><span>{fmtUSD(calc.effectiveRentMid)}</span></div>
               <div className="row"><span className="label">Property Tax (monthly)</span><span>-{fmtUSD(calc.taxMonthly)}</span></div>
-              <div className="row"><span className="label">Insurance / month, HOA, repairs, other</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
+              <div className="row"><span className="label">Insurance / month, other expenses, repairs, other</span><span>-{fmtUSD(calc.otherFixed)}</span></div>
               <div className="row"><span className="label">Principal + interest</span><span>-{fmtUSD(calc.monthlyPI)}</span></div>
             </details>
             <div className="hr" />
