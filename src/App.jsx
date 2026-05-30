@@ -11262,11 +11262,11 @@ export default function App() {
                       <td>
                         <div className="tagWrap">
                           {(r.tags || []).map((tag) => (
-                            <button key={tag} className="tagChip" type="button" title="Remove tag" onClick={() => removeTagFromScenario(r.id, tag)} disabled={isReadOnly}>
+                            <button key={tag} className="tagChip" type="button" aria-label={"Remove tag " + tag} title="Remove tag" onClick={() => removeTagFromScenario(r.id, tag)} disabled={isReadOnly}>
                               {tag} ×
                             </button>
                           ))}
-                          <button className="iconBtn" type="button" onClick={() => {
+                          <button className="iconBtn" aria-label="Add tag" type="button" onClick={() => {
                             const tag = window.prompt("Tag name");
                             if (tag) addTagToScenario(r.id, tag);
                           }} disabled={isReadOnly}>+ Tag</button>
