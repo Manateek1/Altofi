@@ -57,12 +57,6 @@ const LEGAL_ROUTE_REDIRECTS = {
   "financial-disclaimer": "terms-and-conditions",
   "refund-policy": "terms-and-conditions",
 };
-const PRIVACY_PREFS_KEY = "rentmax_privacy_preferences_v1";
-const DEFAULT_PRIVACY_PREFERENCES = {
-  analytics: false,
-  adsPersonalization: false,
-  saleShare: false,
-};
 const US_STATE_CODES = new Set([
   "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
   "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
@@ -3126,19 +3120,6 @@ const safeStorageRemove = (key) => {
     storage.removeItem(key);
   } catch {}
 };
-const loadPrivacyPreferences = () => {
-  try {
-    const stored = JSON.parse(safeStorageGet(PRIVACY_PREFS_KEY) || "null");
-    return {
-      ...DEFAULT_PRIVACY_PREFERENCES,
-      ...(stored && typeof stored === "object" ? stored : {}),
-      adsPersonalization: false,
-      saleShare: false,
-    };
-  } catch {
-    return { ...DEFAULT_PRIVACY_PREFERENCES };
-  }
-};
 const getSessionStorage = () => {
   if (typeof window === "undefined") return null;
   try {
@@ -5894,7 +5875,6 @@ export default function App() {
     const stored = safeStorageGet("rentmax_theme");
     return normalizeThemePreference(stored);
   });
-  const [privacyPreferences] = useState(() => loadPrivacyPreferences());
   const [systemTheme, setSystemTheme] = useState(() => {
     if (typeof window === "undefined") return "light";
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -6207,13 +6187,6 @@ export default function App() {
     if (typeof window === "undefined") return;
     safeStorageSet("rentmax_theme", theme);
   }, [theme]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-    safeStorageSet(PRIVACY_PREFS_KEY, JSON.stringify(privacyPreferences));
-  }, [privacyPreferences]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -9294,8 +9267,8 @@ export default function App() {
   return (
     <>
       <Styles />
-      {privacyPreferences.analytics && <Analytics />}
-      {privacyPreferences.analytics && <SpeedInsights />}
+      <Analytics />
+      <SpeedInsights />
       <ErrorBoundary>
       <div className={`appShell ${resolvedTheme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
       <PrintableReport
