@@ -3772,6 +3772,7 @@ function formatBytes(bytes) {
 const LS_KEY = "rentmax_scenarios_v1";
 const GUEST_ANALYSIS_KEY = "rentmax_guest_analysis_used_v1";
 const AUTH_REDIRECT_PATH_KEY = "rentmax_auth_redirect_path_v1";
+const AUTH_ERROR_KEY = "rentmax_auth_error_v1";
 const loadLS = () => { try { return JSON.parse(safeStorageGet(LS_KEY)) || []; } catch { return []; } };
 const saveLS = (arr) => { try { safeStorageSet(LS_KEY, JSON.stringify(arr)); } catch {} };
 
@@ -6363,6 +6364,10 @@ export default function App() {
     if (path === "/" || path === "/home") return "/rentmax";
     return `${path}${search}`;
   };
+  const getAuthCallbackUrl = () => {
+    if (typeof window === "undefined") return undefined;
+    return `${window.location.origin}/auth/callback`;
+  };
   const setPage = (next) => {
     if (!validViews.includes(next)) return;
     if (protectedViews.has(next) && !user) {
@@ -7124,6 +7129,18 @@ export default function App() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    if (params.get("auth") === "error") {
+      const message = safeStorageGet(AUTH_ERROR_KEY)
+        || "Google sign-in could not be completed. Check the Supabase redirect URL settings and try again.";
+      safeStorageRemove(AUTH_ERROR_KEY);
+      setAuthMode("signin");
+      setAuthError(message);
+      setShowAuthModal(true);
+      params.delete("auth");
+      const next = params.toString();
+      window.history.replaceState({}, "", `${window.location.pathname}${next ? `?${next}` : ""}`);
+      return;
+    }
     if (params.get("account") !== "1") return;
     setPage("account");
     params.delete("account");
@@ -7199,34 +7216,58 @@ export default function App() {
     if (window.location.pathname !== "/auth/callback") return;
     if (!supabase) return;
     const completeOAuthCallback = async () => {
-      const params = new URLSearchParams(window.location.search);
-      const errorDescription = params.get("error_description") || params.get("error");
-      if (errorDescription) {
-        setAuthError(errorDescription);
-        window.location.replace("/home");
-        return;
-      }
+      const fail = (message) => {
+        safeStorageSet(AUTH_ERROR_KEY, message || "Google sign-in could not be completed.");
+        window.location.replace("/home?auth=error");
+      };
+      const waitForSession = async () => {
+        for (let attempt = 0; attempt < 10; attempt += 1) {
+          const { data, error } = await supabase.auth.getSession();
+          if (error) throw error;
+          if (data?.session?.user) return data.session;
+          await new Promise((resolve) => window.setTimeout(resolve, 250));
+        }
+        return null;
+      };
 
-      const code = params.get("code");
-      if (code && typeof supabase.auth.exchangeCodeForSession === "function") {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
-        if (error) {
-          setAuthError(error.message);
-          window.location.replace("/home");
+      try {
+        const queryParams = new URLSearchParams(window.location.search);
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const authError = queryParams.get("error_description")
+          || hashParams.get("error_description")
+          || queryParams.get("error")
+          || hashParams.get("error");
+        if (authError) {
+          fail(authError);
           return;
         }
-      } else {
-        const { error } = await supabase.auth.getSession();
-        if (error) {
-          setAuthError(error.message);
-          window.location.replace("/home");
+
+        const code = queryParams.get("code");
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+        if (code && typeof supabase.auth.exchangeCodeForSession === "function") {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        } else if (accessToken && refreshToken && typeof supabase.auth.setSession === "function") {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error) throw error;
+        }
+
+        const session = await waitForSession();
+        if (!session) {
+          fail("Google sign-in returned to RentMax, but no session was created. Add https://www.rentmaxai.com/auth/callback to Supabase Auth redirect URLs and try again.");
           return;
         }
-      }
 
-      const redirectPath = safeStorageGet(AUTH_REDIRECT_PATH_KEY) || "/rentmax";
-      safeStorageRemove(AUTH_REDIRECT_PATH_KEY);
-      window.location.replace(redirectPath.startsWith("/") ? redirectPath : "/rentmax");
+        const redirectPath = safeStorageGet(AUTH_REDIRECT_PATH_KEY) || "/rentmax";
+        safeStorageRemove(AUTH_REDIRECT_PATH_KEY);
+        window.location.replace(redirectPath.startsWith("/") ? redirectPath : "/rentmax");
+      } catch (error) {
+        fail(error?.message || "Google sign-in could not be completed.");
+      }
     };
     completeOAuthCallback();
   }, []);
@@ -7258,8 +7299,7 @@ export default function App() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo:
-          typeof window === "undefined" ? undefined : `${window.location.origin}/auth/callback`,
+        redirectTo: getAuthCallbackUrl(),
       },
     });
     setAuthStatus("idle");
