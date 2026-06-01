@@ -3771,6 +3771,7 @@ function formatBytes(bytes) {
 /* ---------- Storage ---------- */
 const LS_KEY = "rentmax_scenarios_v1";
 const GUEST_ANALYSIS_KEY = "rentmax_guest_analysis_used_v1";
+const AUTH_REDIRECT_PATH_KEY = "rentmax_auth_redirect_path_v1";
 const loadLS = () => { try { return JSON.parse(safeStorageGet(LS_KEY)) || []; } catch { return []; } };
 const saveLS = (arr) => { try { safeStorageSet(LS_KEY, JSON.stringify(arr)); } catch {} };
 
@@ -6354,6 +6355,14 @@ export default function App() {
   const getPathForView = (nextView) => {
     return getViewPath(nextView);
   };
+  const getPostAuthRedirectPath = () => {
+    if (typeof window === "undefined") return "/rentmax";
+    const path = window.location.pathname || "/";
+    const search = window.location.search || "";
+    if (path === "/auth/callback") return "/rentmax";
+    if (path === "/" || path === "/home") return "/rentmax";
+    return `${path}${search}`;
+  };
   const setPage = (next) => {
     if (!validViews.includes(next)) return;
     if (protectedViews.has(next) && !user) {
@@ -7189,9 +7198,37 @@ export default function App() {
     if (typeof window === "undefined") return;
     if (window.location.pathname !== "/auth/callback") return;
     if (!supabase) return;
-    supabase.auth.getSession().then(() => {
-      window.location.replace("/");
-    });
+    const completeOAuthCallback = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const errorDescription = params.get("error_description") || params.get("error");
+      if (errorDescription) {
+        setAuthError(errorDescription);
+        window.location.replace("/home");
+        return;
+      }
+
+      const code = params.get("code");
+      if (code && typeof supabase.auth.exchangeCodeForSession === "function") {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) {
+          setAuthError(error.message);
+          window.location.replace("/home");
+          return;
+        }
+      } else {
+        const { error } = await supabase.auth.getSession();
+        if (error) {
+          setAuthError(error.message);
+          window.location.replace("/home");
+          return;
+        }
+      }
+
+      const redirectPath = safeStorageGet(AUTH_REDIRECT_PATH_KEY) || "/rentmax";
+      safeStorageRemove(AUTH_REDIRECT_PATH_KEY);
+      window.location.replace(redirectPath.startsWith("/") ? redirectPath : "/rentmax");
+    };
+    completeOAuthCallback();
   }, []);
 
   useEffect(() => {
@@ -7215,6 +7252,9 @@ export default function App() {
     }
     setAuthStatus("loading");
     setAuthError("");
+    if (typeof window !== "undefined") {
+      safeStorageSet(AUTH_REDIRECT_PATH_KEY, getPostAuthRedirectPath());
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
