@@ -583,11 +583,13 @@ export default async function handler(req, res) {
     return sendSuccess(res, ctx, { ...cached, cached: true });
   }
 
-  let ip = req.headers["x-real-ip"];
-  if (!ip) {
-    const forwardedFor = String(req.headers["x-forwarded-for"] || "").split(",");
-    ip = forwardedFor.pop()?.trim() || "";
-  }
+  const forwardedFor = String(req.headers["x-forwarded-for"] || "");
+  const ip = String(
+    req.headers["x-real-ip"] ||
+    (forwardedFor ? forwardedFor.split(",").pop() : "") ||
+    req.socket?.remoteAddress ||
+    "unknown"
+  ).trim();
 
   if (tooSoon(ip)) {
     return sendError(

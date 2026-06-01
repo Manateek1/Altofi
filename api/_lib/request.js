@@ -93,7 +93,7 @@ export function getSafeOrigin(req) {
   const origin = req?.headers?.origin || "";
   const defaultOrigin = "https://rentmaxai.com";
 
-  if (!origin) return defaultOrigin;
+  if (!origin) return null;
 
   if (
     origin === "http://localhost:5173" ||
@@ -108,5 +108,5 @@ export function getSafeOrigin(req) {
     return origin;
   }
 
-  return defaultOrigin;
+  return null;
 }

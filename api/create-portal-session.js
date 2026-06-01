@@ -46,6 +46,10 @@ export default async function handler(req, res) {
     }
 
     const origin = getSafeOrigin(req);
+    if (!origin) {
+      return sendError(res, ctx, 403, "FORBIDDEN", "Forbidden origin.");
+      return sendError(res, ctx, 403, "FORBIDDEN", "Unauthorized origin.");
+    }
     const session = await stripe.billingPortal.sessions.create({
       customer: customer.id,
       return_url: `${origin}/?account=1`,

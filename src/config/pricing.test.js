@@ -13,7 +13,7 @@ describe("pricing config", () => {
     expect(getPlanDefinition(PLAN_IDS.PRO)).toMatchObject({
       label: "Pro",
       displayPrice: "$4.99",
-      standardPrice: "$19",
+      standardPrice: "$19.99",
     });
     expect(getUsageLimit(PLAN_IDS.FREE, "exports")).toBe(10);
     expect(getUsageLimit(PLAN_IDS.FREE, "autofill")).toBe(5);
