@@ -28,6 +28,11 @@ export default async function handler(req, res) {
       return sendError(res, ctx, 400, "MISSING_REQUIRED_FIELDS", "Missing required fields.");
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return sendError(res, ctx, 400, "INVALID_EMAIL", "Invalid email format.");
+    }
+
     const fromAddress = process.env.CONTACT_FROM || "support@rentmaxai.com";
     const toAddress = process.env.CONTACT_TO || "dillon.nagar@gmail.com";
 
