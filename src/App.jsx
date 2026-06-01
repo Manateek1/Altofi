@@ -7282,10 +7282,6 @@ export default function App() {
       setAuthError("Supabase is not configured.");
       return;
     }
-    if (!authFirstName.trim() || !authLastName.trim()) {
-      setAuthError("Enter your first and last name.");
-      return;
-    }
     if (!authEmail.trim() || !authPassword) {
       setAuthError("Enter your email and password.");
       return;
@@ -7304,9 +7300,9 @@ export default function App() {
       password: authPassword,
       options: {
         data: {
-          first_name: first,
-          last_name: last,
-          full_name: `${first} ${last}`.trim(),
+          first_name: first || undefined,
+          last_name: last || undefined,
+          full_name: (first || last) ? `${first} ${last}`.trim() : undefined,
         },
       },
     });
@@ -9810,8 +9806,7 @@ export default function App() {
 
               {authMode === "signup" && (
                 <div className="cloudRow">
-                  <input className="inputSm cloudInput" type="text" placeholder="First name" value={authFirstName} onChange={(e)=>setAuthFirstName(e.target.value)} />
-                  <input className="inputSm cloudInput" type="text" placeholder="Last name" value={authLastName} onChange={(e)=>setAuthLastName(e.target.value)} />
+                  {/* First and Last name inputs removed */}
                 </div>
               )}
               <div className="cloudRow" style={{ marginTop: authMode === "signup" ? 10 : 0 }}>
