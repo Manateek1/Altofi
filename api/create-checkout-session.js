@@ -52,6 +52,9 @@ export default async function handler(req, res) {
     }
 
     const origin = getSafeOrigin(req);
+    if (!origin) {
+      return sendError(res, ctx, 403, "FORBIDDEN", "Unauthorized origin.");
+    }
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: ["card"],
