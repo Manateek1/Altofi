@@ -6366,6 +6366,9 @@ export default function App() {
   };
   const getAuthCallbackUrl = () => {
     if (typeof window === "undefined") return undefined;
+    if (window.location.hostname === "rentmaxai.com" || window.location.hostname === "www.rentmaxai.com") {
+      return "https://rentmaxai.com/auth/callback";
+    }
     return `${window.location.origin}/auth/callback`;
   };
   const setPage = (next) => {
