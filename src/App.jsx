@@ -2699,17 +2699,133 @@ function Styles() {
         box-shadow: 0 30px 60px -40px var(--shadow);
       }
       .authModal.authModalAuth {
-        width: min(50vw, 860px);
-        padding: 32px;
+        width: min(430px, 94vw);
+        min-height: min(760px, calc(100vh - 48px));
+        max-height: calc(100vh - 48px);
+        overflow-y: auto;
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
       }
       @media (max-width: 900px) {
         .authModal.authModalAuth {
-          width: min(92vw, 720px);
+          width: min(94vw, 430px);
+        }
+      }
+      @media (max-width: 520px) {
+        .authOverlay { padding: 12px; }
+        .authModal.authModalAuth {
+          min-height: calc(100vh - 24px);
+          padding: 24px 22px;
         }
       }
       .authModalHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 16px; }
       .authModalTitle { margin: 0; font-size: 20px; }
       .authModalSubtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+      .authModalAuth .authModalHeader {
+        display: grid;
+        justify-items: center;
+        text-align: center;
+        gap: 12px;
+        margin: 0 0 26px;
+      }
+      .authCloseButton {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        padding: 0;
+        font-size: 20px;
+        line-height: 1;
+      }
+      .authBrandMark {
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        display: grid;
+        place-items: center;
+        background: var(--accent);
+        color: #ffffff;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        box-shadow: 0 14px 28px -20px var(--shadow);
+      }
+      .authModalAuth .authModalTitle { font-size: 24px; letter-spacing: -0.02em; }
+      .authModalAuth .authModalSubtitle { max-width: 320px; line-height: 1.45; }
+      .authFormStack {
+        display: grid;
+        gap: 12px;
+      }
+      .authSocialButton,
+      .authPrimaryButton,
+      .authSecondaryButton {
+        width: 100%;
+        min-height: 44px;
+        justify-content: center;
+        position: relative;
+      }
+      .authSocialButton svg {
+        position: absolute;
+        left: 18px;
+        width: 18px;
+        height: 18px;
+      }
+      .authDivider {
+        position: relative;
+        display: grid;
+        place-items: center;
+        color: transparent;
+        font-size: 0;
+        margin: 18px 0;
+      }
+      .authDivider::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--border);
+      }
+      .authDivider::after {
+        content: attr(data-label);
+        position: relative;
+        padding: 0 12px;
+        background: var(--card);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .authModalAuth .cloudInput {
+        width: 100%;
+        height: 44px;
+        font-size: 14px;
+      }
+      .authActions {
+        display: grid;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .authFooter {
+        margin-top: auto;
+        padding-top: 34px;
+        display: grid;
+        gap: 16px;
+        text-align: center;
+      }
+      .authSwitchText {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .authSwitchButton {
+        color: var(--accent);
+        font-weight: 700;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
       .supportCode { color: var(--muted); font-size: 12px; }
 
       .sidePanelOverlay {
@@ -6292,14 +6408,14 @@ export default function App() {
   };
   const requireSignedIn = (message = "Create an account or sign in to continue.") => {
     if (user) return false;
-    setAuthMode("signup");
+    setAuthMode("signin");
     setAuthError(message);
     setShowAuthModal(true);
     return true;
   };
   const requireGuestAnalysisAvailable = () => {
     if (user || !guestAnalysisUsed) return false;
-    setAuthMode("signup");
+    setAuthMode("signin");
     setAuthError("You used your free guest analysis. Create an account or sign in to generate more reports.");
     setShowAuthModal(true);
     return true;
@@ -6375,7 +6491,7 @@ export default function App() {
     if (!validViews.includes(next)) return;
     if (protectedViews.has(next) && !user) {
       setRentmaxMenuOpen(false);
-      setAuthMode("signup");
+      setAuthMode("signin");
       setAuthError("Create an account or sign in to use RentMax AI.");
       setShowAuthModal(true);
       return;
@@ -6714,7 +6830,7 @@ export default function App() {
     setLastSavedSnapshot(JSON.stringify(form));
   }, []);
 
-  const [authMode, setAuthMode] = useState("signup");
+  const [authMode, setAuthMode] = useState("signin");
   const [authFirstName, setAuthFirstName] = useState("");
   const [authLastName, setAuthLastName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
@@ -6830,7 +6946,7 @@ export default function App() {
   useEffect(() => {
     if (!authChecked || user) return;
     if (!protectedViews.has(view)) return;
-    setAuthMode("signup");
+    setAuthMode("signin");
     setAuthError("Create an account or sign in to use RentMax AI.");
     setShowAuthModal(true);
     setView("home");
@@ -6937,7 +7053,7 @@ export default function App() {
       setShowResendVerification(false);
       return;
     }
-    setAuthMode("signup");
+    setAuthMode("signin");
     setAuthInfo("");
     setShowResendVerification(false);
   }, [showAuthModal]);
@@ -9848,13 +9964,19 @@ export default function App() {
           >
             <div className="authModal authModalAuth" onClick={(e) => e.stopPropagation()}>
               <div className="authModalHeader">
+                <div className="authBrandMark" aria-hidden="true">RM</div>
                 <div>
-                  <p className="authModalTitle">{authMode === "signup" ? "Create account" : "Sign in"}</p>
-                  <p className="authModalSubtitle">Sign in or create an account to continue.</p>
+                  <p className="authModalTitle">{authMode === "signup" ? "Create your account" : "Sign in to RentMax"}</p>
+                  <p className="authModalSubtitle">
+                    {authMode === "signup"
+                      ? "Create an account to save reports, export files, and keep your analysis organized."
+                      : "Access your reports, analysis history, and account settings."}
+                  </p>
                 </div>
                 <button
-                  className="ghostBtn"
+                  className="ghostBtn authCloseButton"
                   type="button"
+                  aria-label="Close"
                   onClick={() => {
                     setShowAuthModal(false);
                     if (typeof window !== "undefined") {
@@ -9862,52 +9984,46 @@ export default function App() {
                     }
                   }}
                 >
-                  Close
+                  X
                 </button>
               </div>
 
-              <div className="cloudRow">
+              <div className="authFormStack">
                 <button
-                  className="btn btnSecondary"
+                  className="btn btnSecondary authSocialButton"
                   type="button"
-                  style={{ width: "100%", justifyContent: "center", marginBottom: 12, position: "relative" }}
                   disabled={authStatus === "loading"}
                   onClick={signInWithGoogle}
                 >
-                  <svg style={{ position: "absolute", left: 16, width: 18, height: 18 }} viewBox="0 0 24 24">
+                  <svg viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                   </svg>
-                  Continue with Google
+                  {authMode === "signup" ? "Sign up with Google" : "Continue with Google"}
                 </button>
               </div>
 
-              <div style={{ textAlign: "center", fontSize: 13, color: "var(--muted)", margin: "0 0 16px" }}>
+              <div className="authDivider" data-label="or">
                 — or —
               </div>
 
-              {authMode === "signup" && (
-                <div className="cloudRow">
-                  {/* First and Last name inputs removed */}
-                </div>
-              )}
-              <div className="cloudRow" style={{ marginTop: authMode === "signup" ? 10 : 0 }}>
+              <div className="authFormStack">
                 <input className="inputSm cloudInput" type="email" placeholder="Email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} />
                 <input className="inputSm cloudInput" type="password" placeholder="Password" value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} />
               </div>
-              <div className="cloudRow" style={{ marginTop: 10 }}>
+              <div className="authActions">
                 {authMode === "signup" ? (
-                  <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail} aria-busy={authStatus === "loading"}>
+                  <button className="btn btnPrimary authPrimaryButton" type="button" disabled={authStatus==="loading"} onClick={signUpWithEmail} aria-busy={authStatus === "loading"}>
                     {authStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Create account"}
                   </button>
                 ) : (
                   <>
-                    <button className="btn btnPrimary" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail} aria-busy={authStatus === "loading"}>
+                    <button className="btn btnPrimary authPrimaryButton" type="button" disabled={authStatus==="loading"} onClick={signInWithEmail} aria-busy={authStatus === "loading"}>
                       {authStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Sign in"}
                     </button>
-                    <button className="btn btnSecondary" type="button" disabled={authStatus==="loading"} onClick={signInWithMagicLink} aria-busy={authStatus === "loading"}>
+                    <button className="btn btnSecondary authSecondaryButton" type="button" disabled={authStatus==="loading"} onClick={signInWithMagicLink} aria-busy={authStatus === "loading"}>
                       {authStatus === "loading" ? <span className="spinner" aria-hidden="true" /> : "Email sign-in link"}
                     </button>
                   </>
@@ -9920,42 +10036,11 @@ export default function App() {
                   </button>
                 </div>
               )}
-              <div className="limitNote" style={{ marginTop: 8 }}>
-                {authMode === "signup" ? (
-                  <>
-                    Already have an account?{" "}
-                    <button
-                      className="ghostBtn"
-                      type="button"
-                      style={{ padding: "4px 10px", marginLeft: 6 }}
-                      onClick={() => {
-                        setAuthMode("signin");
-                        setAuthError("");
-                      }}
-                    >
-                      Sign in
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    Need an account?{" "}
-                    <button
-                      className="ghostBtn"
-                      type="button"
-                      style={{ padding: "4px 10px", marginLeft: 6 }}
-                      onClick={() => {
-                        setAuthMode("signup");
-                        setAuthError("");
-                      }}
-                    >
-                      Sign up
-                    </button>
-                  </>
-                )}
-              </div>
-              {authMode === "signup" && (
+              {authError && <div className="cloudError" style={{ marginTop: 14 }}>{authError}</div>}
+              {authInfo && <div className="supportCode" style={{ marginTop: 14 }}>{authInfo}</div>}
+              <div className="authFooter">
                 <div className="legalMicrocopy">
-                  By creating an account, you agree to the{" "}
+                  By continuing, you agree to the{" "}
                   <RoutedLink
                     view="terms-and-conditions"
                     onNavigate={(next) => {
@@ -9976,9 +10061,38 @@ export default function App() {
                     Privacy Policy
                   </RoutedLink>.
                 </div>
-              )}
-              {authError && <div className="cloudError">{authError}</div>}
-              {authInfo && <div className="supportCode">{authInfo}</div>}
+                <div className="authSwitchText">
+                {authMode === "signup" ? (
+                  <>
+                    Already have an account?{" "}
+                    <button
+                      className="authSwitchButton"
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("signin");
+                        setAuthError("");
+                      }}
+                    >
+                      Sign in
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Need an account?{" "}
+                    <button
+                      className="authSwitchButton"
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("signup");
+                        setAuthError("");
+                      }}
+                    >
+                      Sign up
+                    </button>
+                  </>
+                )}
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -10280,7 +10394,7 @@ export default function App() {
                 className="btn btnPrimary marketingHeroButton"
                 type="button"
                 onClick={() => {
-                  setAuthMode("signup");
+                  setAuthMode("signin");
                   setAuthError("");
                   setShowAuthModal(true);
                 }}
