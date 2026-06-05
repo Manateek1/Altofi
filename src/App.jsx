@@ -92,6 +92,185 @@ function getViewPath(view) {
   return view === "home" ? "/home" : `/${view}`;
 }
 
+const SITE_ORIGIN = "https://rentmaxai.com";
+const SITE_NAME = "RentMax AI";
+const SOCIAL_IMAGE_URL = `${SITE_ORIGIN}/og-image.png`;
+const DEFAULT_SEO_DESCRIPTION = "RentMax AI helps landlords and real estate investors analyze rental property cash flow, rent, expenses, mortgage assumptions, ROI, cap rate, saved reports, and AI-assisted underwriting summaries.";
+
+const SEO_BY_VIEW = {
+  home: {
+    title: "RentMax AI | Rental Property Analysis Software",
+    description: DEFAULT_SEO_DESCRIPTION,
+    type: "website",
+  },
+  rentmax: {
+    title: "RentMax AI Rental Calculator | Cash Flow, ROI, and Cap Rate",
+    description: "Run guided rental property underwriting with rent, expenses, financing assumptions, cash-flow projections, cap rate, cash-on-cash return, AI summaries, and exportable reports.",
+    type: "software",
+  },
+  insights: {
+    title: "Rental Market Insights | RentMax AI",
+    description: "Review landlord-focused rent momentum, pricing gaps, vacancy pressure, and yield-risk signals before underwriting a rental property in RentMax AI.",
+    type: "webpage",
+  },
+  pricing: {
+    title: "RentMax AI Pricing | Rental Analysis Plans",
+    description: "Compare RentMax AI plans for rental property analysis, saved reports, exports, autofill runs, and team-ready underwriting workflows.",
+    type: "webpage",
+  },
+  contact: {
+    title: "Contact RentMax AI | Support, Billing, and Partnerships",
+    description: "Contact RentMax AI for product questions, support, billing, privacy, legal requests, or partnerships related to rental property analysis software.",
+    type: "webpage",
+  },
+  "terms-and-conditions": {
+    title: "Terms and Conditions | RentMax AI",
+    description: "Review the RentMax AI terms and conditions for accounts, subscriptions, billing, AI outputs, acceptable use, and rental analysis workflows.",
+    type: "webpage",
+  },
+  "privacy-policy": {
+    title: "Privacy Policy | RentMax AI",
+    description: "Learn how RentMax AI may collect, use, disclose, retain, and protect information for rental property analysis, saved reports, contact, and billing workflows.",
+    type: "webpage",
+  },
+};
+
+const NOINDEX_VIEWS = new Set(["account", "reports", "insights"]);
+
+function getAbsoluteUrl(path) {
+  return `${SITE_ORIGIN}${path || "/"}`;
+}
+
+function getSeoForView(view) {
+  const page = SEO_BY_VIEW[view] || SEO_BY_VIEW.home;
+  const path = getViewPath(SEO_BY_VIEW[view] ? view : "home");
+  return {
+    ...page,
+    canonicalUrl: getAbsoluteUrl(path),
+    imageUrl: SOCIAL_IMAGE_URL,
+  };
+}
+
+function upsertMeta(attributeName, attributeValue, content) {
+  if (typeof document === "undefined" || !content) return;
+  let element = document.querySelector(`meta[${attributeName}="${attributeValue}"]`);
+  if (!element) {
+    element = document.createElement("meta");
+    element.setAttribute(attributeName, attributeValue);
+    document.head.appendChild(element);
+  }
+  element.setAttribute("content", content);
+}
+
+function upsertLink(rel, href) {
+  if (typeof document === "undefined" || !href) return;
+  let element = document.querySelector(`link[rel="${rel}"]`);
+  if (!element) {
+    element = document.createElement("link");
+    element.setAttribute("rel", rel);
+    document.head.appendChild(element);
+  }
+  element.setAttribute("href", href);
+}
+
+function upsertJsonLd(id, data) {
+  if (typeof document === "undefined" || !data) return;
+  let element = document.getElementById(id);
+  if (!element) {
+    element = document.createElement("script");
+    element.id = id;
+    element.type = "application/ld+json";
+    document.head.appendChild(element);
+  }
+  element.textContent = JSON.stringify(data);
+}
+
+function getOfferSchema() {
+  return PRICING_PAGE_PLAN_IDS.map((planId) => getPlanDefinition(planId))
+    .filter((plan) => planIdIsPublicOffer(plan.id))
+    .map((plan) => {
+      const numericPrice = plan.displayPrice === "Free" ? "0" : String(plan.displayPrice).replace(/[^0-9.]/g, "");
+      const offer = {
+        "@type": "Offer",
+        name: plan.title,
+        description: plan.description,
+        url: getAbsoluteUrl("/pricing"),
+        availability: "https://schema.org/InStock",
+      };
+      if (numericPrice) {
+        offer.price = numericPrice;
+        offer.priceCurrency = "USD";
+      }
+      return offer;
+    });
+}
+
+function planIdIsPublicOffer(planId) {
+  return planId !== PLAN_IDS.ENTERPRISE;
+}
+
+function buildStructuredData(view, seo) {
+  const pageUrl = seo.canonicalUrl;
+  const organizationId = `${SITE_ORIGIN}/#organization`;
+  const websiteId = `${SITE_ORIGIN}/#website`;
+  const softwareId = `${SITE_ORIGIN}/#software`;
+  const graph = [
+    {
+      "@type": "Organization",
+      "@id": organizationId,
+      name: SITE_NAME,
+      url: SITE_ORIGIN,
+      logo: getAbsoluteUrl("/apple-touch-icon.png"),
+      email: SUPPORT_EMAIL,
+    },
+    {
+      "@type": "WebSite",
+      "@id": websiteId,
+      name: SITE_NAME,
+      url: SITE_ORIGIN,
+      publisher: { "@id": organizationId },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": softwareId,
+      name: SITE_NAME,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: getAbsoluteUrl("/home"),
+      image: seo.imageUrl,
+      description: DEFAULT_SEO_DESCRIPTION,
+      offers: getOfferSchema(),
+      publisher: { "@id": organizationId },
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${pageUrl}#webpage`,
+      name: seo.title,
+      description: seo.description,
+      url: pageUrl,
+      image: seo.imageUrl,
+      isPartOf: { "@id": websiteId },
+      publisher: { "@id": organizationId },
+      about: { "@id": softwareId },
+    },
+  ];
+
+  if (view === "pricing") {
+    graph.push({
+      "@type": "OfferCatalog",
+      "@id": `${pageUrl}#offers`,
+      name: "RentMax AI plans",
+      url: pageUrl,
+      itemListElement: getOfferSchema(),
+    });
+  }
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": graph,
+  };
+}
+
 function RoutedLink({ view, onNavigate, children, className = "inlineLegalLink", ...props }) {
   return (
     <a
@@ -6671,6 +6850,34 @@ export default function App() {
     if (typeof window === "undefined") return;
     safeStorageSet("rentmax_share_tokens", JSON.stringify(shareTokens));
   }, [shareTokens]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const seo = getSeoForView(view);
+    const robots = NOINDEX_VIEWS.has(view) ? "noindex, nofollow" : "index, follow, max-image-preview:large";
+
+    document.title = seo.title;
+    upsertLink("canonical", seo.canonicalUrl);
+    upsertMeta("name", "description", seo.description);
+    upsertMeta("name", "robots", robots);
+    upsertMeta("property", "og:site_name", SITE_NAME);
+    upsertMeta("property", "og:title", seo.title);
+    upsertMeta("property", "og:description", seo.description);
+    upsertMeta("property", "og:type", seo.type === "website" ? "website" : "article");
+    upsertMeta("property", "og:url", seo.canonicalUrl);
+    upsertMeta("property", "og:image", seo.imageUrl);
+    upsertMeta("property", "og:image:secure_url", seo.imageUrl);
+    upsertMeta("property", "og:image:type", "image/png");
+    upsertMeta("property", "og:image:width", "1200");
+    upsertMeta("property", "og:image:height", "630");
+    upsertMeta("property", "og:image:alt", "RentMax AI rental property analysis dashboard preview");
+    upsertMeta("name", "twitter:card", "summary_large_image");
+    upsertMeta("name", "twitter:title", seo.title);
+    upsertMeta("name", "twitter:description", seo.description);
+    upsertMeta("name", "twitter:image", seo.imageUrl);
+    upsertMeta("name", "twitter:image:alt", "RentMax AI rental property analysis dashboard preview");
+    upsertJsonLd("rentmax-structured-data", buildStructuredData(view, seo));
+  }, [view]);
 
   useEffect(() => {
     if (lookupStatus !== "searching") {
