@@ -6744,7 +6744,13 @@ export default function App() {
   };
   const generateShareLink = () => {
     if (!shareModal?.id) return;
-    const token = typeof window !== "undefined" && window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    if (typeof window === "undefined" || !window.crypto) {
+      console.error("Secure randomness not available for share token.");
+      return;
+    }
+    const token = window.crypto.randomUUID
+      ? window.crypto.randomUUID()
+      : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
     const entry = { id: shareModal.id, role: shareModal.role, orgId: activeOrgId };
     setShareTokens((prev) => ({ ...prev, [token]: entry }));
     const url = `${window.location.origin}/rentmax?share=${token}`;
