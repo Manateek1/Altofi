@@ -550,6 +550,70 @@
         color: var(--ink);
         font-size: 13px;
       }
+      .rentEvidencePanel {
+        margin-top: 12px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .rentEvidenceHeader {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .rentEvidenceValue {
+        margin-top: 2px;
+        font-size: 1.45rem;
+        line-height: 1.1;
+        font-weight: 800;
+        color: var(--ink);
+      }
+      .rentConfidenceBadge {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 9px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        background: var(--card);
+      }
+      .rentConfidenceBadge.high { color: #1f6b48; border-color: rgba(31,107,72,0.32); background: rgba(31,107,72,0.1); }
+      .rentConfidenceBadge.medium { color: #8a641e; border-color: rgba(219,165,91,0.45); background: rgba(219,165,91,0.14); }
+      .rentConfidenceBadge.low { color: #9b3d34; border-color: rgba(181,71,60,0.28); background: rgba(181,71,60,0.1); }
+      .rentEvidenceRange,
+      .rentEvidenceStats,
+      .rentEvidenceBenchmarks {
+        display: flex;
+        align-items: center;
+        gap: 8px 14px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      .rentEvidenceRange { justify-content: space-between; color: var(--muted); }
+      .rentEvidenceRange strong { color: var(--ink); font-size: 15px; }
+      .rentEvidenceStats span,
+      .rentEvidenceBenchmarks span {
+        border: 1px solid var(--border-soft);
+        border-radius: 999px;
+        padding: 4px 8px;
+        color: var(--muted);
+        background: var(--card);
+      }
+      .rentEvidenceSources { color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .rentEvidenceWarnings {
+        display: grid;
+        gap: 5px;
+        color: #8a641e;
+        font-size: 12px;
+        line-height: 1.45;
+      }
       .structuredSummary { display: grid; gap: 14px; }
       .structuredSummaryGrid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
       .structuredCard {

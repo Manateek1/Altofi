@@ -924,6 +924,70 @@ function Styles() {
         color: var(--ink);
         font-size: 13px;
       }
+      .rentEvidencePanel {
+        margin-top: 12px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .rentEvidenceHeader {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .rentEvidenceValue {
+        margin-top: 2px;
+        font-size: 1.45rem;
+        line-height: 1.1;
+        font-weight: 800;
+        color: var(--ink);
+      }
+      .rentConfidenceBadge {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 9px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        background: var(--card);
+      }
+      .rentConfidenceBadge.high { color: #1f6b48; border-color: rgba(31,107,72,0.32); background: rgba(31,107,72,0.1); }
+      .rentConfidenceBadge.medium { color: #8a641e; border-color: rgba(219,165,91,0.45); background: rgba(219,165,91,0.14); }
+      .rentConfidenceBadge.low { color: #9b3d34; border-color: rgba(181,71,60,0.28); background: rgba(181,71,60,0.1); }
+      .rentEvidenceRange,
+      .rentEvidenceStats,
+      .rentEvidenceBenchmarks {
+        display: flex;
+        align-items: center;
+        gap: 8px 14px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      .rentEvidenceRange { justify-content: space-between; color: var(--muted); }
+      .rentEvidenceRange strong { color: var(--ink); font-size: 15px; }
+      .rentEvidenceStats span,
+      .rentEvidenceBenchmarks span {
+        border: 1px solid var(--border-soft);
+        border-radius: 999px;
+        padding: 4px 8px;
+        color: var(--muted);
+        background: var(--card);
+      }
+      .rentEvidenceSources { color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .rentEvidenceWarnings {
+        display: grid;
+        gap: 5px;
+        color: #8a641e;
+        font-size: 12px;
+        line-height: 1.45;
+      }
       .structuredSummary { display: grid; gap: 16px; }
       .structuredCard {
         border: 1px solid var(--border-soft);
@@ -3666,6 +3730,9 @@ const extractAutofillMeta = (payload) => {
     taxHistory: property?.taxHistory || property?.taxHistoryInfo || payload.taxHistory || null,
     nearbyHomes: property?.nearbyHomes || payload.nearbyHomes || null,
   };
+  const rentEvidence = payload.rentEvidence && typeof payload.rentEvidence === "object"
+    ? payload.rentEvidence
+    : null;
   return {
     source: safeSourceLabel(payload.source || "", "RentMax market data"),
     matchedAddress: payload.matchedAddress || "",
@@ -3680,6 +3747,7 @@ const extractAutofillMeta = (payload) => {
     price,
     zestimate,
     rentZestimate,
+    rentEvidence,
     livingArea,
     lotArea,
     lotUnit,
@@ -3732,7 +3800,9 @@ const makeManualDefaults = (address = "", seed = {}) => {
     beds: seed.beds != null ? String(seed.beds) : "",
     baths: seed.baths != null ? String(seed.baths) : "",
     sqft: seed.sqft != null ? String(seed.sqft) : "",
-    targetRent: seed.estRent != null ? String(seed.estRent) : "",
+    targetRent: seed.rentEvidence?.suggestedRent != null
+      ? String(seed.rentEvidence.suggestedRent)
+      : seed.estRent != null ? String(seed.estRent) : "",
     purchasePrice: seed.price != null ? String(seed.price) : "",
   };
 };
@@ -3848,10 +3918,17 @@ const describeDealQuality = (calc, values) => {
 
 const describeAreaSignals = (meta) => {
   const signals = meta?.marketSignals || {};
+  const evidence = meta?.rentEvidence || {};
+  const hud = evidence?.benchmarks?.hud;
+  const census = evidence?.benchmarks?.census;
   const bits = [];
   const place = [signals.neighborhood, meta?.city, meta?.state].filter(Boolean).join(", ");
   if (place) bits.push(`Location label returned by the data source: ${place}.`);
-  if (meta?.compsCount) bits.push(`Rent support includes ${meta.compsCount} nearby rent signal${Number(meta.compsCount) === 1 ? "" : "s"}.`);
+  if (evidence?.compsUsed) {
+    bits.push(`Rent support includes ${evidence.compsUsed} usable nearby rent signal${Number(evidence.compsUsed) === 1 ? "" : "s"} with ${String(evidence.confidenceLevel || "limited").toLowerCase()} confidence.`);
+  } else if (meta?.compsCount) bits.push(`Rent support includes ${meta.compsCount} nearby rent signal${Number(meta.compsCount) === 1 ? "" : "s"}.`);
+  if (hud?.rent) bits.push(`HUD fair-market benchmark returned ${fmtUSD(toNum(hud.rent))} for ${hud.bedroomKey || "the available bedroom count"}.`);
+  if (census?.medianGrossRent) bits.push(`Census ACS area median gross rent returned ${fmtUSD(toNum(census.medianGrossRent))}.`);
   if (meta?.zestimate) bits.push(`A value estimate is available, which makes rent-to-value and cap-rate checks more useful.`);
   if (meta?.rentZestimate) bits.push(`A rent estimate is available for comparison against the reviewed target rent.`);
   if (signals.walkScore) bits.push(`Walkability signal returned: ${signals.walkScore}.`);
@@ -3870,7 +3947,10 @@ const buildGeneratedSummary = (values, calc, meta = null) => {
   const hasPurchase = toNum(values.purchasePrice) > 0;
   const dealQuality = describeDealQuality(calc, values);
   const areaSignals = describeAreaSignals(meta);
-  const rentVsEstimate = meta?.rentZestimate
+  const evidence = meta?.rentEvidence || {};
+  const rentVsEstimate = evidence?.suggestedRent
+    ? `The reviewed rent of ${fmtUSD(calc.rentMid)} should be compared against the evidence-backed rent range of ${fmtUSD(toNum(evidence.rentLow))}-${fmtUSD(toNum(evidence.rentHigh))}, with ${String(evidence.confidenceLevel || "limited").toLowerCase()} confidence.`
+    : meta?.rentZestimate
     ? `The reviewed rent of ${fmtUSD(calc.rentMid)} should be compared against the returned rent signal of ${fmtUSD(toNum(meta.rentZestimate))}.`
     : "No separate rent estimate was returned, so the reviewed rent should be checked against live listings and recently leased comps.";
   const valueSignal = meta?.zestimate || meta?.price
@@ -3894,6 +3974,7 @@ const buildGeneratedSummary = (values, calc, meta = null) => {
   if (calc.breakEvenRent != null && calc.breakEvenRent > calc.rentMid) risks.push("Break-even rent is above the target rent.");
   if (!meta?.marketSignals?.schools) risks.push("School data was not returned, so school quality and boundaries are unverified.");
   if (!meta?.marketSignals?.crime) risks.push("Crime/safety data was not returned, so safety context is unverified.");
+  (evidence?.warnings || []).slice(0, 2).forEach((item) => risks.push(item));
   return {
     dealSummary,
     keyMetrics: [
@@ -3909,7 +3990,7 @@ const buildGeneratedSummary = (values, calc, meta = null) => {
     strengths: [
       ...(cashFlowPositive ? ["Projected monthly cash flow is positive."] : []),
       ...(calc.capRate != null && calc.capRate >= 5 ? ["Cap rate is in a reasonable range for a first-pass rental screen."] : []),
-      ...(meta?.compsCount ? ["The rent estimate has nearby rent-signal support from the property data source."] : []),
+      ...(evidence?.compsUsed ? [`The rent estimate has ${evidence.compsUsed} usable nearby rent signal${Number(evidence.compsUsed) === 1 ? "" : "s"} after filtering.`] : meta?.compsCount ? ["The rent estimate has nearby rent-signal support from the property data source."] : []),
       ...(meta?.marketSignals?.priceHistory ? ["Price history is available for checking listing momentum or value trend."] : []),
     ],
     risks: risks.length ? risks : ["No major red flags from the entered numbers. Still verify rent, taxes, insurance, and repairs before deciding."],
@@ -3984,13 +4065,60 @@ const validateAnalysisValues = (values, calc) => {
 const getSourceFooter = (meta) => {
   const sources = meta?.sources || {};
   const generatedAt = meta?.generatedAt || new Date().toISOString();
+  const evidence = meta?.rentEvidence || {};
   return [
     `Property data: ${safeSourceLabel(sources.propertyData, "RentMax property data") || (meta?.manual ? "User-entered values" : meta?.source ? "RentMax market data" : "Source unavailable")}`,
-    `Rent estimate: ${safeSourceLabel(sources.rentEstimate, "RentMax rent signals") || (meta?.compsCount > 0 ? "nearby rental comps" : meta?.manual ? "User-entered values" : "Source unavailable")}`,
+    `Rent estimate: ${evidence?.confidenceLevel ? `Rent evidence range (${evidence.confidenceLevel} confidence)` : safeSourceLabel(sources.rentEstimate, "RentMax rent signals") || (meta?.compsCount > 0 ? "nearby rental comps" : meta?.manual ? "User-entered values" : "Source unavailable")}`,
+    ...(evidence?.benchmarks?.hud?.rent ? [`HUD benchmark: ${fmtUSD(toNum(evidence.benchmarks.hud.rent))}`] : []),
+    ...(evidence?.benchmarks?.census?.medianGrossRent ? [`Census area median gross rent: ${fmtUSD(toNum(evidence.benchmarks.census.medianGrossRent))}`] : []),
     `Assumptions: ${safeSourceLabel(sources.assumptions, "RentMax assumptions") || (meta?.manual ? "User-entered values" : "AI-generated estimate")}`,
     `Date generated: ${formatDate(generatedAt, { dateStyle: "medium", timeStyle: "short" })}`,
   ];
 };
+
+function RentEvidencePanel({ evidence }) {
+  if (!evidence || typeof evidence !== "object" || !evidence.suggestedRent) return null;
+  const confidence = String(evidence.confidenceLevel || "Low");
+  const confidenceClass = confidence.toLowerCase();
+  const hud = evidence?.benchmarks?.hud;
+  const census = evidence?.benchmarks?.census;
+  const sources = Array.isArray(evidence.sources) ? evidence.sources.filter(Boolean).slice(0, 4) : [];
+  const warnings = Array.isArray(evidence.warnings) ? evidence.warnings.filter(Boolean).slice(0, 2) : [];
+  const rangeLow = toNum(evidence.rentLow || evidence.suggestedRent);
+  const rangeHigh = toNum(evidence.rentHigh || evidence.suggestedRent);
+  return (
+    <div className="rentEvidencePanel">
+      <div className="rentEvidenceHeader">
+        <div>
+          <div className="summaryTitle">Rent evidence</div>
+          <div className="rentEvidenceValue">{fmtUSD(toNum(evidence.suggestedRent))}/mo</div>
+        </div>
+        <span className={`rentConfidenceBadge ${confidenceClass}`}>{confidence} confidence</span>
+      </div>
+      <div className="rentEvidenceRange">
+        <span>Likely range</span>
+        <strong>{fmtUSD(rangeLow)}-{fmtUSD(rangeHigh)}</strong>
+      </div>
+      <div className="rentEvidenceStats">
+        <span>{Number(evidence.compsUsed || 0)} usable signals</span>
+        <span>{Number(evidence.compsAvailable || 0)} available signals</span>
+        {Number.isFinite(Number(evidence.confidenceScore)) && <span>{Math.round(Number(evidence.confidenceScore))}/100 score</span>}
+      </div>
+      {(hud?.rent || census?.medianGrossRent) && (
+        <div className="rentEvidenceBenchmarks">
+          {hud?.rent && <span>HUD FMR {fmtUSD(toNum(hud.rent))}</span>}
+          {census?.medianGrossRent && <span>Census median {fmtUSD(toNum(census.medianGrossRent))}</span>}
+        </div>
+      )}
+      {sources.length > 0 && <div className="rentEvidenceSources">{sources.join(" | ")}</div>}
+      {warnings.length > 0 && (
+        <div className="rentEvidenceWarnings">
+          {warnings.map((warning) => <div key={warning}>{warning}</div>)}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const getSessionLabel = () => {
   if (typeof window === "undefined") return "Unknown OS";
@@ -8205,6 +8333,7 @@ export default function App() {
       if (json?.sqft != null) setFieldExternal("sqft", String(json.sqft));
 
       const rentEstimate =
+        json?.rentEvidence?.suggestedRent ??
         json?.estRent ??
         json?.rentEstimate ??
         json?.rent ??
@@ -10935,6 +11064,7 @@ export default function App() {
     />
   )}
   {analysisNotice && <div className="summaryWarning" style={{ marginTop: 10 }}>{analysisNotice}</div>}
+  <RentEvidencePanel evidence={autofillMeta?.rentEvidence} />
   {analysisIsStale && <div className="summaryWarning" style={{ marginTop: 10 }}>You changed the draft after the last analysis. Click Generate Analysis to refresh the results.</div>}
   <div className="reportActions">
     <button className="btn btnPrimary" type="button" onClick={() => setRentmaxTab("underwrite")}>
