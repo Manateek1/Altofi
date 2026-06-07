@@ -5,23 +5,34 @@ declare const process: {
 };
 
 async function fetchStockAssetNames(symbols: string[], apiKey: string, apiSecret: string) {
-  const entries = await Promise.all(
-    symbols.map(async (symbol) => {
-      try {
-        const response = await fetch(`https://paper-api.alpaca.markets/v2/assets/${encodeURIComponent(symbol)}`, {
-          headers: {
-            "APCA-API-KEY-ID": apiKey,
-            "APCA-API-SECRET-KEY": apiSecret,
-            Accept: "application/json",
-          },
-        });
-        if (!response.ok) {
-          return [symbol, ""] as const;
+  // ⚡ Bolt Performance Optimization: Replace unbounded Promise.all with a
+  // concurrency limiter (worker pool pattern). This prevents rate limit
+  // exhaustion, socket timeouts, and memory spikes when fetching many symbols.
+  const entries: [string, string][] = new Array(symbols.length);
+  let i = 0;
+
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      while (i < symbols.length) {
+        const index = i++;
+        const symbol = symbols[index];
+        try {
+          const response = await fetch(`https://paper-api.alpaca.markets/v2/assets/${encodeURIComponent(symbol)}`, {
+            headers: {
+              "APCA-API-KEY-ID": apiKey,
+              "APCA-API-SECRET-KEY": apiSecret,
+              Accept: "application/json",
+            },
+          });
+          if (!response.ok) {
+            entries[index] = [symbol, ""];
+            continue;
+          }
+          const asset = await response.json();
+          entries[index] = [symbol, String(asset?.name || "").trim()];
+        } catch {
+          entries[index] = [symbol, ""];
         }
-        const asset = await response.json();
-        return [symbol, String(asset?.name || "").trim()] as const;
-      } catch {
-        return [symbol, ""] as const;
       }
     })
   );
