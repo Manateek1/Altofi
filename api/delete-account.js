@@ -25,9 +25,17 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: "Invalid or expired session." });
     }
 
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    let body;
+    try {
+      body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+        return res.status(400).json({ error: "Invalid JSON payload." });
+      }
+    } catch (e) {
+      return res.status(400).json({ error: "Invalid JSON format." });
+    }
     const requestedId = body?.userId;
-    if (requestedId && requestedId !== authData.user.id) {
+    if (!requestedId || requestedId !== authData.user.id) {
       return res.status(403).json({ error: "Unauthorized request." });
     }
 

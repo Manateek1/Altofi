@@ -25,6 +25,12 @@ describe("AI Summary layout", () => {
     expect(summaryComponent).not.toContain("<table");
   });
 
+  it("prefers rent evidence when autofilling target rent", () => {
+    expect(appSource).toContain("json?.rentEvidence?.suggestedRent");
+    expect(appSource).toContain("function RentEvidencePanel");
+    expect(appSource).toContain("Rent evidence");
+  });
+
   it("does not render source metadata in the on-screen summary", () => {
     const summaryComponent = appSource.slice(
       appSource.indexOf("function StructuredAISummary"),
