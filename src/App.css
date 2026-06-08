@@ -2110,6 +2110,13 @@
       .authModalTitle { margin: 0; font-size: 20px; }
       .authModalSubtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
       .supportCode { color: var(--muted); font-size: 12px; }
+      .googleIdentityButton {
+        width: 100%;
+        min-height: 44px;
+        display: flex;
+        justify-content: center;
+        overflow: hidden;
+      }
 
       .sidePanelOverlay {
         position: fixed;
