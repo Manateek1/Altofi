@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 const SUPABASE_URL = String(import.meta.env.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, "");
 const SUPABASE_ANON_KEY = String(import.meta.env.VITE_SUPABASE_ANON_KEY || "").trim();
 const SUPABASE_AUTH_PATH = "/auth/v1";
-const SUPABASE_AUTH_PROXY_PATH = "/api/supabase-auth";
+const SUPABASE_AUTH_PROXY_PATH = "/api/auth-proxy";
 
 function isValidSupabaseUrl(url) {
   try {
