@@ -16,7 +16,7 @@ import Inputs from "./utils/Inputs.jsx";
 import { runCalc } from "./utils/calc.js";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { supabase } from "./utils/supabaseClient.js";
+import { getSupabaseAuthErrorMessage, supabase, supabaseConfigError } from "./utils/supabaseClient.js";
 import { requestJson, supportMessage } from "./utils/http.js";
 import {
   PLAN_IDS,
@@ -6789,9 +6789,6 @@ export default function App() {
   };
   const getAuthCallbackUrl = () => {
     if (typeof window === "undefined") return undefined;
-    if (window.location.hostname === "rentmaxai.com" || window.location.hostname === "www.rentmaxai.com") {
-      return "https://rentmaxai.com/auth/callback";
-    }
     return `${window.location.origin}/auth/callback`;
   };
   const setPage = (next) => {
@@ -7267,10 +7264,16 @@ export default function App() {
       return;
     }
     // Check initial session (this parses the URL hash from OAuth redirects)
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data?.session?.user || null);
-      setAuthChecked(true);
-    });
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        setUser(data?.session?.user || null);
+      })
+      .catch((error) => {
+        console.error("Supabase session check failed:", error);
+      })
+      .finally(() => {
+        setAuthChecked(true);
+      });
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user || null);
       setAuthChecked(true);
@@ -7718,7 +7721,7 @@ export default function App() {
 
         const session = await waitForSession();
         if (!session) {
-          fail("Google sign-in returned to RentMax, but no session was created. Add https://www.rentmaxai.com/auth/callback to Supabase Auth redirect URLs and try again.");
+          fail(`Google sign-in returned to RentMax, but no session was created. Add ${getAuthCallbackUrl()} to Supabase Auth redirect URLs and try again.`);
           return;
         }
 
@@ -7726,7 +7729,7 @@ export default function App() {
         safeStorageRemove(AUTH_REDIRECT_PATH_KEY);
         window.location.replace(redirectPath.startsWith("/") ? redirectPath : "/rentmax");
       } catch (error) {
-        fail(error?.message || "Google sign-in could not be completed.");
+        fail(getSupabaseAuthErrorMessage(error));
       }
     };
     completeOAuthCallback();
@@ -7748,7 +7751,7 @@ export default function App() {
 
   const signInWithGoogle = async () => {
     if (!supabase) {
-      setAuthError("Supabase is not configured.");
+      setAuthError(supabaseConfigError || "Supabase is not configured.");
       return;
     }
     setAuthStatus("loading");
@@ -7756,19 +7759,24 @@ export default function App() {
     if (typeof window !== "undefined") {
       safeStorageSet(AUTH_REDIRECT_PATH_KEY, getPostAuthRedirectPath());
     }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: getAuthCallbackUrl(),
-      },
-    });
-    setAuthStatus("idle");
-    if (error) setAuthError(error.message);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: getAuthCallbackUrl(),
+        },
+      });
+      if (error) setAuthError(getSupabaseAuthErrorMessage(error));
+    } catch (error) {
+      setAuthError(getSupabaseAuthErrorMessage(error));
+    } finally {
+      setAuthStatus("idle");
+    }
   };
 
   const signInWithEmail = async () => {
     if (!supabase) {
-      setAuthError("Supabase is not configured.");
+      setAuthError(supabaseConfigError || "Supabase is not configured.");
       return;
     }
     if (!authEmail.trim() || !authPassword) {
@@ -7777,21 +7785,26 @@ export default function App() {
     }
     setAuthStatus("loading");
     setAuthError("");
-    const { error } = await supabase.auth.signInWithPassword({
-      email: authEmail,
-      password: authPassword,
-    });
-    setAuthStatus("idle");
-    if (error) setAuthError(error.message);
-    else {
-      setAuthInfo("");
-      setShowAuthModal(false);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: authEmail,
+        password: authPassword,
+      });
+      if (error) setAuthError(getSupabaseAuthErrorMessage(error));
+      else {
+        setAuthInfo("");
+        setShowAuthModal(false);
+      }
+    } catch (error) {
+      setAuthError(getSupabaseAuthErrorMessage(error));
+    } finally {
+      setAuthStatus("idle");
     }
   };
 
   const signInWithMagicLink = async () => {
     if (!supabase) {
-      setAuthError("Supabase is not configured.");
+      setAuthError(supabaseConfigError || "Supabase is not configured.");
       return;
     }
     if (!authEmail.trim()) {
@@ -7802,25 +7815,29 @@ export default function App() {
     setAuthError("");
     setAuthInfo("");
     setShowResendVerification(false);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: authEmail.trim(),
-      options: {
-        emailRedirectTo:
-          typeof window === "undefined" ? undefined : `${window.location.origin}/auth/callback`,
-      },
-    });
-    setAuthStatus("idle");
-    if (error) {
-      setAuthError(error.message);
-      return;
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: authEmail.trim(),
+        options: {
+          emailRedirectTo: getAuthCallbackUrl(),
+        },
+      });
+      if (error) {
+        setAuthError(getSupabaseAuthErrorMessage(error));
+        return;
+      }
+      setAuthInfo("Sign-in link sent. Check your inbox to continue.");
+      setShowResendVerification(true);
+    } catch (error) {
+      setAuthError(getSupabaseAuthErrorMessage(error));
+    } finally {
+      setAuthStatus("idle");
     }
-    setAuthInfo("Sign-in link sent. Check your inbox to continue.");
-    setShowResendVerification(true);
   };
 
   const signUpWithEmail = async () => {
     if (!supabase) {
-      setAuthError("Supabase is not configured.");
+      setAuthError(supabaseConfigError || "Supabase is not configured.");
       return;
     }
     if (!authEmail.trim() || !authPassword) {
@@ -7836,34 +7853,39 @@ export default function App() {
     setAuthInfo("");
     const first = authFirstName.trim();
     const last = authLastName.trim();
-    const { data, error } = await supabase.auth.signUp({
-      email: authEmail,
-      password: authPassword,
-      options: {
-        data: {
-          first_name: first || undefined,
-          last_name: last || undefined,
-          full_name: (first || last) ? `${first} ${last}`.trim() : undefined,
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: authEmail,
+        password: authPassword,
+        options: {
+          data: {
+            first_name: first || undefined,
+            last_name: last || undefined,
+            full_name: (first || last) ? `${first} ${last}`.trim() : undefined,
+          },
         },
-      },
-    });
-    setAuthStatus("idle");
-    if (error) {
-      setAuthError(error.message);
-      return;
+      });
+      if (error) {
+        setAuthError(getSupabaseAuthErrorMessage(error));
+        return;
+      }
+      if (!data?.session) {
+        setAuthMode("signin");
+        setAuthInfo("Verification email sent. Confirm your email before signing in.");
+        return;
+      }
+      setShowAuthModal(false);
+    } catch (error) {
+      setAuthError(getSupabaseAuthErrorMessage(error));
+    } finally {
+      setAuthStatus("idle");
     }
-    if (!data?.session) {
-      setAuthMode("signin");
-      setAuthInfo("Verification email sent. Confirm your email before signing in.");
-      return;
-    }
-    setShowAuthModal(false);
   };
 
   const resendVerificationEmail = async (emailArg) => {
     const email = String(emailArg || authEmail || user?.email || "").trim();
     if (!supabase) {
-      setAuthError("Supabase is not configured.");
+      setAuthError(supabaseConfigError || "Supabase is not configured.");
       return;
     }
     if (!email) {
@@ -7873,26 +7895,29 @@ export default function App() {
     setAuthStatus("loading");
     setAuthError("");
     setAuthInfo("");
-    const resendFn = supabase.auth?.resend;
-    if (typeof resendFn !== "function") {
+    try {
+      const resendFn = supabase.auth?.resend;
+      if (typeof resendFn !== "function") {
+        setAuthError("Verification resend is unavailable.");
+        return;
+      }
+      const { error } = await resendFn({
+        type: "signup",
+        email,
+        options: {
+          emailRedirectTo: getAuthCallbackUrl(),
+        },
+      });
+      if (error) {
+        setAuthError(getSupabaseAuthErrorMessage(error));
+        return;
+      }
+      setAuthInfo("Verification email resent.");
+    } catch (error) {
+      setAuthError(getSupabaseAuthErrorMessage(error));
+    } finally {
       setAuthStatus("idle");
-      setAuthError("Verification resend is unavailable.");
-      return;
     }
-    const { error } = await resendFn({
-      type: "signup",
-      email,
-      options: {
-        emailRedirectTo:
-          typeof window === "undefined" ? undefined : `${window.location.origin}/auth/callback`,
-      },
-    });
-    setAuthStatus("idle");
-    if (error) {
-      setAuthError(error.message);
-      return;
-    }
-    setAuthInfo("Verification email resent.");
   };
 
 

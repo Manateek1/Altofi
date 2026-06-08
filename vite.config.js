@@ -7,6 +7,18 @@ export default defineConfig(({ mode }) => {
   const alpacaKey = env.ALPACA_KEY || process.env.ALPACA_KEY;
   const alpacaSecret = env.ALPACA_SECRET || process.env.ALPACA_SECRET;
   const metalsKey = env.METALSDEV_KEY || process.env.METALSDEV_KEY;
+  const supabaseUrl =
+    env.SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    env.VITE_SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    "";
+  const supabaseAnonKey =
+    env.VITE_SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    "";
 
   const sendJson = (res, status, payload) => {
     res.statusCode = status;
@@ -20,6 +32,10 @@ export default defineConfig(({ mode }) => {
         fastRefresh: false, // disables eval-like HMR behavior
       }),
     ],
+    define: {
+      "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(supabaseUrl),
+      "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(supabaseAnonKey),
+    },
     base: "/", // required for SPA deep links so built assets resolve from the site root
     server: {
       port: 5173,
