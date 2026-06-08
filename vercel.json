@@ -9,7 +9,7 @@
   ],
   "rewrites": [
     {
-      "source": "/api/auth-proxy/:path*",
+      "source": "/api/rm-connect/:path*",
       "destination": "https://gkaslphhalivcxpweuqm.supabase.co/auth/v1/:path*"
     },
     { "source": "/api/(.*)", "destination": "/api/$1" },
