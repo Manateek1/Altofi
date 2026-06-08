@@ -6823,7 +6823,7 @@ export default function App() {
   };
   const logEvent = () => {};
   const makeTimelineEntry = (type, detail = {}) => ({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: generateSecureId(),
     type,
     detail,
     at: new Date().toISOString(),
@@ -6839,7 +6839,7 @@ export default function App() {
     const email = window.prompt("Email address") || "";
     const role = window.prompt("Role (Admin, Analyst, Viewer)", "Analyst") || "Analyst";
     const entry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: generateSecureId(),
       name: name.trim(),
       email: email.trim(),
       role: role.trim() || "Analyst",
@@ -6876,9 +6876,14 @@ export default function App() {
       console.error("Secure randomness not available for share token.");
       return;
     }
-    const token = window.crypto.randomUUID
-      ? window.crypto.randomUUID()
-      : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    let token = "";
+    if (window.crypto.randomUUID) {
+      token = window.crypto.randomUUID();
+    } else {
+      const arr = new Uint8Array(16);
+      window.crypto.getRandomValues(arr);
+      token = Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
     const entry = { id: shareModal.id, role: shareModal.role, orgId: activeOrgId };
     setShareTokens((prev) => ({ ...prev, [token]: entry }));
     const url = `${window.location.origin}/rentmax?share=${token}`;
@@ -7237,7 +7242,7 @@ export default function App() {
     if (typeof window === "undefined") return "";
     const existing = safeStorageGet("rentmax_session_id");
     if (existing) return existing;
-    const next = `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const next = generateSecureId("sess");
     safeStorageSet("rentmax_session_id", next);
     return next;
   };
@@ -7524,7 +7529,7 @@ export default function App() {
   };
 
   const startJob = (type, label, meta = {}) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const id = generateSecureId();
     const entry = {
       id,
       type,
@@ -7547,7 +7552,7 @@ export default function App() {
     }, 6000);
   };
   const startExportProgress = (label) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const id = generateSecureId();
     setExportProgress({ id, label, pct: 8 });
     const t1 = setTimeout(() => setExportProgress((prev) => (prev?.id === id ? { ...prev, pct: 45 } : prev)), 200);
     const t2 = setTimeout(() => setExportProgress((prev) => (prev?.id === id ? { ...prev, pct: 75 } : prev)), 550);
@@ -8616,7 +8621,7 @@ export default function App() {
   const pushHistory = (scenario) => {
     const history = Array.isArray(scenario.history) ? scenario.history : [];
     const entry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: generateSecureId(),
       name: scenario.name,
       values: scenario.values,
       savedAt: new Date().toISOString(),
@@ -8812,7 +8817,7 @@ export default function App() {
           payload.dataUrl = await readFileAsDataUrl(file);
         }
         created.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: generateSecureId(),
           name: file.name,
           type: file.type || "application/octet-stream",
           size: file.size,
@@ -9039,7 +9044,7 @@ export default function App() {
         vals[key] = String(r[header] ?? "");
       });
       const name = (vals.address || `Imported ${Date.now() % 10000}`).trim();
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+      const id = generateSecureId();
       const nowIso = new Date().toISOString();
       next.unshift({
         id,

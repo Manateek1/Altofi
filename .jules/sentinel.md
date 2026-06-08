@@ -15,3 +15,7 @@
 **Vulnerability:** Found an IP spoofing vulnerability in `api/estimates.js` where the rate limiter (`tooSoon(ip)`) extracted the client IP using `req.headers["x-forwarded-for"].split(",")[0]`. Since the leftmost IP in `x-forwarded-for` is easily controlled by the client, an attacker could spoof it to bypass the rate limiter completely.
 **Learning:** Never trust the leftmost IP in `X-Forwarded-For` for security controls like rate limiting or IP-based blocking.
 **Prevention:** Always prioritize `X-Real-IP` (which is typically set and enforced securely by modern reverse proxies like Vercel or Nginx). If falling back to `X-Forwarded-For`, use the rightmost IP (`.pop()`), which is appended by the nearest, trusted proxy.
+## 2025-02-18 - Insecure Randomness in ID and Token Generation
+**Vulnerability:** Widespread use of `Math.random().toString(36)` across frontend and backend codebase to generate request IDs, session IDs, timeline IDs, and share tokens.
+**Learning:** `Math.random()` provides insufficient entropy and predictable sequence behavior. While some usages were lower risk, sharing tokens or predictable request IDs present security vulnerabilities and enable guessing attacks or correlation.
+**Prevention:** Rely on standard secure CSPRNG sources: `window.crypto.randomUUID()` / `window.crypto.getRandomValues()` on the client, and `crypto.randomUUID()` in Node environments.

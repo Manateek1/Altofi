@@ -1,3 +1,4 @@
+import { generateSecureId } from "../utils/secureId.js";
 import { useEffect, useMemo, useState } from "react";
 import {
   Area,
@@ -82,7 +83,7 @@ function makeEmptyForm() {
 }
 
 function makeId(prefix = "wm") {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  return generateSecureId(prefix);
 }
 
 function normalizeSymbol(value) {
