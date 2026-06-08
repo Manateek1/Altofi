@@ -16,7 +16,12 @@ import Inputs from "./utils/Inputs.jsx";
 import { runCalc } from "./utils/calc.js";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { getSupabaseAuthErrorMessage, supabase, supabaseConfigError } from "./utils/supabaseClient.js";
+import {
+  getSupabaseAuthErrorMessage,
+  getSupabaseAuthProxyUrl,
+  supabase,
+  supabaseConfigError,
+} from "./utils/supabaseClient.js";
 import { requestJson, supportMessage } from "./utils/http.js";
 import {
   PLAN_IDS,
@@ -7760,13 +7765,17 @@ export default function App() {
       safeStorageSet(AUTH_REDIRECT_PATH_KEY, getPostAuthRedirectPath());
     }
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: getAuthCallbackUrl(),
+          skipBrowserRedirect: true,
         },
       });
       if (error) setAuthError(getSupabaseAuthErrorMessage(error));
+      else if (data?.url && typeof window !== "undefined") {
+        window.location.assign(getSupabaseAuthProxyUrl(data.url));
+      }
     } catch (error) {
       setAuthError(getSupabaseAuthErrorMessage(error));
     } finally {
