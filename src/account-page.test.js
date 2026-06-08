@@ -26,3 +26,13 @@ describe("AccountPage sign-out placement", () => {
     expect(signOutOtherSessions).toBeGreaterThan(securityBranchStart);
   });
 });
+
+describe("Google auth", () => {
+  it("uses Google Identity Services ID-token login instead of hosted Supabase OAuth", () => {
+    expect(appSource).toContain("https://accounts.google.com/gsi/client");
+    expect(appSource).toContain("VITE_GOOGLE_CLIENT_ID");
+    expect(appSource).toContain("signInWithIdToken({");
+    expect(appSource).toContain('provider: "google"');
+    expect(appSource).not.toContain("signInWithOAuth({");
+  });
+});
