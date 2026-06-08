@@ -1,28 +1,49 @@
 import Stripe from "stripe";
+import { createClient } from "@supabase/supabase-js";
+import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
+import { getPlanIdForStripePriceId } from "../src/config/pricing.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2023-10-16",
 });
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 export default async function handler(req, res) {
+  const ctx = beginRequest(req, res, "billing-info");
+
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
 
   try {
     if (!process.env.STRIPE_SECRET_KEY) {
-      return res.status(500).json({ error: "Missing STRIPE_SECRET_KEY env." });
+      return sendError(res, ctx, 500, "CONFIG_STRIPE_KEY_MISSING", "Missing STRIPE_SECRET_KEY env.");
     }
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    const email = body?.email || "";
+    if (!supabaseUrl || !serviceRoleKey) {
+      return sendError(res, ctx, 500, "CONFIG_SUPABASE_MISSING", "Missing Supabase service credentials.");
+    }
+
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!token) {
+      return sendError(res, ctx, 401, "UNAUTHORIZED", "Missing auth token.");
+    }
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !authData?.user) {
+      return sendError(res, ctx, 401, "UNAUTHORIZED", "Invalid or expired session.");
+    }
+
+    const email = authData.user.email;
     if (!email) {
-      return res.status(400).json({ error: "Missing email." });
+      return sendError(res, ctx, 400, "MISSING_EMAIL", "User email missing from session.");
     }
 
     const customers = await stripe.customers.list({ email, limit: 1 });
     const customer = customers.data?.[0];
     if (!customer) {
-      return res.status(404).json({ error: "Customer not found." });
+      return sendError(res, ctx, 404, "CUSTOMER_NOT_FOUND", "Customer not found.");
     }
 
     const subs = await stripe.subscriptions.list({
@@ -31,6 +52,9 @@ export default async function handler(req, res) {
       limit: 1,
     });
     const subscription = subs.data?.[0] || null;
+    const price = subscription?.items?.data?.[0]?.price || null;
+    const priceId = subscription?.items?.data?.[0]?.price?.id || null;
+    const derivedPlan = getPlanIdForStripePriceId(priceId, process.env);
 
     let paymentMethod = null;
     const paymentMethodId =
@@ -50,7 +74,7 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(200).json({
+    return sendSuccess(res, ctx, {
       customer: { id: customer.id, email: customer.email },
       subscription: subscription
         ? {
@@ -58,14 +82,30 @@ export default async function handler(req, res) {
             status: subscription.status,
             cancel_at_period_end: subscription.cancel_at_period_end,
             current_period_end: subscription.current_period_end,
-            price_id: subscription.items?.data?.[0]?.price?.id || null,
+            price_id: priceId,
             interval: subscription.items?.data?.[0]?.price?.recurring?.interval || null,
+            plan: derivedPlan,
+            price: price
+              ? {
+                  unit_amount: price.unit_amount,
+                  currency: price.currency,
+                  interval: price.recurring?.interval || null,
+                  interval_count: price.recurring?.interval_count || null,
+                  nickname: price.nickname || null,
+                }
+              : null,
           }
         : null,
       paymentMethod,
     });
   } catch (err) {
-    console.error("Billing info error:", err);
-    return res.status(500).json({ error: "Unable to load billing info.", detail: err?.message || String(err) });
+    return sendError(
+      res,
+      ctx,
+      500,
+      "BILLING_INFO_FAILED",
+      "Unable to load billing info.",
+      err?.message || String(err)
+    );
   }
 }

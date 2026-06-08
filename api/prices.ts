@@ -1,3 +1,5 @@
+import { beginRequest, sendError, sendSuccess } from "./_lib/request.js";
+
 type AssetType = "crypto" | "stock" | "metal";
 
 type Asset = {
@@ -37,6 +39,11 @@ const metalsCache: {
   previous?: Record<string, number>;
   previousDate?: string;
 } = {};
+const cryptoCache: {
+  assets?: Asset[];
+  cachedAt?: number;
+} = {};
+
 
 const TRACKED = {
   crypto: [
@@ -139,6 +146,12 @@ function mockDayPct(symbol: string, dateKey: string): number {
 }
 
 async function fetchCrypto(): Promise<Asset[]> {
+  if (cryptoCache.assets && cryptoCache.cachedAt) {
+    if (Date.now() - cryptoCache.cachedAt < CACHE_TTL_MS) {
+      return cryptoCache.assets;
+    }
+  }
+
   const ids = TRACKED.crypto.map((item) => item.id).join(",");
   const url =
     `https://api.coingecko.com/api/v3/simple/price?ids=${ids}` +
@@ -148,7 +161,8 @@ async function fetchCrypto(): Promise<Asset[]> {
     throw new Error("CoinGecko request failed");
   }
   const data = await response.json();
-  return TRACKED.crypto.map((item) => {
+  const assets = TRACKED.crypto.map((item) => {
+  const assets: Asset[] = TRACKED.crypto.map((item) => {
     const entry = data[item.id];
     return {
       type: "crypto",
@@ -158,6 +172,10 @@ async function fetchCrypto(): Promise<Asset[]> {
       dayPct: entry?.usd_24h_change ?? null,
     };
   });
+
+  cryptoCache.assets = assets;
+  cryptoCache.cachedAt = Date.now();
+  return assets;
 }
 
 function pickLatestSeriesKeys(
@@ -240,30 +258,35 @@ async function fetchStock(
 
 async function fetchStocks(asOfIso: string, errors: string[]): Promise<Asset[]> {
   const apiKey = process.env.ALPHAVANTAGE_API_KEY;
-  const assets: Asset[] = [];
-  for (const stock of TRACKED.stocks) {
-    try {
-      const asset = await fetchStock(stock.symbol, stock.name, apiKey, asOfIso);
-      if (asset.name?.includes("(mocked)")) {
-        errors.push(
-          `Alpha Vantage unavailable for ${stock.symbol}; using mocked change.`
-        );
+  const results: Asset[] = new Array(TRACKED.stocks.length);
+  let i = 0;
+
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      while (i < TRACKED.stocks.length) {
+        const index = i++;
+        const stock = TRACKED.stocks[index];
+        try {
+          const asset = await fetchStock(stock.symbol, stock.name, apiKey, asOfIso);
+          if (asset.name?.includes("(mocked)")) {
+            errors.push(`Alpha Vantage unavailable for ${stock.symbol}; using mocked change.`);
+          }
+          results[index] = asset;
+        } catch (error) {
+          errors.push(`Alpha Vantage error for ${stock.symbol}.`);
+          results[index] = {
+            type: "stock",
+            symbol: stock.symbol,
+            name: `${stock.name} (mocked)`,
+            price: 0,
+            dayPct: mockDayPct(stock.symbol, asOfIso.slice(0, 10)),
+          };
+        }
       }
-      assets.push(asset);
-    } catch (error) {
-      errors.push(`Alpha Vantage error for ${stock.symbol}.`);
-      const mockPct = mockDayPct(stock.symbol, asOfIso.slice(0, 10));
-      const asset: Asset = {
-        type: "stock",
-        symbol: stock.symbol,
-        name: `${stock.name} (mocked)`,
-        price: 0,
-        dayPct: mockPct,
-      };
-      assets.push(asset);
-    }
-  }
-  return assets;
+    })
+  );
+
+  return results;
 }
 
 function extractMetalsFromTimeseries(
@@ -394,25 +417,23 @@ async function fetchMetals(asOfIso: string, errors: string[]): Promise<Asset[]> 
 }
 
 export default async function handler(req: any, res: any) {
+  const ctx = beginRequest(req, res, "prices");
+
   if (req.method !== "GET") {
-    res.status(405).json({ error: "Method not allowed" });
-    return;
+    return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
 
   const asOf = new Date().toISOString();
   const errors: string[] = [];
-  let cryptoAssets: Asset[] = [];
-  let stockAssets: Asset[] = [];
-  let metalAssets: Asset[] = [];
 
-  try {
-    cryptoAssets = await fetchCrypto();
-  } catch (error) {
-    errors.push("CoinGecko request failed; crypto data skipped.");
-  }
-
-  stockAssets = await fetchStocks(asOf, errors);
-  metalAssets = await fetchMetals(asOf, errors);
+  const [cryptoAssets, stockAssets, metalAssets] = await Promise.all([
+    fetchCrypto().catch(() => {
+      errors.push("CoinGecko request failed; crypto data skipped.");
+      return [] as Asset[];
+    }),
+    fetchStocks(asOf, errors),
+    fetchMetals(asOf, errors),
+  ]);
 
   const assets = [...cryptoAssets, ...stockAssets, ...metalAssets];
   const moodScore = computeMoodScore(assets);
@@ -431,5 +452,5 @@ export default async function handler(req: any, res: any) {
   };
   if (errors.length) response.errors = errors;
 
-  res.status(200).json(response);
+  return sendSuccess(res, ctx, response);
 }

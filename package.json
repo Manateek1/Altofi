@@ -4,15 +4,20 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:unit": "vitest run src/utils/calc.test.js src/config/pricing.test.js src/account-page.test.js src/inputs-labels.test.js src/ai-summary-layout.test.js api/estimates.test.js",
+    "test:e2e": "playwright test",
+    "codex:open": "npm run build && npm run dev -- --host 0.0.0.0"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.90.1",
     "@vercel/analytics": "^1.6.1",
+    "@vercel/speed-insights": "^2.0.0",
     "axios": "^1.12.2",
+    "immer": "^10.2.0",
     "openai": "^6.7.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
@@ -22,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.33.0",
+    "@playwright/test": "^1.58.1",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^5.0.0",
@@ -29,6 +35,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.3.0",
-    "vite": "^7.1.2"
+    "vite": "^7.1.2",
+    "vitest": "^2.1.9"
   }
 }

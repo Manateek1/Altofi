@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const appSource = readFileSync(resolve(__dirname, "App.jsx"), "utf8");
+
+describe("AccountPage sign-out placement", () => {
+  it("keeps the main sign-out action in User info instead of Subscription", () => {
+    const subscriptionSection = appSource.slice(
+      appSource.indexOf('accountTab === "subscription"'),
+      appSource.indexOf(') : accountTab === "user" ? ('),
+    );
+    const userInfoSection = appSource.slice(
+      appSource.indexOf(') : accountTab === "user" ? ('),
+      appSource.indexOf(') : accountTab === "security" ? ('),
+    );
+    const securityBranchStart = appSource.indexOf(') : accountTab === "security" ? (');
+    const signOutOtherSessions = appSource.indexOf("Sign out other sessions");
+
+    expect(subscriptionSection).not.toContain("Signed in as");
+    expect(subscriptionSection).not.toContain(">Sign out</button>");
+    expect(userInfoSection).toContain("<h3 className=\"homeCardTitle\">Email</h3>");
+    expect(userInfoSection).toContain(">Sign out</button>");
+    expect(signOutOtherSessions).toBeGreaterThan(securityBranchStart);
+  });
+});

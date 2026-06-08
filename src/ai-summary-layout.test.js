@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const appSource = readFileSync(resolve(__dirname, "App.jsx"), "utf8");
+
+describe("AI Summary layout", () => {
+  it("uses scannable cards and a transparent cash-flow breakdown", () => {
+    const summaryComponent = appSource.slice(
+      appSource.indexOf("function StructuredAISummary"),
+      appSource.indexOf("function PrintableReport"),
+    );
+
+    expect(summaryComponent).toContain("dealSummaryLead");
+    expect(summaryComponent).toContain("summaryMetricGrid");
+    expect(summaryComponent).toContain("summaryMetricCard");
+    expect(summaryComponent).toContain("Cash Flow Breakdown");
+    expect(summaryComponent).toContain("Vacancy loss");
+    expect(summaryComponent).toContain("Management fee");
+    expect(summaryComponent).toContain("summaryCashFlowNet");
+    expect(summaryComponent).toContain("Current takeaway");
+    expect(summaryComponent).toContain("summaryInsightGrid");
+    expect(summaryComponent).not.toContain("<table");
+  });
+
+  it("prefers rent evidence when autofilling target rent", () => {
+    expect(appSource).toContain("json?.rentEvidence?.suggestedRent");
+    expect(appSource).toContain("function RentEvidencePanel");
+    expect(appSource).toContain("Rent evidence");
+  });
+
+  it("does not render source metadata in the on-screen summary", () => {
+    const summaryComponent = appSource.slice(
+      appSource.indexOf("function StructuredAISummary"),
+      appSource.indexOf("function PrintableReport"),
+    );
+
+    expect(summaryComponent).not.toContain("sourceRows");
+    expect(summaryComponent).not.toContain("summarySourceRow");
+    expect(appSource).not.toContain("const getSummarySourceRows");
+  });
+
+  it("uses a dedicated AI summary tab without the old signal strip", () => {
+    const summaryTab = appSource.slice(
+      appSource.indexOf('rentmaxTab === "ai-summary"'),
+      appSource.indexOf('<div className="grid" style={{ gridTemplateColumns: "1fr" }}>'),
+    );
+
+    expect(summaryTab).toContain("calc={calc}");
+    expect(summaryTab).not.toContain("summarySignals");
+    expect(summaryTab).not.toContain("Break-even occupancy");
+  });
+
+  it("removes property signals and legacy financing labels from the main RentMax UI", () => {
+    const start = appSource.indexOf('<div className="rentmaxTabs">');
+    const rentmaxUi = appSource.slice(
+      start,
+      appSource.indexOf("<AppFooter", start),
+    );
+
+    expect(rentmaxUi).not.toContain("Property signals");
+    expect(rentmaxUi).not.toContain("PMI");
+    expect(rentmaxUi).not.toContain("CapEx");
+    expect(rentmaxUi).toContain("Other monthly costs");
+  });
+
+  it("has one generate button and routes generation to AI summary", () => {
+    const start = appSource.indexOf('<div className="rentmaxTabs">');
+    const rentmaxUi = appSource.slice(
+      start,
+      appSource.indexOf("<AppFooter", start),
+    );
+    const generateButtons = rentmaxUi.match(/<button[^>]*>\s*Generate Analysis\s*<\/button>/g) || [];
+
+    expect(generateButtons).toHaveLength(1);
+    expect(appSource).toContain('setRentmaxTab("ai-summary")');
+    expect(rentmaxUi).toContain('data-testid={`rentmax-tab-${id}`}');
+    expect(rentmaxUi).toContain('"autofill", "Autofill"');
+    expect(rentmaxUi).toContain('"financing", "Financing"');
+  });
+});
