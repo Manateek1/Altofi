@@ -25,6 +25,7 @@ const getFallbackSummary = (values = {}, calc = {}, meta = {}) => {
   const cashFlow = num(calc.monthlyCashFlow);
   const rent = num(calc.rentMid || values.targetRent);
   const purchasePrice = num(values.purchasePrice);
+  const evidence = meta?.rentEvidence || {};
   const grossYield = purchasePrice > 0 && rent > 0 ? (rent * 12 / purchasePrice) * 100 : null;
   const cashFlowVerdict = cashFlow > 150
     ? "The deal looks cash-flow positive on the reviewed assumptions, but it still needs rent, insurance, tax, and repair verification."
@@ -38,6 +39,9 @@ const getFallbackSummary = (values = {}, calc = {}, meta = {}) => {
     meta?.daysOn ? `days on market/source: ${meta.daysOn}` : "",
     meta?.zestimate ? `value signal: ${meta.zestimate}` : "",
     meta?.rentZestimate ? `rent signal: ${meta.rentZestimate}` : "",
+    evidence?.suggestedRent ? `evidence rent: ${evidence.suggestedRent}` : "",
+    evidence?.confidenceLevel ? `rent confidence: ${evidence.confidenceLevel}` : "",
+    evidence?.rentLow && evidence?.rentHigh ? `rent range: ${evidence.rentLow}-${evidence.rentHigh}` : "",
     meta?.compsCount ? `${meta.compsCount} rent comps/signals` : "",
   ].filter(Boolean);
 
@@ -51,11 +55,12 @@ const getFallbackSummary = (values = {}, calc = {}, meta = {}) => {
     ],
     strengths: [
       ...(cashFlow > 0 ? ["The reviewed assumptions produce positive monthly cash flow after debt service."] : []),
-      ...(meta?.compsCount ? ["The rent estimate has some nearby rent signal support."] : []),
+      ...(evidence?.compsUsed ? [`The rent estimate has ${evidence.compsUsed} usable nearby rent signal${Number(evidence.compsUsed) === 1 ? "" : "s"} after filtering.`] : meta?.compsCount ? ["The rent estimate has some nearby rent signal support."] : []),
       ...(meta?.zestimate || meta?.price ? ["A value signal is available, so rent-to-value and cap-rate checks are more meaningful."] : []),
     ],
     risks: [
       ...(cashFlow < 0 ? ["The deal is negative on monthly cash flow with the current assumptions."] : []),
+      ...(Array.isArray(evidence?.warnings) ? evidence.warnings.slice(0, 2) : []),
       ...(!meta?.marketSignals?.schools ? ["School quality was not returned by the property data source; verify schools separately before making an investment decision."] : []),
       ...(!meta?.marketSignals?.crime ? ["Crime/safety data was not returned by the property data source; verify public safety context separately."] : []),
       "AI analysis is informational and should be checked against current local comps, listing notes, lender terms, taxes, insurance, and inspection findings.",
@@ -115,6 +120,7 @@ Rules:
 - If the data says a city/neighborhood name, you may mention it as a location label, but do not claim it is good/bad unless supporting data is provided.
 - Be direct about the deal quality from cash flow, cap rate, cash-on-cash, gross yield, break-even rent, expenses, and financing.
 - Make the analysis specific, not generic. Use the given numbers.
+- Use rentEvidence when present as the primary rent support summary. Treat HUD and Census as benchmarks/context, not as exact property rent.
 - This is informational, not financial/legal/tax advice.
 
 Reviewed inputs:

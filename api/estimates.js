@@ -34,6 +34,10 @@ const RAPIDAPI_DETAILS_DELAY_MS = Number(
   process.env.RAPIDAPI_DETAILS_DELAY_MS ||
   (RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com" ? 450 : 0)
 );
+const HUD_FMR_BASE_URL = "https://www.huduser.gov/hudapi/public/fmr";
+const CENSUS_GEOCODER_URL = "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress";
+const CENSUS_ACS_YEAR = process.env.CENSUS_ACS_YEAR || "2023";
+const CENSUS_ACS_BASE_URL = `https://api.census.gov/data/${CENSUS_ACS_YEAR}/acs/acs5`;
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const COOLDOWN_MS = 3000;
@@ -450,6 +454,17 @@ function extractNumber(value) {
   return Number.isFinite(num) ? num : null;
 }
 
+function extractString(...values) {
+  for (const value of values) {
+    if (value == null) continue;
+    if (typeof value === "string" || typeof value === "number") {
+      const text = String(value).trim();
+      if (text) return text;
+    }
+  }
+  return "";
+}
+
 function extractArray(data) {
   if (!data) return [];
   if (Array.isArray(data)) return data;
@@ -469,6 +484,19 @@ function extractArray(data) {
   if (Array.isArray(data?.data?.items)) return data.data.items;
   if (Array.isArray(data?.data?.props)) return data.data.props;
   return [];
+}
+
+function compactForAi(value, depth = 0) {
+  if (depth > 3) return null;
+  if (Array.isArray(value)) return value.filter(Boolean).slice(0, 12).map((item) => compactForAi(item, depth + 1));
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, v]) => v != null && v !== "" && !(Array.isArray(v) && v.length === 0))
+      .slice(0, 45)
+      .map(([key, v]) => [key, compactForAi(v, depth + 1)])
+      .filter(([, v]) => v != null)
+  );
 }
 
 function mergePropertyLists(...lists) {
@@ -494,6 +522,245 @@ function medianRentFromProps(props) {
   if (!rents.length) return null;
   const mid = Math.floor(rents.length / 2);
   return rents.length % 2 ? rents[mid] : Math.round((rents[mid - 1] + rents[mid]) / 2);
+}
+
+function percentile(sortedValues, pct) {
+  if (!sortedValues.length) return null;
+  const index = (sortedValues.length - 1) * pct;
+  const lower = Math.floor(index);
+  const upper = Math.ceil(index);
+  if (lower === upper) return sortedValues[lower];
+  return Math.round(sortedValues[lower] + (sortedValues[upper] - sortedValues[lower]) * (index - lower));
+}
+
+function normalizeHomeType(value) {
+  const text = String(value || "").toLowerCase();
+  if (!text) return "";
+  if (/single|sfh|house/.test(text)) return "single-family";
+  if (/town/.test(text)) return "townhouse";
+  if (/condo/.test(text)) return "condo";
+  if (/multi|duplex|triplex|fourplex/.test(text)) return "multi-family";
+  if (/apartment|apt/.test(text)) return "apartment";
+  return text.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function getListingStatus(item) {
+  return extractString(
+    item?.listingStatus,
+    item?.homeStatus,
+    item?.status,
+    item?.listingStatusType,
+    item?.statusType,
+    item?.hdpData?.homeInfo?.homeStatus,
+    item?.property?.homeStatus
+  );
+}
+
+function isRentalListing(item) {
+  const status = getListingStatus(item).toLowerCase();
+  const detail = extractString(item?.detailUrl, item?.property_url, item?.hdpUrl).toLowerCase();
+  return /rent|for_rent|for rent/.test(status) || /\/rentals?\//.test(detail) || item?.isRental === true;
+}
+
+function extractRentSignal(item) {
+  const rental = isRentalListing(item);
+  return extractNumber(
+    item?.rentZestimate ??
+    item?.rentEstimate ??
+    item?.rentalZestimate ??
+    item?.monthlyRent ??
+    item?.rent ??
+    item?.priceForHDP ??
+    (rental ? item?.price : null)
+  );
+}
+
+function getComparableMeta(item) {
+  const base = item?.property || item?.hdpData?.homeInfo || item;
+  const address = getPropertyAddress(item);
+  const parts = parseAddressParts(address);
+  return {
+    address,
+    parts,
+    rent: extractRentSignal(base) ?? extractRentSignal(item),
+    beds: extractNumber(base?.bedrooms ?? base?.beds ?? item?.bedrooms ?? item?.beds),
+    baths: extractNumber(base?.bathrooms ?? base?.baths ?? item?.bathrooms ?? item?.baths),
+    sqft: extractNumber(
+      base?.livingArea ??
+      base?.livingAreaValue ??
+      base?.livingAreaSqFt ??
+      base?.area ??
+      base?.sqft ??
+      base?.squareFeet ??
+      item?.livingArea ??
+      item?.livingAreaValue ??
+      item?.area
+    ),
+    homeType: normalizeHomeType(base?.homeType ?? base?.propertyType ?? base?.propertyTypeDimension ?? item?.homeType ?? item?.propertyType),
+    status: getListingStatus(base) || getListingStatus(item),
+    rental: isRentalListing(base) || isRentalListing(item),
+    daysOnMarket: extractNumber(base?.daysOnZillow ?? base?.timeOnZillow ?? base?.daysOnMarket ?? item?.daysOnZillow ?? item?.daysOnMarket),
+    zpid: extractZpid(item),
+  };
+}
+
+function scoreComparable(target, comp) {
+  let score = 35;
+  const reasons = [];
+  if (comp.rental) {
+    score += 18;
+    reasons.push("active rental signal");
+  }
+  if (Number.isFinite(target.beds) && Number.isFinite(comp.beds)) {
+    const diff = Math.abs(target.beds - comp.beds);
+    if (diff === 0) {
+      score += 18;
+      reasons.push("same bed count");
+    } else if (diff === 1) {
+      score += 7;
+    } else {
+      score -= 10;
+    }
+  }
+  if (Number.isFinite(target.sqft) && target.sqft > 0 && Number.isFinite(comp.sqft) && comp.sqft > 0) {
+    const diffPct = Math.abs(comp.sqft - target.sqft) / target.sqft;
+    if (diffPct <= 0.2) {
+      score += 16;
+      reasons.push("similar square footage");
+    } else if (diffPct <= 0.35) {
+      score += 8;
+    } else if (diffPct > 0.65) {
+      score -= 10;
+    }
+  }
+  if (target.homeType && comp.homeType) {
+    if (target.homeType === comp.homeType) {
+      score += 10;
+      reasons.push("same property type");
+    } else {
+      score -= 5;
+    }
+  }
+  if (target.parts?.zip && comp.parts?.zip && target.parts.zip === comp.parts.zip) {
+    score += 10;
+    reasons.push("same ZIP");
+  } else if (target.parts?.city && comp.parts?.city && normalizeAddress(target.parts.city) === normalizeAddress(comp.parts.city)) {
+    score += 6;
+    reasons.push("same city");
+  }
+  if (/sale|sold/i.test(comp.status || "") && !comp.rental) score -= 8;
+  if (Number.isFinite(comp.daysOnMarket) && comp.daysOnMarket > 120) score -= 4;
+  return { score: Math.max(0, Math.min(100, Math.round(score))), reasons };
+}
+
+function buildRentEvidence({ address, normalized, property, props, benchmarks }) {
+  const targetParts = parseAddressParts(address);
+  const propertyMeta = getComparableMeta(property || {});
+  const target = {
+    beds: normalized?.beds ?? propertyMeta.beds,
+    baths: normalized?.baths ?? propertyMeta.baths,
+    sqft: normalized?.sqft ?? propertyMeta.sqft,
+    homeType: propertyMeta.homeType,
+    parts: targetParts,
+  };
+  const subjectRent = normalized?.estRent ?? extractRentSignal(property || {});
+  const rawSignals = (props || [])
+    .map((item) => getComparableMeta(item))
+    .filter((comp) => Number.isFinite(comp.rent) && comp.rent >= 300 && comp.rent <= 20000)
+    .map((comp) => {
+      const fit = scoreComparable(target, comp);
+      return { ...comp, fitScore: fit.score, fitReasons: fit.reasons };
+    })
+    .sort((a, b) => b.fitScore - a.fitScore);
+
+  const eligible = rawSignals.filter((comp) => comp.fitScore >= 42);
+  const candidatePool = eligible.length ? eligible : rawSignals.slice(0, 8);
+  const preliminaryRents = candidatePool.map((comp) => comp.rent).sort((a, b) => a - b);
+  const preliminaryMedian = percentile(preliminaryRents, 0.5);
+  const filtered = preliminaryMedian && candidatePool.length >= 4
+    ? candidatePool.filter((comp) => comp.rent >= preliminaryMedian * 0.55 && comp.rent <= preliminaryMedian * 1.65)
+    : candidatePool;
+  const rentValues = filtered.map((comp) => comp.rent).sort((a, b) => a - b);
+  const compMedian = percentile(rentValues, 0.5);
+  let suggestedRent = compMedian || subjectRent || null;
+  const warnings = [];
+  const adjustments = [];
+
+  if (compMedian && subjectRent) {
+    const deltaPct = Math.abs(compMedian - subjectRent) / Math.max(compMedian, subjectRent);
+    if (deltaPct <= 0.15) {
+      suggestedRent = Math.round(compMedian * 0.7 + subjectRent * 0.3);
+      adjustments.push("Blended nearby rent signals with the returned rent estimate because they were aligned.");
+    } else {
+      suggestedRent = filtered.length >= 3 ? compMedian : subjectRent;
+      warnings.push("Nearby rent signals and the returned rent estimate disagree; verify current listings before relying on the rent.");
+    }
+  } else if (compMedian) {
+    adjustments.push("Suggested rent is based on filtered nearby rent signals.");
+  } else if (subjectRent) {
+    adjustments.push("Suggested rent is based on the returned property rent estimate because comparable rental signals were limited.");
+  }
+
+  if (!suggestedRent) return null;
+
+  const spreadPct = rentValues.length >= 2
+    ? (Math.max(...rentValues) - Math.min(...rentValues)) / suggestedRent
+    : 0.22;
+  const rentLow = rentValues.length >= 4
+    ? percentile(rentValues, 0.25)
+    : Math.round(suggestedRent * (filtered.length >= 2 ? 0.9 : 0.85));
+  const rentHigh = rentValues.length >= 4
+    ? percentile(rentValues, 0.75)
+    : Math.round(suggestedRent * (filtered.length >= 2 ? 1.1 : 1.15));
+  if (filtered.length < 3) warnings.push("Rent confidence is limited because fewer than three usable comparable rent signals were found.");
+  if (spreadPct > 0.35) warnings.push("Comparable rent signals have a wide spread, so the suggested rent should be verified manually.");
+
+  const hudRent = benchmarks?.hud?.rent || null;
+  if (hudRent && suggestedRent > hudRent * 1.75) {
+    warnings.push("Suggested rent is far above the HUD fair-market benchmark; this may be normal for higher-end units but should be verified.");
+  } else if (hudRent && suggestedRent < hudRent * 0.75) {
+    warnings.push("Suggested rent is below the HUD fair-market benchmark; check whether the unit condition, location, or size explains the gap.");
+  }
+
+  const avgFit = filtered.length
+    ? filtered.reduce((sum, comp) => sum + comp.fitScore, 0) / filtered.length
+    : 0;
+  let confidenceScore = 24;
+  confidenceScore += Math.min(filtered.length, 6) * 7;
+  confidenceScore += Math.round(avgFit * 0.25);
+  if (Number.isFinite(target.beds)) confidenceScore += 5;
+  if (Number.isFinite(target.sqft) && target.sqft > 0) confidenceScore += 5;
+  if (hudRent) confidenceScore += 4;
+  if (benchmarks?.census?.medianGrossRent) confidenceScore += 3;
+  if (spreadPct > 0.35) confidenceScore -= 12;
+  if (!filtered.length && subjectRent) confidenceScore = Math.min(confidenceScore, 38);
+  confidenceScore = Math.max(10, Math.min(92, confidenceScore));
+  const confidenceLevel = confidenceScore >= 70 ? "High" : confidenceScore >= 45 ? "Medium" : "Low";
+
+  const sources = [
+    ...(filtered.length ? ["Zillow/RapidAPI nearby rent signals"] : []),
+    ...(subjectRent ? ["Zillow/RapidAPI returned rent estimate"] : []),
+    ...(hudRent ? ["HUD Fair Market Rent benchmark"] : []),
+    ...(benchmarks?.census?.medianGrossRent ? ["Census ACS area rent context"] : []),
+  ];
+
+  return {
+    suggestedRent: Math.round(suggestedRent),
+    rentLow: Math.round(Math.min(rentLow || suggestedRent, suggestedRent)),
+    rentMid: Math.round(suggestedRent),
+    rentHigh: Math.round(Math.max(rentHigh || suggestedRent, suggestedRent)),
+    confidenceLevel,
+    confidenceScore,
+    compsUsed: filtered.length,
+    compsAvailable: rawSignals.length,
+    sources,
+    adjustments,
+    warnings,
+    benchmarks: {
+      hud: benchmarks?.hud || null,
+      census: benchmarks?.census || null,
+    },
+  };
 }
 
 function extractZpid(item) {
@@ -564,10 +831,213 @@ function normalizeEstimate(property) {
   return { beds, baths, sqft, estRent, price };
 }
 
+function pickHudBedroomKey(beds) {
+  const rounded = Math.round(Number(beds || 0));
+  if (rounded <= 0) return "Efficiency";
+  if (rounded === 1) return "One-Bedroom";
+  if (rounded === 2) return "Two-Bedroom";
+  if (rounded === 3) return "Three-Bedroom";
+  return "Four-Bedroom";
+}
+
+function pickGeography(geographies, key) {
+  const items = geographies?.[key];
+  return Array.isArray(items) && items.length ? items[0] : null;
+}
+
+async function fetchCensusGeography(address, ctx) {
+  try {
+    const response = await requestWithRetry(
+      {
+        method: "GET",
+        url: CENSUS_GEOCODER_URL,
+        params: {
+          address,
+          benchmark: "Public_AR_Current",
+          vintage: "Current_Current",
+          format: "json",
+        },
+      },
+      { retries: 1, baseDelayMs: 350 }
+    );
+    const match = response?.data?.result?.addressMatches?.[0];
+    if (!match) return null;
+    const geographies = match.geographies || {};
+    const county = pickGeography(geographies, "Counties");
+    const tract = pickGeography(geographies, "Census Tracts");
+    return {
+      matchedAddress: match.matchedAddress || "",
+      coordinates: match.coordinates || null,
+      state: county?.STATE || tract?.STATE || "",
+      county: county?.COUNTY || tract?.COUNTY || "",
+      countyName: county?.NAME || "",
+      tract: tract?.TRACT || "",
+      tractName: tract?.NAME || "",
+    };
+  } catch (error) {
+    ctx.log("warn", "Census geocoder failed", { status: error?.response?.status || null });
+    return null;
+  }
+}
+
+async function fetchHudBenchmark({ address, beds, ctx, geo }) {
+  if (!process.env.HUD_USER_API_KEY) return { benchmark: null, warning: null };
+  const geography = geo || await fetchCensusGeography(address, ctx);
+  if (!geography?.state || !geography?.county) {
+    return {
+      benchmark: null,
+      warning: {
+        code: "HUD_FMR_UNAVAILABLE",
+        message: "HUD fair-market rent benchmark was unavailable because the address could not be matched to a county.",
+      },
+    };
+  }
+  const entityId = `${geography.state}${geography.county}99999`;
+  try {
+    const response = await requestWithRetry(
+      {
+        method: "GET",
+        url: `${HUD_FMR_BASE_URL}/data/${entityId}`,
+        headers: {
+          Authorization: `Bearer ${process.env.HUD_USER_API_KEY}`,
+          Accept: "application/json",
+        },
+      },
+      { retries: 1, baseDelayMs: 450 }
+    );
+    const data = response?.data?.data || null;
+    const bedroomKey = pickHudBedroomKey(beds);
+    const rent = extractNumber(data?.basicdata?.[bedroomKey]);
+    if (!rent) {
+      return {
+        benchmark: null,
+        warning: {
+          code: "HUD_FMR_UNAVAILABLE",
+          message: "HUD fair-market rent benchmark did not return a usable rent for this bedroom count.",
+        },
+      };
+    }
+    return {
+      benchmark: {
+        rent,
+        bedroomKey,
+        year: extractString(data?.basicdata?.year),
+        countyName: data?.county_name || geography.countyName || "",
+        metroName: data?.metro_name || "",
+        entityId,
+        source: "HUD Fair Market Rent",
+      },
+      warning: null,
+    };
+  } catch (error) {
+    return {
+      benchmark: null,
+      warning: {
+        code: "HUD_FMR_FAILED",
+        message: "HUD fair-market rent benchmark could not be loaded, so the estimate used available property data only.",
+        status: error?.response?.status || null,
+      },
+    };
+  }
+}
+
+async function fetchCensusBenchmark({ address, ctx, geo }) {
+  if (!process.env.CENSUS_API_KEY) return { benchmark: null, warning: null };
+  const geography = geo || await fetchCensusGeography(address, ctx);
+  if (!geography?.state || !geography?.county) {
+    return {
+      benchmark: null,
+      warning: {
+        code: "CENSUS_CONTEXT_UNAVAILABLE",
+        message: "Census rent context was unavailable because the address could not be matched to a county or tract.",
+      },
+    };
+  }
+  const variables = [
+    "NAME",
+    "B25064_001E",
+    "B25003_001E",
+    "B25003_003E",
+    "B25002_001E",
+    "B25002_003E",
+    "B19013_001E",
+  ];
+  const params = {
+    get: variables.join(","),
+    key: process.env.CENSUS_API_KEY,
+  };
+  if (geography.tract) {
+    params.for = `tract:${geography.tract}`;
+    params.in = `state:${geography.state} county:${geography.county}`;
+  } else {
+    params.for = `county:${geography.county}`;
+    params.in = `state:${geography.state}`;
+  }
+  try {
+    const response = await requestWithRetry(
+      {
+        method: "GET",
+        url: CENSUS_ACS_BASE_URL,
+        params,
+      },
+      { retries: 1, baseDelayMs: 450 }
+    );
+    const rows = Array.isArray(response?.data) ? response.data : [];
+    const header = rows[0] || [];
+    const values = rows[1] || [];
+    const row = Object.fromEntries(header.map((key, index) => [key, values[index]]));
+    const occupied = extractNumber(row.B25003_001E);
+    const renterOccupied = extractNumber(row.B25003_003E);
+    const totalUnits = extractNumber(row.B25002_001E);
+    const vacantUnits = extractNumber(row.B25002_003E);
+    const renterSharePct = occupied > 0 ? Math.round((renterOccupied / occupied) * 1000) / 10 : null;
+    const vacancyPct = totalUnits > 0 ? Math.round((vacantUnits / totalUnits) * 1000) / 10 : null;
+    return {
+      benchmark: {
+        name: row.NAME || geography.tractName || geography.countyName || "",
+        year: CENSUS_ACS_YEAR,
+        medianGrossRent: extractNumber(row.B25064_001E),
+        medianHouseholdIncome: extractNumber(row.B19013_001E),
+        renterSharePct,
+        vacancyPct,
+        geography: geography.tract ? "tract" : "county",
+        source: "Census ACS 5-year",
+      },
+      warning: null,
+    };
+  } catch (error) {
+    return {
+      benchmark: null,
+      warning: {
+        code: "CENSUS_CONTEXT_FAILED",
+        message: "Census rent context could not be loaded, so the estimate used available property data only.",
+        status: error?.response?.status || null,
+      },
+    };
+  }
+}
+
+async function fetchMarketBenchmarks({ address, beds, ctx }) {
+  const needsGeography = Boolean(process.env.HUD_USER_API_KEY || process.env.CENSUS_API_KEY);
+  const geo = needsGeography ? await fetchCensusGeography(address, ctx) : null;
+  const [hud, census] = await Promise.all([
+    fetchHudBenchmark({ address, beds, ctx, geo }),
+    fetchCensusBenchmark({ address, ctx, geo }),
+  ]);
+  return {
+    benchmarks: {
+      hud: hud.benchmark,
+      census: census.benchmark,
+    },
+    warnings: [hud.warning, census.warning].filter(Boolean),
+  };
+}
+
 export default async function handler(req, res) {
   const ctx = beginRequest(req, res, "estimates");
   const { address } = req.query;
   const debug = String(req.query?.debug || "") === "1";
+  const includeAi = String(req.query?.includeAi || "") === "1";
 
   if (!address) {
     return sendError(res, ctx, 400, "MISSING_ADDRESS", "Missing address.");
@@ -637,7 +1107,7 @@ export default async function handler(req, res) {
 
   const fetchPropsBundle = async (location, keywords) => {
     if (!RAPIDAPI_SEARCH_PATH || !location) return { props: [], warnings: [] };
-    const statuses = RAPIDAPI_SEARCH_PATH === "/propertyExtendedSearch" ? ["all", "ForSale"] : ["all"];
+    const statuses = RAPIDAPI_SEARCH_PATH === "/propertyExtendedSearch" ? ["ForRent", "all", "ForSale"] : ["all"];
     const settled = await Promise.allSettled(
       statuses.map((statusType) => fetchProps(location, statusType, keywords))
     );
@@ -752,6 +1222,14 @@ export default async function handler(req, res) {
     if (!property) {
       const compRent = medianRentFromProps(props);
       if (compRent) {
+        const market = await fetchMarketBenchmarks({ address, beds: null, ctx });
+        const rentEvidence = buildRentEvidence({
+          address,
+          normalized: { beds: null, baths: null, sqft: null, estRent: compRent, price: null },
+          property: null,
+          props,
+          benchmarks: market.benchmarks,
+        });
         const payload = {
           source: RAPIDAPI_HOST,
           matchedAddress: "",
@@ -760,8 +1238,9 @@ export default async function handler(req, res) {
           beds: null,
           baths: null,
           sqft: null,
-          estRent: compRent,
+          estRent: rentEvidence?.suggestedRent || compRent,
           price: null,
+          rentEvidence,
           aiAnalysis: null,
           aiAnalysisStructured: null,
           dataAvailability: {
@@ -780,6 +1259,11 @@ export default async function handler(req, res) {
               message: "Property specs were unavailable, but rent comps were found.",
             },
             ...warnings,
+            ...market.warnings,
+            ...(rentEvidence?.warnings || []).map((message) => ({
+              code: "RENT_EVIDENCE_WARNING",
+              message,
+            })),
           ],
           generatedAt: new Date().toISOString(),
         };
@@ -826,8 +1310,18 @@ export default async function handler(req, res) {
     }
 
     const normalized = normalizeEstimate(property);
+    const market = await fetchMarketBenchmarks({ address, beds: normalized.beds, ctx });
+    const rentEvidence = buildRentEvidence({
+      address,
+      normalized,
+      property,
+      props,
+      benchmarks: market.benchmarks,
+    });
     if (!normalized.estRent && props.length) {
-      normalized.estRent = medianRentFromProps(props);
+      normalized.estRent = rentEvidence?.suggestedRent || medianRentFromProps(props);
+    } else if (rentEvidence?.suggestedRent) {
+      normalized.estRent = rentEvidence.suggestedRent;
     }
     let aiAnalysis = null;
     let aiAnalysisStructured = null;
@@ -842,7 +1336,7 @@ export default async function handler(req, res) {
       assumptions: "AI-generated estimate",
     };
 
-    if (openai) {
+    if (openai && includeAi) {
       const prompt = `
 You are RentMax AI, a rental advisor.
 Summarize this property's rental potential using only the data below.
@@ -855,10 +1349,13 @@ ${JSON.stringify(sources, null, 2)}
 
 Property:
 
-${JSON.stringify(property, null, 2)}
+${JSON.stringify(compactForAi(property), null, 2)}
 
 Normalized estimates:
 ${JSON.stringify(normalized, null, 2)}
+
+Rent evidence:
+${JSON.stringify(rentEvidence, null, 2)}
 
 Return strict JSON with these keys:
 dealSummary: string
@@ -894,16 +1391,22 @@ Rules:
       property,
       compsCount: props.length,
       ...normalized,
+      rentEvidence,
       aiAnalysis,
       aiAnalysisStructured,
       dataAvailability,
       sources,
-      warnings: props.length ? warnings : [
+      warnings: [
         ...warnings,
-        {
+        ...market.warnings,
+        ...(rentEvidence?.warnings || []).map((message) => ({
+          code: "RENT_EVIDENCE_WARNING",
+          message,
+        })),
+        ...(props.length ? [] : [{
           code: "RENT_COMPS_UNAVAILABLE",
           message: "Rental comps were unavailable; rent may need manual verification.",
-        },
+        }]),
       ],
       generatedAt: new Date().toISOString(),
     };
