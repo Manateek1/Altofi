@@ -106,4 +106,85 @@ describe("estimates rent evidence", () => {
     expect(res.body?.estRent).toBe(res.body?.rentEvidence?.suggestedRent);
     expect(res.body?.rentEvidence?.benchmarks).toMatchObject({ hud: null, census: null });
   });
+
+  it("excludes suppressed Census ACS median rent sentinel values", async () => {
+    process.env.RAPIDAPI_KEY = "rapid-test-key";
+    process.env.CENSUS_API_KEY = "census-test-key";
+    axios.request.mockImplementation(async (config) => {
+      if (String(config.url).includes("geocoding.geo.census.gov")) {
+        return {
+          data: {
+            result: {
+              addressMatches: [
+                {
+                  matchedAddress: "456 Sentinel Ave, Austin, TX, 78701",
+                  geographies: {
+                    Counties: [{ STATE: "48", COUNTY: "453", NAME: "Travis County" }],
+                    "Census Tracts": [{ STATE: "48", COUNTY: "453", TRACT: "000100", NAME: "Census Tract 1" }],
+                  },
+                },
+              ],
+            },
+          },
+        };
+      }
+      if (String(config.url).includes("/acs/acs5")) {
+        return {
+          data: [
+            ["NAME", "B25064_001E", "B25003_001E", "B25003_003E", "B25002_001E", "B25002_003E", "B19013_001E", "state", "county", "tract"],
+            ["Census Tract 1, Travis County, Texas", "-666666666", "1000", "500", "1100", "100", "-666666666", "48", "453", "000100"],
+          ],
+        };
+      }
+      return {
+        data: {
+          props: [
+            {
+              address: "456 Sentinel Ave, Austin, TX 78701",
+              bedrooms: 3,
+              bathrooms: 2,
+              livingArea: 1450,
+              homeType: "SINGLE_FAMILY",
+              rentZestimate: 2200,
+              zestimate: 360000,
+            },
+            {
+              address: "458 Sentinel Ave, Austin, TX 78701",
+              bedrooms: 3,
+              bathrooms: 2,
+              livingArea: 1500,
+              homeType: "SINGLE_FAMILY",
+              rentZestimate: 2300,
+            },
+            {
+              address: "460 Sentinel Ave, Austin, TX 78701",
+              bedrooms: 3,
+              bathrooms: 2,
+              livingArea: 1390,
+              homeType: "SINGLE_FAMILY",
+              rentZestimate: 2100,
+            },
+          ],
+        },
+      };
+    });
+    const res = makeRes();
+
+    await handler(makeReq("456 Sentinel Ave, Austin, TX 78701"), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body?.rentEvidence?.benchmarks?.census).toMatchObject({
+      medianGrossRent: null,
+      medianHouseholdIncome: null,
+      renterSharePct: 50,
+      vacancyPct: 9.1,
+    });
+    expect(res.body?.rentEvidence?.sources).not.toContain("Census ACS area rent context");
+    expect(JSON.stringify(res.body)).not.toContain("-666666666");
+    expect(res.body?.warnings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "CENSUS_MEDIAN_RENT_UNAVAILABLE" }),
+      ]),
+    );
+  });
 });

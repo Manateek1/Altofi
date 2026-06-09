@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { getUsableBenchmarkAmount } from "./app/appSupport.jsx";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const appShellSource = readFileSync(resolve(__dirname, "app", "AppShell.jsx"), "utf8");
@@ -31,6 +32,13 @@ describe("AI Summary layout", () => {
     expect(appShellSource).toContain("json?.rentEvidence?.suggestedRent");
     expect(rentmaxPanelsSource).toContain("function RentEvidencePanel");
     expect(rentmaxPanelsSource).toContain("Rent evidence");
+  });
+
+  it("filters suppressed or impossible public benchmark values", () => {
+    expect(getUsableBenchmarkAmount("-666666666")).toBeNull();
+    expect(getUsableBenchmarkAmount(-999999999)).toBeNull();
+    expect(getUsableBenchmarkAmount(0)).toBeNull();
+    expect(getUsableBenchmarkAmount(1800)).toBe(1800);
   });
 
   it("does not render source metadata in the on-screen summary", () => {

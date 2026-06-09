@@ -157,7 +157,7 @@ test("signed-out guest can run autofill and generate AI analysis", async ({ page
 
   await expect(page.getByRole("button", { name: "Continue to Financing" })).toBeVisible();
   const autofilledValues = await page.locator("input").evaluateAll((inputs) =>
-    inputs.map((input) => input.value)
+    inputs.map((input) => input.value),
   );
   expect(autofilledValues).toEqual(expect.arrayContaining(["3", "2450"]));
 

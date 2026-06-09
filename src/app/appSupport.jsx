@@ -655,6 +655,25 @@ const toNum = (v) => {
   return Number.isFinite(x) ? x : 0;
 };
 
+const CENSUS_SUPPRESSED_VALUES = new Set([
+  -222222222,
+  -333333333,
+  -666666666,
+  -888888888,
+  -999999999,
+]);
+
+const getUsableBenchmarkAmount = (value, max = 50000) => {
+  const amount = toNum(value);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > max) {
+    return null;
+  }
+  if (CENSUS_SUPPRESSED_VALUES.has(Math.trunc(amount)) || amount <= -100000000) {
+    return null;
+  }
+  return amount;
+};
+
 const maskThousands = (s) => {
   const raw = String(s ?? "").replace(/,/g, "").trim();
   if (!raw) return "";
@@ -932,14 +951,16 @@ const describeAreaSignals = (meta) => {
   const evidence = meta?.rentEvidence || {};
   const hud = evidence?.benchmarks?.hud;
   const census = evidence?.benchmarks?.census;
+  const hudRent = getUsableBenchmarkAmount(hud?.rent);
+  const censusMedianRent = getUsableBenchmarkAmount(census?.medianGrossRent);
   const bits = [];
   const place = [signals.neighborhood, meta?.city, meta?.state].filter(Boolean).join(", ");
   if (place) bits.push(`Location label returned by the data source: ${place}.`);
   if (evidence?.compsUsed) {
     bits.push(`Rent support includes ${evidence.compsUsed} usable nearby rent signal${Number(evidence.compsUsed) === 1 ? "" : "s"} with ${String(evidence.confidenceLevel || "limited").toLowerCase()} confidence.`);
   } else if (meta?.compsCount) bits.push(`Rent support includes ${meta.compsCount} nearby rent signal${Number(meta.compsCount) === 1 ? "" : "s"}.`);
-  if (hud?.rent) bits.push(`HUD fair-market benchmark returned ${fmtUSD(toNum(hud.rent))} for ${hud.bedroomKey || "the available bedroom count"}.`);
-  if (census?.medianGrossRent) bits.push(`Census ACS area median gross rent returned ${fmtUSD(toNum(census.medianGrossRent))}.`);
+  if (hudRent) bits.push(`HUD fair-market benchmark returned ${fmtUSD(hudRent)} for ${hud.bedroomKey || "the available bedroom count"}.`);
+  if (censusMedianRent) bits.push(`Census ACS area median gross rent returned ${fmtUSD(censusMedianRent)}.`);
   if (meta?.zestimate) bits.push(`A value estimate is available, which makes rent-to-value and cap-rate checks more useful.`);
   if (meta?.rentZestimate) bits.push(`A rent estimate is available for comparison against the reviewed target rent.`);
   if (signals.walkScore) bits.push(`Walkability signal returned: ${signals.walkScore}.`);
@@ -1077,11 +1098,13 @@ const getSourceFooter = (meta) => {
   const sources = meta?.sources || {};
   const generatedAt = meta?.generatedAt || new Date().toISOString();
   const evidence = meta?.rentEvidence || {};
+  const hudRent = getUsableBenchmarkAmount(evidence?.benchmarks?.hud?.rent);
+  const censusMedianRent = getUsableBenchmarkAmount(evidence?.benchmarks?.census?.medianGrossRent);
   return [
     `Property data: ${safeSourceLabel(sources.propertyData, "RentMax property data") || (meta?.manual ? "User-entered values" : meta?.source ? "RentMax market data" : "Source unavailable")}`,
     `Rent estimate: ${evidence?.confidenceLevel ? `Rent evidence range (${evidence.confidenceLevel} confidence)` : safeSourceLabel(sources.rentEstimate, "RentMax rent signals") || (meta?.compsCount > 0 ? "nearby rental comps" : meta?.manual ? "User-entered values" : "Source unavailable")}`,
-    ...(evidence?.benchmarks?.hud?.rent ? [`HUD benchmark: ${fmtUSD(toNum(evidence.benchmarks.hud.rent))}`] : []),
-    ...(evidence?.benchmarks?.census?.medianGrossRent ? [`Census area median gross rent: ${fmtUSD(toNum(evidence.benchmarks.census.medianGrossRent))}`] : []),
+    ...(hudRent ? [`HUD benchmark: ${fmtUSD(hudRent)}`] : []),
+    ...(censusMedianRent ? [`Census area median gross rent: ${fmtUSD(censusMedianRent)}`] : []),
     `Assumptions: ${safeSourceLabel(sources.assumptions, "RentMax assumptions") || (meta?.manual ? "User-entered values" : "AI-generated estimate")}`,
     `Date generated: ${formatDate(generatedAt, { dateStyle: "medium", timeStyle: "short" })}`,
   ];
@@ -1467,6 +1490,7 @@ export {
   fmtUSD,
   fmtPct,
   toNum,
+  getUsableBenchmarkAmount,
   maskThousands,
   formatDate,
   extractAutofillMeta,
@@ -1507,5 +1531,5 @@ export {
   MarketingCard,
   MarketingMetricCard,
   EmptyState,
-  LoadingProgressCard
+  LoadingProgressCard,
 };

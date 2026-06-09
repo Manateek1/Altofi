@@ -454,6 +454,31 @@ function extractNumber(value) {
   return Number.isFinite(num) ? num : null;
 }
 
+const CENSUS_SUPPRESSED_VALUES = new Set([
+  -222222222,
+  -333333333,
+  -666666666,
+  -888888888,
+  -999999999,
+]);
+
+function cleanCensusEstimate(value, { allowZero = true, max = null } = {}) {
+  const num = extractNumber(value);
+  if (!Number.isFinite(num)) {
+    return null;
+  }
+  if (CENSUS_SUPPRESSED_VALUES.has(Math.trunc(num)) || num <= -100000000) {
+    return null;
+  }
+  if (allowZero ? num < 0 : num <= 0) {
+    return null;
+  }
+  if (Number.isFinite(max) && num > max) {
+    return null;
+  }
+  return num;
+}
+
 function extractString(...values) {
   for (const value of values) {
     if (value == null) continue;
@@ -986,24 +1011,35 @@ async function fetchCensusBenchmark({ address, ctx, geo }) {
     const header = rows[0] || [];
     const values = rows[1] || [];
     const row = Object.fromEntries(header.map((key, index) => [key, values[index]]));
-    const occupied = extractNumber(row.B25003_001E);
-    const renterOccupied = extractNumber(row.B25003_003E);
-    const totalUnits = extractNumber(row.B25002_001E);
-    const vacantUnits = extractNumber(row.B25002_003E);
-    const renterSharePct = occupied > 0 ? Math.round((renterOccupied / occupied) * 1000) / 10 : null;
-    const vacancyPct = totalUnits > 0 ? Math.round((vacantUnits / totalUnits) * 1000) / 10 : null;
+    const medianGrossRent = cleanCensusEstimate(row.B25064_001E, { allowZero: false, max: 50000 });
+    const medianHouseholdIncome = cleanCensusEstimate(row.B19013_001E, { allowZero: false });
+    const occupied = cleanCensusEstimate(row.B25003_001E);
+    const renterOccupied = cleanCensusEstimate(row.B25003_003E);
+    const totalUnits = cleanCensusEstimate(row.B25002_001E);
+    const vacantUnits = cleanCensusEstimate(row.B25002_003E);
+    const renterSharePct = occupied > 0 && renterOccupied !== null
+      ? Math.round((renterOccupied / occupied) * 1000) / 10
+      : null;
+    const vacancyPct = totalUnits > 0 && vacantUnits !== null
+      ? Math.round((vacantUnits / totalUnits) * 1000) / 10
+      : null;
     return {
       benchmark: {
         name: row.NAME || geography.tractName || geography.countyName || "",
         year: CENSUS_ACS_YEAR,
-        medianGrossRent: extractNumber(row.B25064_001E),
-        medianHouseholdIncome: extractNumber(row.B19013_001E),
+        medianGrossRent,
+        medianHouseholdIncome,
         renterSharePct,
         vacancyPct,
         geography: geography.tract ? "tract" : "county",
         source: "Census ACS 5-year",
       },
-      warning: null,
+      warning: medianGrossRent === null
+        ? {
+            code: "CENSUS_MEDIAN_RENT_UNAVAILABLE",
+            message: "Census ACS median gross rent was unavailable for this geography, so it was excluded from the rent context.",
+          }
+        : null,
     };
   } catch (error) {
     return {

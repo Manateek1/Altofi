@@ -6,6 +6,7 @@ import {
   fmtPct,
   fmtUSD,
   formatDate,
+  getUsableBenchmarkAmount,
   normalizeAiPayload,
   toNum,
 } from "../../app/appSupport.jsx";
@@ -16,6 +17,8 @@ function RentEvidencePanel({ evidence }) {
   const confidenceClass = confidence.toLowerCase();
   const hud = evidence?.benchmarks?.hud;
   const census = evidence?.benchmarks?.census;
+  const hudRent = getUsableBenchmarkAmount(hud?.rent);
+  const censusMedianRent = getUsableBenchmarkAmount(census?.medianGrossRent);
   const sources = Array.isArray(evidence.sources) ? evidence.sources.filter(Boolean).slice(0, 4) : [];
   const warnings = Array.isArray(evidence.warnings) ? evidence.warnings.filter(Boolean).slice(0, 2) : [];
   const rangeLow = toNum(evidence.rentLow || evidence.suggestedRent);
@@ -38,10 +41,10 @@ function RentEvidencePanel({ evidence }) {
         <span>{Number(evidence.compsAvailable || 0)} available signals</span>
         {Number.isFinite(Number(evidence.confidenceScore)) && <span>{Math.round(Number(evidence.confidenceScore))}/100 score</span>}
       </div>
-      {(hud?.rent || census?.medianGrossRent) && (
+      {(hudRent || censusMedianRent) && (
         <div className="rentEvidenceBenchmarks">
-          {hud?.rent && <span>HUD FMR {fmtUSD(toNum(hud.rent))}</span>}
-          {census?.medianGrossRent && <span>Census median {fmtUSD(toNum(census.medianGrossRent))}</span>}
+          {hudRent && <span>HUD FMR {fmtUSD(hudRent)}</span>}
+          {censusMedianRent && <span>Census median {fmtUSD(censusMedianRent)}</span>}
         </div>
       )}
       {sources.length > 0 && <div className="rentEvidenceSources">{sources.join(" | ")}</div>}
