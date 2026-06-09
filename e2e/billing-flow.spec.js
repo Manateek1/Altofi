@@ -11,11 +11,11 @@ test("account page gates billing controls behind sign-in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign in to use RentMax AI." })).toBeVisible();
   await page.getByRole("button", { name: "Sign in / Create account" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByText("Use your email and password to continue.")).toBeVisible();
+  await expect(page.getByText("Access your reports, analysis history, and account settings.")).toBeVisible();
 });
 
 test("pricing prompts the correct upgrade message for each plan", async ({ page }) => {
-  await page.goto("/home");
+  await page.goto("/");
   await page.evaluate(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();

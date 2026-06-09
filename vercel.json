@@ -7,6 +7,9 @@
   "crons": [
     { "path": "/api/keep-supabase-awake", "schedule": "0 19 */2 * *" }
   ],
+  "redirects": [
+    { "source": "/home", "destination": "/", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/api/rm-connect/:path*",

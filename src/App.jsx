@@ -182,7 +182,7 @@ function getViewPath(view) {
   if (view === "changelog") {
     return "/changelog";
   }
-  return view === "home" ? "/home" : `/${view}`;
+  return view === "home" ? "/" : `/${view}`;
 }
 
 const SITE_ORIGIN = "https://rentmaxai.com";
@@ -334,7 +334,7 @@ function buildStructuredData(view, seo) {
       name: SITE_NAME,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      url: getAbsoluteUrl("/home"),
+      url: getAbsoluteUrl("/"),
       image: seo.imageUrl,
       description: DEFAULT_SEO_DESCRIPTION,
       offers: getOfferSchema(),
@@ -6962,8 +6962,11 @@ export default function App() {
       const view = LEGAL_ROUTE_REDIRECTS[root];
       return { view, redirectPath: getViewPath(view) };
     }
+    if (root === "home") {
+      return { view: "home", redirectPath: "/" };
+    }
     if (root === "wealthmax") {
-      return { view: "home", redirectPath: "/home" };
+      return { view: "home", redirectPath: "/" };
     }
 
     return {
@@ -7239,8 +7242,6 @@ export default function App() {
       setView(next.view);
       if (next.redirectPath && window.location.pathname !== next.redirectPath) {
         window.history.replaceState({}, "", next.redirectPath);
-      } else if (window.location.pathname === "/") {
-        window.history.replaceState({}, "", "/home");
       }
     };
     applyPath();
@@ -7494,8 +7495,8 @@ export default function App() {
     setAuthError("Create an account or sign in to use RentMax AI.");
     setShowAuthModal(true);
     setView("home");
-    if (typeof window !== "undefined" && window.location.pathname !== "/home") {
-      window.history.replaceState({}, "", "/home");
+    if (typeof window !== "undefined" && window.location.pathname !== "/") {
+      window.history.replaceState({}, "", "/");
     }
   }, [authChecked, user, view]);
 
@@ -7881,7 +7882,7 @@ export default function App() {
     const completeOAuthCallback = async () => {
       const fail = (message) => {
         safeStorageSet(AUTH_ERROR_KEY, message || "Google sign-in could not be completed.");
-        window.location.replace("/home?auth=error");
+        window.location.replace("/?auth=error");
       };
       const waitForSession = async () => {
         for (let attempt = 0; attempt < 10; attempt += 1) {
