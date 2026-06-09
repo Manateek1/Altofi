@@ -20,6 +20,7 @@ import {
   GOOGLE_CLIENT_ID,
   LEGAL_LINKS,
   LEGAL_VIEW_IDS,
+  LoadingProgressCard,
   LOOKUP_STEPS,
   PLAN_IDS,
   RoutedLink,
@@ -1405,6 +1406,7 @@ export default function AppContent(props) {
     </div>
     <button
       className="btn btnPrimary"
+      data-testid="autofill-action-button"
       type="button"
       onClick={() => runAutofill()}
       disabled={autofillStatus === "loading" || isReadOnly}
@@ -1580,7 +1582,13 @@ export default function AppContent(props) {
                     <div className="label">Ready to run?</div>
                     <div className="limitNote">Generate Analysis creates the AI summary, report metrics, charts, and exports from this draft.</div>
                   </div>
-                  <button className="btn btnPrimary" type="button" onClick={generateAnalysis} disabled={isReadOnly}>
+                  <button
+                    className="btn btnPrimary"
+                    data-testid="generate-analysis-button"
+                    type="button"
+                    onClick={generateAnalysis}
+                    disabled={isReadOnly}
+                  >
                     Generate Analysis
                   </button>
                 </div>
