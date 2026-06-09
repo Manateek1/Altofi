@@ -31,7 +31,7 @@ export function beginRequest(req, res, endpoint) {
     req?.headers?.["x-amzn-trace-id"];
   const requestId =
     String(incoming || "").trim() ||
-    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    `${Date.now().toString(36)}-${crypto.randomUUID().split("-")[0]}`;
 
   if (res?.setHeader) {
     res.setHeader(REQUEST_ID_HEADER, requestId);

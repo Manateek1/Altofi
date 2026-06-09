@@ -268,13 +268,14 @@ RentMax AI is a React and Vite web application. It uses:
 
 ## Canonical Pages
 
-- Home: /home
+- Home: /
 - RentMax AI app: /rentmax
 - Reports: /reports
 - Insights: /insights
 - Pricing: /pricing
 - Account: /account
 - Contact: /contact
+- Changelog: /changelog
 - Terms and Conditions: /terms-and-conditions
 - Privacy Policy: /privacy-policy
 

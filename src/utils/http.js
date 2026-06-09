@@ -1,3 +1,4 @@
+import { generateSecureId } from "./secureId";
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const REQUEST_CACHE = new Map();
 
@@ -16,7 +17,7 @@ function parseRetryAfterMs(response) {
 }
 
 function makeRequestId(prefix = "rm") {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return generateSecureId(prefix);
 }
 
 function shouldRetryResponse(response, attempt, retries) {

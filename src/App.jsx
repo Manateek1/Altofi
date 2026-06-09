@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import Inputs from "./utils/Inputs.jsx";
 import { runCalc } from "./utils/calc.js";
+import { generateSecureId } from "./utils/secureId.js";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import {
@@ -48,10 +49,47 @@ const SUPPORT_EMAIL = "support@rentmaxai.com";
 const LEGAL_EMAIL = "contact@rentmaxai.com";
 const PARTNERSHIPS_EMAIL = "partnerships@rentmaxai.com";
 const LEGAL_UPDATED = "May 18, 2026";
+const CHANGELOG_UPDATED = "June 8, 2026";
 const LEGAL_VIEW_IDS = ["terms-and-conditions", "privacy-policy"];
 const LEGAL_LINKS = [
   { view: "terms-and-conditions", label: "Terms and Conditions" },
   { view: "privacy-policy", label: "Privacy Policy" },
+];
+const CHANGELOG_RELEASES = [
+  {
+    version: "3.0.0",
+    date: "June 8, 2026",
+    badge: "Current",
+    title: "Sign-in and technical fixes",
+    summary: "This release focuses on reliability improvements and account access polish.",
+    items: [
+      "Fixed small bugs and technical issues across the app.",
+      "Improved Google sign-in reliability and related account session handling.",
+      "Cleaned up footer navigation so product updates are easier to find.",
+    ],
+  },
+  {
+    version: "2.0.0",
+    date: "May 27, 2026",
+    title: "Saved reports and account workflows",
+    summary: "This update expanded the core rental analysis workflow for account-backed use.",
+    items: [
+      "Improved saved report organization, report history, and account settings.",
+      "Refined billing, subscription, and export flows for paid plans.",
+      "Added technical improvements for data syncing and report management.",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "May 18, 2026",
+    title: "RentMax AI launch",
+    summary: "The first major release introduced the guided RentMax AI underwriting experience.",
+    items: [
+      "Released rental property inputs, cash-flow calculations, and investor metrics.",
+      "Added AI-assisted property summaries and print-ready report output.",
+      "Published the initial public pages for pricing, contact, privacy, and terms.",
+    ],
+  },
 ];
 const LEGAL_ROUTE_REDIRECTS = {
   legal: "terms-and-conditions",
@@ -141,7 +179,10 @@ function loadGoogleIdentityScript() {
 function getViewPath(view) {
   if (view === "terms-and-conditions") return "/terms-and-conditions";
   if (view === "privacy-policy") return "/privacy-policy";
-  return view === "home" ? "/home" : `/${view}`;
+  if (view === "changelog") {
+    return "/changelog";
+  }
+  return view === "home" ? "/" : `/${view}`;
 }
 
 const SITE_ORIGIN = "https://rentmaxai.com";
@@ -183,6 +224,11 @@ const SEO_BY_VIEW = {
   "privacy-policy": {
     title: "Privacy Policy | RentMax AI",
     description: "Learn how RentMax AI may collect, use, disclose, retain, and protect information for rental property analysis, saved reports, contact, and billing workflows.",
+    type: "webpage",
+  },
+  changelog: {
+    title: "Changelog | RentMax AI",
+    description: "Review RentMax AI product updates, release notes, bug fixes, technical improvements, and Google sign-in fixes.",
     type: "webpage",
   },
 };
@@ -288,7 +334,7 @@ function buildStructuredData(view, seo) {
       name: SITE_NAME,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      url: getAbsoluteUrl("/home"),
+      url: getAbsoluteUrl("/"),
       image: seo.imageUrl,
       description: DEFAULT_SEO_DESCRIPTION,
       offers: getOfferSchema(),
@@ -1397,6 +1443,54 @@ function Styles() {
       .legalMicrocopy {
         font-size: 12px;
         margin-top: 10px;
+      }
+      .changelogPage {
+        width: min(980px, 100%);
+      }
+      .changelogList {
+        display: grid;
+        gap: 14px;
+      }
+      .changelogRelease {
+        position: relative;
+        overflow: hidden;
+      }
+      .changelogRelease::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      }
+      .changelogReleaseHeader {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .changelogBadge {
+        border: 1px solid rgba(45,90,76,0.2);
+        border-radius: 999px;
+        background: rgba(45,90,76,0.1);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 750;
+        line-height: 1;
+        padding: 7px 10px;
+        white-space: nowrap;
+      }
+      .theme-dark .changelogBadge {
+        border-color: rgba(116,198,167,0.28);
+        background: rgba(116,198,167,0.14);
+      }
+      .changelogTitle {
+        margin: 0;
+        color: var(--ink);
+        font-size: 16px;
+      }
+      .changelogItems {
+        display: grid;
+        gap: 8px;
       }
       .privacyChoices {
         display: grid;
@@ -4893,6 +4987,7 @@ function AppFooter({ onNavigate }) {
         <RoutedLink className="footerLink" view="rentmax" onNavigate={onNavigate}>RentMax AI</RoutedLink>
         <RoutedLink className="footerLink" view="pricing" onNavigate={onNavigate}>Pricing</RoutedLink>
         <RoutedLink className="footerLink" view="contact" onNavigate={onNavigate}>Contact</RoutedLink>
+        <RoutedLink className="footerLink" view="changelog" onNavigate={onNavigate}>Changelog</RoutedLink>
         <RoutedLink className="footerLink" view="terms-and-conditions" onNavigate={onNavigate}>Terms and Conditions</RoutedLink>
         <RoutedLink className="footerLink" view="privacy-policy" onNavigate={onNavigate}>Privacy Policy</RoutedLink>
         <RoutedLink className="footerLink" view="account" onNavigate={onNavigate}>Account</RoutedLink>
@@ -5242,6 +5337,46 @@ function LegalPage({ page, onNavigate }) {
           .
         </p>
       </section>
+    </div>
+  );
+}
+
+function ChangelogPage() {
+  const currentRelease = CHANGELOG_RELEASES[0];
+
+  return (
+    <div className="legalPage changelogPage">
+      <section className="legalHero">
+        <div className="homeEyebrow">Changelog</div>
+        <h2 className="homeTitle">Product updates</h2>
+        <p className="homeSubtitle">
+          Major RentMax AI updates, bug fixes, and technical improvements.
+        </p>
+        <div className="legalFinePrint">
+          Current release: Version {currentRelease.version}. Last updated: {CHANGELOG_UPDATED}.
+        </div>
+      </section>
+
+      <div className="changelogList">
+        {CHANGELOG_RELEASES.map((release) => (
+          <article key={release.version} className="legalSection changelogRelease">
+            <div className="changelogReleaseHeader">
+              <div>
+                <div className="homeEyebrow">{release.date}</div>
+                <h3>Version {release.version}</h3>
+              </div>
+              {release.badge && <span className="changelogBadge">{release.badge}</span>}
+            </div>
+            <h4 className="changelogTitle">{release.title}</h4>
+            <p className="legalFinePrint">{release.summary}</p>
+            <ul className="changelogItems">
+              {release.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
     </div>
   );
 }
@@ -6808,7 +6943,7 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "contact", "account", ...LEGAL_VIEW_IDS];
+  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "contact", "changelog", "account", ...LEGAL_VIEW_IDS];
   const protectedViews = new Set(["reports", "insights"]);
   const normalizePath = (path) => {
     const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
@@ -6827,8 +6962,11 @@ export default function App() {
       const view = LEGAL_ROUTE_REDIRECTS[root];
       return { view, redirectPath: getViewPath(view) };
     }
+    if (root === "home") {
+      return { view: "home", redirectPath: "/" };
+    }
     if (root === "wealthmax") {
-      return { view: "home", redirectPath: "/home" };
+      return { view: "home", redirectPath: "/" };
     }
 
     return {
@@ -6879,7 +7017,7 @@ export default function App() {
   };
   const logEvent = () => {};
   const makeTimelineEntry = (type, detail = {}) => ({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: generateSecureId(),
     type,
     detail,
     at: new Date().toISOString(),
@@ -6895,7 +7033,7 @@ export default function App() {
     const email = window.prompt("Email address") || "";
     const role = window.prompt("Role (Admin, Analyst, Viewer)", "Analyst") || "Analyst";
     const entry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: generateSecureId(),
       name: name.trim(),
       email: email.trim(),
       role: role.trim() || "Analyst",
@@ -6932,9 +7070,14 @@ export default function App() {
       console.error("Secure randomness not available for share token.");
       return;
     }
-    const token = window.crypto.randomUUID
-      ? window.crypto.randomUUID()
-      : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    let token = "";
+    if (window.crypto.randomUUID) {
+      token = window.crypto.randomUUID();
+    } else {
+      const arr = new Uint8Array(16);
+      window.crypto.getRandomValues(arr);
+      token = Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
     const entry = { id: shareModal.id, role: shareModal.role, orgId: activeOrgId };
     setShareTokens((prev) => ({ ...prev, [token]: entry }));
     const url = `${window.location.origin}/rentmax?share=${token}`;
@@ -7099,8 +7242,6 @@ export default function App() {
       setView(next.view);
       if (next.redirectPath && window.location.pathname !== next.redirectPath) {
         window.history.replaceState({}, "", next.redirectPath);
-      } else if (window.location.pathname === "/") {
-        window.history.replaceState({}, "", "/home");
       }
     };
     applyPath();
@@ -7294,7 +7435,7 @@ export default function App() {
     if (typeof window === "undefined") return "";
     const existing = safeStorageGet("rentmax_session_id");
     if (existing) return existing;
-    const next = `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const next = generateSecureId("sess");
     safeStorageSet("rentmax_session_id", next);
     return next;
   };
@@ -7354,8 +7495,8 @@ export default function App() {
     setAuthError("Create an account or sign in to use RentMax AI.");
     setShowAuthModal(true);
     setView("home");
-    if (typeof window !== "undefined" && window.location.pathname !== "/home") {
-      window.history.replaceState({}, "", "/home");
+    if (typeof window !== "undefined" && window.location.pathname !== "/") {
+      window.history.replaceState({}, "", "/");
     }
   }, [authChecked, user, view]);
 
@@ -7587,7 +7728,7 @@ export default function App() {
   };
 
   const startJob = (type, label, meta = {}) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const id = generateSecureId();
     const entry = {
       id,
       type,
@@ -7610,7 +7751,7 @@ export default function App() {
     }, 6000);
   };
   const startExportProgress = (label) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const id = generateSecureId();
     setExportProgress({ id, label, pct: 8 });
     const t1 = setTimeout(() => setExportProgress((prev) => (prev?.id === id ? { ...prev, pct: 45 } : prev)), 200);
     const t2 = setTimeout(() => setExportProgress((prev) => (prev?.id === id ? { ...prev, pct: 75 } : prev)), 550);
@@ -7741,7 +7882,7 @@ export default function App() {
     const completeOAuthCallback = async () => {
       const fail = (message) => {
         safeStorageSet(AUTH_ERROR_KEY, message || "Google sign-in could not be completed.");
-        window.location.replace("/home?auth=error");
+        window.location.replace("/?auth=error");
       };
       const waitForSession = async () => {
         for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -8751,7 +8892,7 @@ export default function App() {
   const pushHistory = (scenario) => {
     const history = Array.isArray(scenario.history) ? scenario.history : [];
     const entry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: generateSecureId(),
       name: scenario.name,
       values: scenario.values,
       savedAt: new Date().toISOString(),
@@ -8947,7 +9088,7 @@ export default function App() {
           payload.dataUrl = await readFileAsDataUrl(file);
         }
         created.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: generateSecureId(),
           name: file.name,
           type: file.type || "application/octet-stream",
           size: file.size,
@@ -9174,7 +9315,7 @@ export default function App() {
         vals[key] = String(r[header] ?? "");
       });
       const name = (vals.address || `Imported ${Date.now() % 10000}`).trim();
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+      const id = generateSecureId();
       const nowIso = new Date().toISOString();
       next.unshift({
         id,
@@ -10200,7 +10341,7 @@ export default function App() {
     { label: "Step 3", title: "Manage account", body: "Use Account to update your profile, subscription, and settings." },
   ];
   const currentTour = tourStep >= 0 ? tourSteps[tourStep] : null;
-  const showTourCard = user && currentTour && !showAuthModal && !mergeModal && !["home", "insights", "pricing", "contact", ...LEGAL_VIEW_IDS].includes(view);
+  const showTourCard = user && currentTour && !showAuthModal && !mergeModal && !["home", "insights", "pricing", "contact", "changelog", ...LEGAL_VIEW_IDS].includes(view);
   const showLegacyReportTable = false;
   const skipTour = () => setTourStep(-1);
   const nextTourStep = () => {
@@ -10265,6 +10406,9 @@ export default function App() {
     if (view === "pricing") return ["Pricing"];
     if (view === "account") return ["Account"];
     if (view === "contact") return ["Contact"];
+    if (view === "changelog") {
+      return ["Updates", "Changelog"];
+    }
     if (LEGAL_VIEW_IDS.includes(view)) {
       const label = LEGAL_LINKS.find((link) => link.view === view)?.label || "Legal";
       return ["Legal", label];
@@ -10987,6 +11131,8 @@ export default function App() {
             page={view}
             onNavigate={setPage}
           />
+        ) : view === "changelog" ? (
+          <ChangelogPage />
         ) : view === "contact" ? (
           <ContactPage onNavigate={setPage} />
         ) : (
