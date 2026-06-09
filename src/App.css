@@ -1624,6 +1624,91 @@
         border-color: rgba(116,198,167,0.32);
         background: rgba(116,198,167,0.08);
       }
+      .marketingComparisonSection {
+        padding: clamp(20px, 3vw, 28px);
+      }
+      .marketingComparisonSection .marketingSectionTitle {
+        font-size: clamp(1.7rem, 3vw, 2.35rem);
+        max-width: 16ch;
+      }
+      .marketingComparisonHeader {
+        margin-bottom: 12px;
+      }
+      .marketingComparisonTableWrap {
+        overflow-x: auto;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: rgba(255,255,255,0.78);
+      }
+      .theme-dark .marketingComparisonTableWrap {
+        background: rgba(17,24,38,0.86);
+      }
+      .marketingComparisonTable {
+        width: 100%;
+        min-width: 620px;
+        border-collapse: collapse;
+      }
+      .marketingComparisonTable th,
+      .marketingComparisonTable td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-soft);
+        text-align: left;
+        vertical-align: middle;
+      }
+      .marketingComparisonTable tr:last-child th,
+      .marketingComparisonTable tr:last-child td {
+        border-bottom: 0;
+      }
+      .marketingComparisonTable thead th {
+        background: rgba(45,90,76,0.07);
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .theme-dark .marketingComparisonTable thead th {
+        background: rgba(116,198,167,0.08);
+      }
+      .marketingComparisonTable tbody th {
+        width: 34%;
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .comparisonCell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .comparisonRentMax {
+        background: rgba(45,90,76,0.045);
+      }
+      .theme-dark .comparisonRentMax {
+        background: rgba(116,198,167,0.06);
+      }
+      .comparisonMark {
+        display: inline-grid;
+        width: 20px;
+        height: 20px;
+        flex: 0 0 20px;
+        place-items: center;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .comparisonMark.isCheck {
+        color: var(--success);
+        background: rgba(24,127,90,0.12);
+        border-color: rgba(24,127,90,0.28);
+      }
+      .comparisonMark.isX {
+        color: var(--danger);
+        background: rgba(181,71,60,0.1);
+        border-color: rgba(181,71,60,0.24);
+      }
       .marketingChecklist {
         display: grid;
         gap: 10px;

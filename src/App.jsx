@@ -192,7 +192,7 @@ const DEFAULT_SEO_DESCRIPTION = "RentMax AI helps landlords and real estate inve
 
 const SEO_BY_VIEW = {
   home: {
-    title: "RentMax AI | Rental Property Analysis Software",
+    title: "RentMax AI",
     description: DEFAULT_SEO_DESCRIPTION,
     type: "website",
   },
@@ -234,6 +234,29 @@ const SEO_BY_VIEW = {
 };
 
 const NOINDEX_VIEWS = new Set(["account", "reports", "insights"]);
+
+const HOMEPAGE_COMPARISON_ROWS = [
+  {
+    capability: "Modern landlord UI",
+    older: "Dated screens",
+    rentmax: "Guided workflow",
+  },
+  {
+    capability: "Fast underwriting model",
+    older: "Manual setup",
+    rentmax: "Live cash-flow math",
+  },
+  {
+    capability: "Rent, ROI, and cash flow",
+    older: "Split across tools",
+    rentmax: "One report",
+  },
+  {
+    capability: "Saved decisions",
+    older: "Loose files",
+    rentmax: "Saved reports",
+  },
+];
 
 function getAbsoluteUrl(path) {
   return `${SITE_ORIGIN}${path || "/"}`;
@@ -2443,6 +2466,91 @@ function Styles() {
       .theme-dark .marketingChecklistItem.isDone {
         border-color: rgba(116,198,167,0.32);
         background: rgba(116,198,167,0.08);
+      }
+      .marketingComparisonSection {
+        padding: clamp(20px, 3vw, 28px);
+      }
+      .marketingComparisonSection .marketingSectionTitle {
+        font-size: clamp(1.7rem, 3vw, 2.35rem);
+        max-width: 16ch;
+      }
+      .marketingComparisonHeader {
+        margin-bottom: 12px;
+      }
+      .marketingComparisonTableWrap {
+        overflow-x: auto;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: rgba(255,255,255,0.78);
+      }
+      .theme-dark .marketingComparisonTableWrap {
+        background: rgba(17,24,38,0.86);
+      }
+      .marketingComparisonTable {
+        width: 100%;
+        min-width: 620px;
+        border-collapse: collapse;
+      }
+      .marketingComparisonTable th,
+      .marketingComparisonTable td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-soft);
+        text-align: left;
+        vertical-align: middle;
+      }
+      .marketingComparisonTable tr:last-child th,
+      .marketingComparisonTable tr:last-child td {
+        border-bottom: 0;
+      }
+      .marketingComparisonTable thead th {
+        background: rgba(45,90,76,0.07);
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .theme-dark .marketingComparisonTable thead th {
+        background: rgba(116,198,167,0.08);
+      }
+      .marketingComparisonTable tbody th {
+        width: 34%;
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .comparisonCell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .comparisonRentMax {
+        background: rgba(45,90,76,0.045);
+      }
+      .theme-dark .comparisonRentMax {
+        background: rgba(116,198,167,0.06);
+      }
+      .comparisonMark {
+        display: inline-grid;
+        width: 20px;
+        height: 20px;
+        flex: 0 0 20px;
+        place-items: center;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .comparisonMark.isCheck {
+        color: var(--success);
+        background: rgba(24,127,90,0.12);
+        border-color: rgba(24,127,90,0.28);
+      }
+      .comparisonMark.isX {
+        color: var(--danger);
+        background: rgba(181,71,60,0.1);
+        border-color: rgba(181,71,60,0.24);
       }
       .marketingChecklist {
         display: grid;
@@ -5459,6 +5567,17 @@ function ChangelogPage() {
   );
 }
 
+function ComparisonMark({ positive }) {
+  return (
+    <span
+      className={`comparisonMark ${positive ? "isCheck" : "isX"}`}
+      aria-label={positive ? "Included" : "Missing"}
+    >
+      {positive ? "✓" : "×"}
+    </span>
+  );
+}
+
 function Home({ onLaunchRentmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
   const onboardingComplete = checklistItems.every((item) => item.done);
 
@@ -5595,6 +5714,48 @@ function Home({ onLaunchRentmax, onShowAuth, isSignedIn, showChecklist, checklis
             title="Move through one unified interface"
             text="RentMax and WealthMax now share navigation, actions, tabs, tables, and loading states."
           />
+        </div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingSection marketingComparisonSection" delay={135}>
+        <div className="marketingSectionHeader marketingSectionHeaderInline marketingComparisonHeader">
+          <div>
+            <div className="marketingSectionEyebrow">Comparison</div>
+            <h2 className="marketingSectionTitle">RentMax vs older tools.</h2>
+          </div>
+          <p className="marketingSectionLead">
+            A quick check on the things landlords notice fastest.
+          </p>
+        </div>
+        <div className="marketingComparisonTableWrap">
+          <table className="marketingComparisonTable">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">Older tools</th>
+                <th scope="col">RentMax AI</th>
+              </tr>
+            </thead>
+            <tbody>
+              {HOMEPAGE_COMPARISON_ROWS.map((row) => (
+                <tr key={row.capability}>
+                  <th scope="row">{row.capability}</th>
+                  <td>
+                    <span className="comparisonCell">
+                      <ComparisonMark positive={false} />
+                      <span>{row.older}</span>
+                    </span>
+                  </td>
+                  <td className="comparisonRentMax">
+                    <span className="comparisonCell">
+                      <ComparisonMark positive />
+                      <span>{row.rentmax}</span>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </RevealBlock>
 
