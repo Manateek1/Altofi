@@ -256,6 +256,16 @@ const HOMEPAGE_COMPARISON_ROWS = [
     older: "Loose files",
     rentmax: "Saved reports",
   },
+  {
+    capability: "Competitive pricing",
+    older: "Bloated plans",
+    rentmax: "Landlord-friendly",
+  },
+  {
+    capability: "Frontier AI analysis",
+    older: "Basic summaries",
+    rentmax: "Sharper takeaways",
+  },
 ];
 
 function getAbsoluteUrl(path) {
@@ -5724,7 +5734,7 @@ function Home({ onLaunchRentmax, onShowAuth, isSignedIn, showChecklist, checklis
             <h2 className="marketingSectionTitle">RentMax vs older tools.</h2>
           </div>
           <p className="marketingSectionLead">
-            A quick check on the things landlords notice fastest.
+            Built for landlords who want faster rent calls, cleaner reports, and better margins.
           </p>
         </div>
         <div className="marketingComparisonTableWrap">
