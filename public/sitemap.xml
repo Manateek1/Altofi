@@ -25,6 +25,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://rentmaxai.com/changelog</loc>
+    <lastmod>2026-06-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://rentmaxai.com/terms-and-conditions</loc>
     <lastmod>2026-06-05</lastmod>
     <changefreq>monthly</changefreq>

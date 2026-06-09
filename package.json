@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:unit": "vitest run src/utils/calc.test.js src/config/pricing.test.js src/account-page.test.js src/inputs-labels.test.js src/ai-summary-layout.test.js api/estimates.test.js",
+    "test:unit": "vitest run src/utils/calc.test.js src/config/pricing.test.js src/account-page.test.js src/inputs-labels.test.js src/ai-summary-layout.test.js src/changelog-page.test.js api/estimates.test.js",
     "test:e2e": "playwright test",
     "codex:open": "npm run build && npm run dev -- --host 0.0.0.0"
   },

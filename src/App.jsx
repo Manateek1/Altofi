@@ -49,10 +49,47 @@ const SUPPORT_EMAIL = "support@rentmaxai.com";
 const LEGAL_EMAIL = "contact@rentmaxai.com";
 const PARTNERSHIPS_EMAIL = "partnerships@rentmaxai.com";
 const LEGAL_UPDATED = "May 18, 2026";
+const CHANGELOG_UPDATED = "June 8, 2026";
 const LEGAL_VIEW_IDS = ["terms-and-conditions", "privacy-policy"];
 const LEGAL_LINKS = [
   { view: "terms-and-conditions", label: "Terms and Conditions" },
   { view: "privacy-policy", label: "Privacy Policy" },
+];
+const CHANGELOG_RELEASES = [
+  {
+    version: "3.0.0",
+    date: "June 8, 2026",
+    badge: "Current",
+    title: "Sign-in and technical fixes",
+    summary: "This release focuses on reliability improvements and account access polish.",
+    items: [
+      "Fixed small bugs and technical issues across the app.",
+      "Improved Google sign-in reliability and related account session handling.",
+      "Cleaned up footer navigation so product updates are easier to find.",
+    ],
+  },
+  {
+    version: "2.0.0",
+    date: "May 27, 2026",
+    title: "Saved reports and account workflows",
+    summary: "This update expanded the core rental analysis workflow for account-backed use.",
+    items: [
+      "Improved saved report organization, report history, and account settings.",
+      "Refined billing, subscription, and export flows for paid plans.",
+      "Added technical improvements for data syncing and report management.",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "May 18, 2026",
+    title: "RentMax AI launch",
+    summary: "The first major release introduced the guided RentMax AI underwriting experience.",
+    items: [
+      "Released rental property inputs, cash-flow calculations, and investor metrics.",
+      "Added AI-assisted property summaries and print-ready report output.",
+      "Published the initial public pages for pricing, contact, privacy, and terms.",
+    ],
+  },
 ];
 const LEGAL_ROUTE_REDIRECTS = {
   legal: "terms-and-conditions",
@@ -142,6 +179,9 @@ function loadGoogleIdentityScript() {
 function getViewPath(view) {
   if (view === "terms-and-conditions") return "/terms-and-conditions";
   if (view === "privacy-policy") return "/privacy-policy";
+  if (view === "changelog") {
+    return "/changelog";
+  }
   return view === "home" ? "/home" : `/${view}`;
 }
 
@@ -184,6 +224,11 @@ const SEO_BY_VIEW = {
   "privacy-policy": {
     title: "Privacy Policy | RentMax AI",
     description: "Learn how RentMax AI may collect, use, disclose, retain, and protect information for rental property analysis, saved reports, contact, and billing workflows.",
+    type: "webpage",
+  },
+  changelog: {
+    title: "Changelog | RentMax AI",
+    description: "Review RentMax AI product updates, release notes, bug fixes, technical improvements, and Google sign-in fixes.",
     type: "webpage",
   },
 };
@@ -1398,6 +1443,54 @@ function Styles() {
       .legalMicrocopy {
         font-size: 12px;
         margin-top: 10px;
+      }
+      .changelogPage {
+        width: min(980px, 100%);
+      }
+      .changelogList {
+        display: grid;
+        gap: 14px;
+      }
+      .changelogRelease {
+        position: relative;
+        overflow: hidden;
+      }
+      .changelogRelease::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      }
+      .changelogReleaseHeader {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .changelogBadge {
+        border: 1px solid rgba(45,90,76,0.2);
+        border-radius: 999px;
+        background: rgba(45,90,76,0.1);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 750;
+        line-height: 1;
+        padding: 7px 10px;
+        white-space: nowrap;
+      }
+      .theme-dark .changelogBadge {
+        border-color: rgba(116,198,167,0.28);
+        background: rgba(116,198,167,0.14);
+      }
+      .changelogTitle {
+        margin: 0;
+        color: var(--ink);
+        font-size: 16px;
+      }
+      .changelogItems {
+        display: grid;
+        gap: 8px;
       }
       .privacyChoices {
         display: grid;
@@ -4894,6 +4987,7 @@ function AppFooter({ onNavigate }) {
         <RoutedLink className="footerLink" view="rentmax" onNavigate={onNavigate}>RentMax AI</RoutedLink>
         <RoutedLink className="footerLink" view="pricing" onNavigate={onNavigate}>Pricing</RoutedLink>
         <RoutedLink className="footerLink" view="contact" onNavigate={onNavigate}>Contact</RoutedLink>
+        <RoutedLink className="footerLink" view="changelog" onNavigate={onNavigate}>Changelog</RoutedLink>
         <RoutedLink className="footerLink" view="terms-and-conditions" onNavigate={onNavigate}>Terms and Conditions</RoutedLink>
         <RoutedLink className="footerLink" view="privacy-policy" onNavigate={onNavigate}>Privacy Policy</RoutedLink>
         <RoutedLink className="footerLink" view="account" onNavigate={onNavigate}>Account</RoutedLink>
@@ -5243,6 +5337,46 @@ function LegalPage({ page, onNavigate }) {
           .
         </p>
       </section>
+    </div>
+  );
+}
+
+function ChangelogPage() {
+  const currentRelease = CHANGELOG_RELEASES[0];
+
+  return (
+    <div className="legalPage changelogPage">
+      <section className="legalHero">
+        <div className="homeEyebrow">Changelog</div>
+        <h2 className="homeTitle">Product updates</h2>
+        <p className="homeSubtitle">
+          Major RentMax AI updates, bug fixes, and technical improvements.
+        </p>
+        <div className="legalFinePrint">
+          Current release: Version {currentRelease.version}. Last updated: {CHANGELOG_UPDATED}.
+        </div>
+      </section>
+
+      <div className="changelogList">
+        {CHANGELOG_RELEASES.map((release) => (
+          <article key={release.version} className="legalSection changelogRelease">
+            <div className="changelogReleaseHeader">
+              <div>
+                <div className="homeEyebrow">{release.date}</div>
+                <h3>Version {release.version}</h3>
+              </div>
+              {release.badge && <span className="changelogBadge">{release.badge}</span>}
+            </div>
+            <h4 className="changelogTitle">{release.title}</h4>
+            <p className="legalFinePrint">{release.summary}</p>
+            <ul className="changelogItems">
+              {release.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
     </div>
   );
 }
@@ -6809,7 +6943,7 @@ export default function App() {
     setSelection({ start: null, end: null });
   };
 
-  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "contact", "account", ...LEGAL_VIEW_IDS];
+  const validViews = ["home", "rentmax", "reports", "insights", "pricing", "contact", "changelog", "account", ...LEGAL_VIEW_IDS];
   const protectedViews = new Set(["reports", "insights"]);
   const normalizePath = (path) => {
     const trimmed = String(path || "").replace(/^\/+|\/+$/g, "");
@@ -10206,7 +10340,7 @@ export default function App() {
     { label: "Step 3", title: "Manage account", body: "Use Account to update your profile, subscription, and settings." },
   ];
   const currentTour = tourStep >= 0 ? tourSteps[tourStep] : null;
-  const showTourCard = user && currentTour && !showAuthModal && !mergeModal && !["home", "insights", "pricing", "contact", ...LEGAL_VIEW_IDS].includes(view);
+  const showTourCard = user && currentTour && !showAuthModal && !mergeModal && !["home", "insights", "pricing", "contact", "changelog", ...LEGAL_VIEW_IDS].includes(view);
   const showLegacyReportTable = false;
   const skipTour = () => setTourStep(-1);
   const nextTourStep = () => {
@@ -10271,6 +10405,9 @@ export default function App() {
     if (view === "pricing") return ["Pricing"];
     if (view === "account") return ["Account"];
     if (view === "contact") return ["Contact"];
+    if (view === "changelog") {
+      return ["Updates", "Changelog"];
+    }
     if (LEGAL_VIEW_IDS.includes(view)) {
       const label = LEGAL_LINKS.find((link) => link.view === view)?.label || "Legal";
       return ["Legal", label];
@@ -10993,6 +11130,8 @@ export default function App() {
             page={view}
             onNavigate={setPage}
           />
+        ) : view === "changelog" ? (
+          <ChangelogPage />
         ) : view === "contact" ? (
           <ContactPage onNavigate={setPage} />
         ) : (
