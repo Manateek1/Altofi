@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /account
+Disallow: /reports
+Disallow: /insights
+Disallow: /api/
+Disallow: /rentmax?share=
 
 Sitemap: https://rentmaxai.com/sitemap.xml

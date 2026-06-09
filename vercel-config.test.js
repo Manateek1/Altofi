@@ -19,6 +19,7 @@ describe("Vercel security headers", () => {
     expect(globalHeaderMap.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(globalHeaderMap.get("Permissions-Policy")).toContain("geolocation=()");
     expect(globalHeaderMap.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+    expect(globalHeaderMap.get("Content-Security-Policy")).toContain("sha256-iamLX3/s5pgl2d+7EL6lknMUHfmrW+GyiasLIExxAj8=");
     expect(authProxyHeaderMap.get("Cache-Control")).toBe("no-store, max-age=0");
     expect(authProxyHeaderMap.get("x-vercel-enable-rewrite-caching")).toBe("0");
   });

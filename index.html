@@ -6,19 +6,22 @@
     <title>RentMax AI</title>
     <meta
       name="description"
-      content="RentMax AI is an AI-assisted rental property analysis app for landlords and real estate investors. Analyze rent, expenses, mortgage costs, cash flow, ROI, cap rate, cash-on-cash return, saved reports, charts, and exports."
+      content="RentMax AI helps landlords, rental property investors, and property managers analyze rent estimates, cash flow, cap rate, cash-on-cash return, saved reports, PDF and CSV exports, and AI-assisted rental underwriting."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://rentmaxai.com/" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <meta
       name="keywords"
       content="rental property analysis, rental property calculator, real estate underwriting, landlord software, rental cash flow calculator, cap rate calculator, cash on cash return, investment property calculator, rental income analysis, rental ROI calculator, real estate ROI calculator, AI real estate calculator, AI rental property calculator, property profit calculator, rental deal analyzer, real estate deal analyzer, investment property report, rental property report generator, RentMax AI"
     />
     <meta property="og:site_name" content="RentMax AI" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="RentMax AI" />
     <meta
       property="og:description"
-      content="Analyze rental property deals with cash flow calculations, ROI metrics, financing assumptions, AI-assisted summaries, saved reports, charts, comparisons, and exports."
+      content="Analyze rental property deals with rent estimates, cash flow, cap rate, cash-on-cash return, financing assumptions, AI-assisted summaries, saved reports, and PDF/CSV exports."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://rentmaxai.com/" />
@@ -32,10 +35,95 @@
     <meta name="twitter:title" content="RentMax AI" />
     <meta
       name="twitter:description"
-      content="AI-assisted rental property analysis software for cash flow, ROI, expenses, financing assumptions, saved reports, AI summaries, charts, and exports."
+      content="AI-assisted rental property analysis software for landlords, property managers, rent estimates, cash flow, cap rate, cash-on-cash return, saved reports, and exports."
     />
     <meta name="twitter:image" content="https://rentmaxai.com/og-image.png" />
     <meta name="twitter:image:alt" content="RentMax AI rental property analysis dashboard preview" />
+    <script id="rentmax-structured-data" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://rentmaxai.com/#organization",
+            "name": "RentMax AI",
+            "url": "https://rentmaxai.com/",
+            "logo": "https://rentmaxai.com/apple-touch-icon.png",
+            "email": "support@rentmaxai.com"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://rentmaxai.com/#website",
+            "name": "RentMax AI",
+            "url": "https://rentmaxai.com/",
+            "publisher": { "@id": "https://rentmaxai.com/#organization" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://rentmaxai.com/#software",
+            "name": "RentMax AI",
+            "applicationCategory": "BusinessApplication",
+            "applicationSubCategory": "Rental property analysis software",
+            "operatingSystem": "Web",
+            "url": "https://rentmaxai.com/",
+            "image": "https://rentmaxai.com/og-image.png",
+            "description": "RentMax AI helps landlords, rental property investors, and property managers analyze rent estimates, cash flow, cap rate, cash-on-cash return, saved reports, PDF and CSV exports, and AI-assisted rental underwriting.",
+            "featureList": [
+              "Rental property analysis",
+              "Rent estimates",
+              "Cash flow",
+              "Cap rate",
+              "Cash-on-cash return",
+              "PDF/CSV export",
+              "Saved reports"
+            ],
+            "publisher": { "@id": "https://rentmaxai.com/#organization" }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://rentmaxai.com/#webpage",
+            "name": "RentMax AI",
+            "description": "RentMax AI helps landlords, rental property investors, and property managers analyze rent estimates, cash flow, cap rate, cash-on-cash return, saved reports, PDF and CSV exports, and AI-assisted rental underwriting.",
+            "url": "https://rentmaxai.com/",
+            "image": "https://rentmaxai.com/og-image.png",
+            "isPartOf": { "@id": "https://rentmaxai.com/#website" },
+            "publisher": { "@id": "https://rentmaxai.com/#organization" },
+            "about": { "@id": "https://rentmaxai.com/#software" }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://rentmaxai.com/#faq",
+            "name": "RentMax AI rental analysis FAQ",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What does RentMax AI help landlords analyze?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "RentMax AI helps landlords and rental property investors analyze rent estimates, operating expenses, mortgage assumptions, monthly cash flow, cap rate, cash-on-cash return, saved reports, and export-ready rental analysis."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can RentMax AI create rental property reports?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. RentMax AI supports saved rental reports and export workflows so users can keep property assumptions, notes, cash-flow outputs, and investor metrics organized for later review."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Are private saved reports included in the sitemap?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Private account, dashboard, and saved report pages are not included in the public sitemap, and report data is not published as public landing-page content."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <style>
       :root {
         --startup-bg: #f6f8f6;
@@ -214,6 +302,70 @@
         color: var(--startup-ink);
       }
 
+      .startupSeo {
+        display: grid;
+        gap: 18px;
+        margin-top: 28px;
+      }
+
+      .startupSeoGrid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+
+      .startupSeoSection,
+      .startupFaq {
+        border: 1px solid var(--startup-border);
+        border-radius: 8px;
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.74);
+      }
+
+      .startupSeoSection h2,
+      .startupFaq h2,
+      .startupFaq h3 {
+        margin: 0;
+        color: var(--startup-ink);
+        line-height: 1.25;
+      }
+
+      .startupSeoSection h2 {
+        font-size: 1rem;
+      }
+
+      .startupFaq h2 {
+        font-size: 1.4rem;
+      }
+
+      .startupFaq h3 {
+        font-size: 1rem;
+        margin-top: 14px;
+      }
+
+      .startupSeoSection p,
+      .startupFaq p {
+        margin: 8px 0 0;
+        color: var(--startup-muted);
+        font-size: 13px;
+      }
+
+      .startupInternalLinks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .startupInternalLinks a {
+        border: 1px solid var(--startup-border);
+        border-radius: 999px;
+        padding: 7px 12px;
+        background: rgba(45, 90, 76, 0.06);
+        color: var(--startup-accent);
+        font-weight: 700;
+        text-decoration: none;
+      }
+
       @media (max-width: 760px) {
         .startupShell {
           padding: 18px 14px 64px;
@@ -277,6 +429,58 @@
             <a class="startupSecondary" href="/account">Log in / Sign up</a>
           </div>
         </main>
+        <section class="startupSeo" aria-label="RentMax AI rental property analysis features">
+          <div class="startupSeoGrid">
+            <section class="startupSeoSection">
+              <h2>Rental property analysis</h2>
+              <p>Screen single-family rentals, duplexes, and small multifamily properties with organized assumptions for income, expenses, financing, and returns.</p>
+            </section>
+            <section class="startupSeoSection">
+              <h2>Rent estimates</h2>
+              <p>Compare target rent against local rent bands and keep rent assumptions tied to the rest of the underwriting model.</p>
+            </section>
+            <section class="startupSeoSection">
+              <h2>Cash flow</h2>
+              <p>Estimate monthly rental cash flow after vacancy, operating expenses, mortgage payments, management, maintenance, and reserves.</p>
+            </section>
+            <section class="startupSeoSection">
+              <h2>Cap rate</h2>
+              <p>Review net operating income against purchase price so landlords and investors can compare yield across properties.</p>
+            </section>
+            <section class="startupSeoSection">
+              <h2>Cash-on-cash return</h2>
+              <p>Connect down payment, closing costs, and annual cash flow to a clearer cash-on-cash return estimate.</p>
+            </section>
+            <section class="startupSeoSection">
+              <h2>PDF/CSV export</h2>
+              <p>Turn reviewed rental analysis into clean reports and CSV files for personal review, partners, lenders, or property managers.</p>
+            </section>
+            <section class="startupSeoSection">
+              <h2>Saved reports</h2>
+              <p>Save rental assumptions, notes, and outputs in private account-backed reports that stay out of public search pages.</p>
+            </section>
+          </div>
+          <nav class="startupInternalLinks" aria-label="RentMax AI public pages">
+            <a href="/rentmax">Start a rental analysis</a>
+            <a href="/pricing">Compare pricing</a>
+            <a href="/contact">Contact support</a>
+          </nav>
+          <section class="startupFaq" aria-labelledby="startup-faq-title">
+            <h2 id="startup-faq-title">Rental analysis questions.</h2>
+            <article>
+              <h3>What does RentMax AI help landlords analyze?</h3>
+              <p>RentMax AI helps landlords and rental property investors analyze rent estimates, operating expenses, mortgage assumptions, monthly cash flow, cap rate, cash-on-cash return, saved reports, and export-ready rental analysis.</p>
+            </article>
+            <article>
+              <h3>Can RentMax AI create rental property reports?</h3>
+              <p>Yes. RentMax AI supports saved rental reports and export workflows so users can keep property assumptions, notes, cash-flow outputs, and investor metrics organized for later review.</p>
+            </article>
+            <article>
+              <h3>Are private saved reports included in the sitemap?</h3>
+              <p>No. Private account, dashboard, and saved report pages are not included in the public sitemap, and report data is not published as public landing-page content.</p>
+            </article>
+          </section>
+        </section>
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>

@@ -188,7 +188,7 @@ function getViewPath(view) {
 const SITE_ORIGIN = "https://rentmaxai.com";
 const SITE_NAME = "RentMax AI";
 const SOCIAL_IMAGE_URL = `${SITE_ORIGIN}/og-image.png`;
-const DEFAULT_SEO_DESCRIPTION = "RentMax AI helps landlords and real estate investors analyze rental property cash flow, rent, expenses, mortgage assumptions, ROI, cap rate, saved reports, and AI-assisted underwriting summaries.";
+const DEFAULT_SEO_DESCRIPTION = "RentMax AI helps landlords, rental property investors, and property managers analyze rent estimates, cash flow, cap rate, cash-on-cash return, saved reports, PDF and CSV exports, and AI-assisted rental underwriting.";
 
 const SEO_BY_VIEW = {
   home: {
@@ -197,38 +197,48 @@ const SEO_BY_VIEW = {
     type: "website",
   },
   rentmax: {
-    title: "RentMax AI Rental Calculator | Cash Flow, ROI, and Cap Rate",
-    description: "Run guided rental property underwriting with rent, expenses, financing assumptions, cash-flow projections, cap rate, cash-on-cash return, AI summaries, and exportable reports.",
+    title: "Rental Property Analysis Tool | RentMax AI",
+    description: "Use RentMax AI to run rental property analysis with rent estimates, operating expenses, mortgage assumptions, monthly cash flow, cap rate, cash-on-cash return, AI summaries, and exportable reports.",
     type: "software",
   },
   insights: {
     title: "Rental Market Insights | RentMax AI",
-    description: "Review landlord-focused rent momentum, pricing gaps, vacancy pressure, and yield-risk signals before underwriting a rental property in RentMax AI.",
+    description: "Review landlord-focused rent momentum, pricing gaps, vacancy pressure, and yield-risk signals for rental property underwriting in RentMax AI.",
+    type: "webpage",
+  },
+  reports: {
+    title: "Saved Rental Reports | RentMax AI",
+    description: "Access private RentMax AI saved rental property reports, notes, comparison workflows, exports, and account-backed underwriting records.",
+    type: "webpage",
+  },
+  account: {
+    title: "Account and Billing | RentMax AI",
+    description: "Manage private RentMax AI account settings, authentication, subscription status, billing access, profile details, and security controls.",
     type: "webpage",
   },
   pricing: {
-    title: "RentMax AI Pricing | Rental Analysis Plans",
-    description: "Compare RentMax AI plans for rental property analysis, saved reports, exports, autofill runs, and team-ready underwriting workflows.",
+    title: "Pricing for Rental Property Analysis | RentMax AI",
+    description: "Compare RentMax AI pricing plans for rental property analysis, rent estimates, saved reports, PDF and CSV exports, autofill runs, and landlord underwriting workflows.",
     type: "webpage",
   },
   contact: {
     title: "Contact RentMax AI | Support, Billing, and Partnerships",
-    description: "Contact RentMax AI for product questions, support, billing, privacy, legal requests, or partnerships related to rental property analysis software.",
+    description: "Contact RentMax AI for landlord software support, rental analysis product questions, billing help, privacy requests, legal requests, and data or partner inquiries.",
     type: "webpage",
   },
   "terms-and-conditions": {
     title: "Terms and Conditions | RentMax AI",
-    description: "Review the RentMax AI terms and conditions for accounts, subscriptions, billing, AI outputs, acceptable use, and rental analysis workflows.",
+    description: "Review the RentMax AI terms and conditions for rental analysis accounts, subscriptions, billing, AI-assisted outputs, acceptable use, and export workflows.",
     type: "webpage",
   },
   "privacy-policy": {
     title: "Privacy Policy | RentMax AI",
-    description: "Learn how RentMax AI may collect, use, disclose, retain, and protect information for rental property analysis, saved reports, contact, and billing workflows.",
+    description: "Learn how RentMax AI may collect, use, disclose, retain, and protect information for rental property analysis, saved reports, contact forms, authentication, and billing workflows.",
     type: "webpage",
   },
   changelog: {
     title: "Changelog | RentMax AI",
-    description: "Review RentMax AI product updates, release notes, bug fixes, technical improvements, and Google sign-in fixes.",
+    description: "Review RentMax AI product updates, release notes, bug fixes, technical improvements, account access changes, and rental analysis workflow improvements.",
     type: "webpage",
   },
 };
@@ -265,6 +275,52 @@ const HOMEPAGE_COMPARISON_ROWS = [
     capability: "Frontier AI analysis",
     older: "No AI summaries",
     rentmax: "Sharper takeaways",
+  },
+];
+
+const HOMEPAGE_SEO_TOPICS = [
+  {
+    title: "Rental property analysis",
+    text: "Screen single-family rentals, duplexes, and small multifamily properties with organized assumptions for income, expenses, financing, and returns.",
+  },
+  {
+    title: "Rent estimates",
+    text: "Compare target rent against local rent bands and keep rent assumptions tied to the rest of the underwriting model.",
+  },
+  {
+    title: "Cash flow",
+    text: "Estimate monthly rental cash flow after vacancy, operating expenses, mortgage payments, management, maintenance, and reserves.",
+  },
+  {
+    title: "Cap rate",
+    text: "Review net operating income against purchase price so landlords and investors can compare yield across properties.",
+  },
+  {
+    title: "Cash-on-cash return",
+    text: "Connect down payment, closing costs, and annual cash flow to a clearer cash-on-cash return estimate.",
+  },
+  {
+    title: "PDF/CSV export",
+    text: "Turn reviewed rental analysis into clean reports and CSV files for personal review, partners, lenders, or property managers.",
+  },
+  {
+    title: "Saved reports",
+    text: "Save rental assumptions, notes, and outputs in private account-backed reports that stay out of public search pages.",
+  },
+];
+
+const HOMEPAGE_FAQS = [
+  {
+    question: "What does RentMax AI help landlords analyze?",
+    answer: "RentMax AI helps landlords and rental property investors analyze rent estimates, operating expenses, mortgage assumptions, monthly cash flow, cap rate, cash-on-cash return, saved reports, and export-ready rental analysis.",
+  },
+  {
+    question: "Can RentMax AI create rental property reports?",
+    answer: "Yes. RentMax AI supports saved rental reports and export workflows so users can keep property assumptions, notes, cash-flow outputs, and investor metrics organized for later review.",
+  },
+  {
+    question: "Are private saved reports included in the sitemap?",
+    answer: "No. Private account, dashboard, and saved report pages are not included in the public sitemap, and report data is not published as public landing-page content.",
   },
 ];
 
@@ -366,10 +422,12 @@ function buildStructuredData(view, seo) {
       "@id": softwareId,
       name: SITE_NAME,
       applicationCategory: "BusinessApplication",
+      applicationSubCategory: "Rental property analysis software",
       operatingSystem: "Web",
       url: getAbsoluteUrl("/"),
       image: seo.imageUrl,
       description: DEFAULT_SEO_DESCRIPTION,
+      featureList: HOMEPAGE_SEO_TOPICS.map((topic) => topic.title),
       offers: getOfferSchema(),
       publisher: { "@id": organizationId },
     },
@@ -393,6 +451,22 @@ function buildStructuredData(view, seo) {
       name: "RentMax AI plans",
       url: pageUrl,
       itemListElement: getOfferSchema(),
+    });
+  }
+
+  if (view === "home") {
+    graph.push({
+      "@type": "FAQPage",
+      "@id": `${pageUrl}#faq`,
+      name: "RentMax AI rental analysis FAQ",
+      mainEntity: HOMEPAGE_FAQS.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer,
+        },
+      })),
     });
   }
 
@@ -2561,6 +2635,67 @@ function Styles() {
         color: var(--danger);
         background: rgba(181,71,60,0.1);
         border-color: rgba(181,71,60,0.24);
+      }
+      .marketingSeoSection,
+      .marketingFaqSection {
+        padding: clamp(22px, 3.5vw, 30px);
+      }
+      .marketingSeoGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 12px;
+      }
+      .marketingSeoCard,
+      .marketingFaqItem {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: rgba(255,255,255,0.72);
+        padding: 15px 16px;
+      }
+      .theme-dark .marketingSeoCard,
+      .theme-dark .marketingFaqItem {
+        background: rgba(17,24,38,0.86);
+      }
+      .marketingSeoTitle,
+      .marketingFaqItem h3 {
+        margin: 0;
+        color: var(--ink);
+        font-size: 1rem;
+        line-height: 1.35;
+      }
+      .marketingSeoText,
+      .marketingFaqItem p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .marketingInternalLinks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .marketingTextLink {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        border: 1px solid var(--border-soft);
+        border-radius: 999px;
+        padding: 7px 12px;
+        color: var(--accent);
+        background: rgba(45,90,76,0.06);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .marketingTextLink:hover {
+        border-color: rgba(45,90,76,0.36);
+        background: rgba(45,90,76,0.1);
+      }
+      .marketingFaqList {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       }
       .marketingChecklist {
         display: grid;
@@ -5588,7 +5723,7 @@ function ComparisonMark({ positive }) {
   );
 }
 
-function Home({ onLaunchRentmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist }) {
+function Home({ onLaunchRentmax, onShowAuth, isSignedIn, showChecklist, checklistItems, onDismissChecklist, onNavigate }) {
   const onboardingComplete = checklistItems.every((item) => item.done);
 
   return (
@@ -5766,6 +5901,37 @@ function Home({ onLaunchRentmax, onShowAuth, isSignedIn, showChecklist, checklis
               ))}
             </tbody>
           </table>
+        </div>
+      </RevealBlock>
+
+      <RevealBlock className="marketingSection marketingSeoSection" delay={142}>
+        <div className="marketingSeoGrid">
+          {HOMEPAGE_SEO_TOPICS.map((topic) => (
+            <article className="marketingSeoCard" key={topic.title}>
+              <h2 className="marketingSeoTitle">{topic.title}</h2>
+              <p className="marketingSeoText">{topic.text}</p>
+            </article>
+          ))}
+        </div>
+        <nav className="marketingInternalLinks" aria-label="RentMax AI public pages">
+          <RoutedLink className="marketingTextLink" view="rentmax" onNavigate={onNavigate}>Start a rental analysis</RoutedLink>
+          <RoutedLink className="marketingTextLink" view="pricing" onNavigate={onNavigate}>Compare pricing</RoutedLink>
+          <RoutedLink className="marketingTextLink" view="contact" onNavigate={onNavigate}>Contact support</RoutedLink>
+        </nav>
+      </RevealBlock>
+
+      <RevealBlock className="marketingSection marketingFaqSection" delay={146}>
+        <div className="marketingSectionHeader">
+          <div className="marketingSectionEyebrow">FAQ</div>
+          <h2 className="marketingSectionTitle">Rental analysis questions.</h2>
+        </div>
+        <div className="marketingFaqList">
+          {HOMEPAGE_FAQS.map((item) => (
+            <article className="marketingFaqItem" key={item.question}>
+              <h3>{item.question}</h3>
+              <p>{item.answer}</p>
+            </article>
+          ))}
         </div>
       </RevealBlock>
 
@@ -10732,15 +10898,17 @@ export default function App() {
       <SpeedInsights />
       <ErrorBoundary>
       <div className={`appShell ${resolvedTheme === "dark" ? "theme-dark" : ""} ${isActionBusy ? "appBusy" : ""}`} style={brandStyles}>
-      <PrintableReport
-        name={scenarioName}
-        values={analysisValues}
-        calc={calc}
-        summary={aiSummaryData || aiSummary}
-        warnings={analysisWarnings}
-        sourceLines={reportSourceLines}
-        generatedAt={analysisGeneratedAt || new Date().toISOString()}
-      />
+      {view === "rentmax" && (
+        <PrintableReport
+          name={scenarioName}
+          values={analysisValues}
+          calc={calc}
+          summary={aiSummaryData || aiSummary}
+          warnings={analysisWarnings}
+          sourceLines={reportSourceLines}
+          generatedAt={analysisGeneratedAt || new Date().toISOString()}
+        />
+      )}
       {isActionBusy && <div className="busyGuard" />}
       <div className="wrap">
         <div className="appLayout">
@@ -11301,6 +11469,7 @@ export default function App() {
             showChecklist={showChecklist && !checklistDone}
             checklistItems={checklistItems}
             onDismissChecklist={() => setShowChecklist(false)}
+            onNavigate={setPage}
           />
         ) : protectedViews.has(view) && !user ? (
           <section className="homeHero">

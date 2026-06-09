@@ -1709,6 +1709,67 @@
         background: rgba(181,71,60,0.1);
         border-color: rgba(181,71,60,0.24);
       }
+      .marketingSeoSection,
+      .marketingFaqSection {
+        padding: clamp(22px, 3.5vw, 30px);
+      }
+      .marketingSeoGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 12px;
+      }
+      .marketingSeoCard,
+      .marketingFaqItem {
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background: rgba(255,255,255,0.72);
+        padding: 15px 16px;
+      }
+      .theme-dark .marketingSeoCard,
+      .theme-dark .marketingFaqItem {
+        background: rgba(17,24,38,0.86);
+      }
+      .marketingSeoTitle,
+      .marketingFaqItem h3 {
+        margin: 0;
+        color: var(--ink);
+        font-size: 1rem;
+        line-height: 1.35;
+      }
+      .marketingSeoText,
+      .marketingFaqItem p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .marketingInternalLinks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .marketingTextLink {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        border: 1px solid var(--border-soft);
+        border-radius: 999px;
+        padding: 7px 12px;
+        color: var(--accent);
+        background: rgba(45,90,76,0.06);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .marketingTextLink:hover {
+        border-color: rgba(45,90,76,0.36);
+        background: rgba(45,90,76,0.1);
+      }
+      .marketingFaqList {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      }
       .marketingChecklist {
         display: grid;
         gap: 10px;
