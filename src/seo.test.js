@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, "..");
-const appSource = readFileSync(resolve(__dirname, "App.jsx"), "utf8");
+const seoSource = readFileSync(resolve(__dirname, "app", "appSupport.jsx"), "utf8");
+const homeSource = readFileSync(resolve(__dirname, "pages", "HomePage.jsx"), "utf8");
 const indexHtml = readFileSync(resolve(rootDir, "index.html"), "utf8");
 const robotsTxt = readFileSync(resolve(rootDir, "public", "robots.txt"), "utf8");
 const sitemapXml = readFileSync(resolve(rootDir, "public", "sitemap.xml"), "utf8");
@@ -19,7 +20,7 @@ describe("SEO setup", () => {
     expect(indexHtml).toContain('<meta name="twitter:title" content="RentMax AI" />');
     expect(indexHtml).toContain('<meta name="twitter:card" content="summary_large_image" />');
     expect(indexHtml).toContain('<link rel="canonical" href="https://rentmaxai.com/" />');
-    expect(appSource).toContain('home: {\n    title: "RentMax AI",');
+    expect(seoSource).toContain('home: {\n    title: "RentMax AI",');
     expect(indexHtml).not.toContain("RentMaxAI |");
   });
 
@@ -41,7 +42,7 @@ describe("SEO setup", () => {
       expect(robotsTxt).toContain(`Disallow: ${path}`);
     });
 
-    expect(appSource).toContain('const NOINDEX_VIEWS = new Set(["account", "reports", "insights"]);');
+    expect(seoSource).toContain('const NOINDEX_VIEWS = new Set(["account", "reports", "insights"]);');
   });
 
   it("renders crawlable homepage topics and valid structured data without fake ratings", () => {
@@ -55,8 +56,9 @@ describe("SEO setup", () => {
       "Saved reports",
     ].forEach((heading) => {
       expect(indexHtml).toContain(`<h2>${heading}</h2>`);
-      expect(appSource).toContain(`title: "${heading}"`);
+      expect(seoSource).toContain(`title: "${heading}"`);
     });
+    expect(homeSource).toContain("HOMEPAGE_SEO_TOPICS.map");
 
     const jsonLd = indexHtml.match(/<script id="rentmax-structured-data" type="application\/ld\+json">([\s\S]*?)<\/script>/);
     expect(jsonLd).not.toBeNull();

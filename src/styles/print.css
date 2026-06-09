@@ -1,0 +1,27 @@
+/* print */
+@media print {
+  @page { size: Letter; margin: 0.5in; }
+  html, body {
+    width: auto !important;
+    min-height: auto !important;
+    background:#fff !important;
+    color:#111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body { font: 9.5pt/1.38 Arial, Helvetica, sans-serif !important; }
+  .wrap { display:none !important; }
+  .printReport { display:block; font-family: Arial, Helvetica, sans-serif; color:#111827; }
+  .printReport * { box-shadow:none !important; }
+  .printReport table { min-width:0 !important; }
+  .printMetricGrid { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  .printWatermark { display:none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .revealBlock {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

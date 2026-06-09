@@ -281,6 +281,16 @@ export default defineConfig(({ mode }) => {
       sourcemap: false,
       target: "es2017",
       emptyOutDir: true,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("node_modules/recharts")) {
+              return "vendor-recharts";
+            }
+            return undefined;
+          },
+        },
+      },
     },
   };
 });

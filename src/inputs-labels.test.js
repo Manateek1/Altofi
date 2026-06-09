@@ -8,11 +8,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 describe("underwriting input labels", () => {
   it("makes the insurance input explicitly monthly", () => {
     const inputsSource = readFileSync(resolve(__dirname, "utils", "Inputs.jsx"), "utf8");
-    const appSource = readFileSync(resolve(__dirname, "App.jsx"), "utf8");
+    const supportSource = readFileSync(resolve(__dirname, "app", "appSupport.jsx"), "utf8");
 
     expect(inputsSource).toContain('label: "Insurance / month"');
-    expect(appSource).toContain('insurance: "Insurance / month"');
-    expect(appSource).toContain("Insurance is entered monthly");
+    expect(supportSource).toContain('insurance: "Insurance / month"');
+    expect(supportSource).toContain("Insurance is entered monthly");
   });
 
   it("keeps mortgage controls out of the underwriting input component", () => {
