@@ -1,51 +1,69 @@
 import { createClient } from "@supabase/supabase-js";
+import {
+  beginRequest,
+  getBearerToken,
+  parseJsonObjectBody,
+  requireAllowedOrigin,
+  sendError,
+  sendSuccess,
+} from "./_lib/request.js";
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 export default async function handler(req, res) {
+  const ctx = beginRequest(req, res, "delete-account");
+
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
+  }
+  if (!requireAllowedOrigin(req, res, ctx)) {
+    return undefined;
   }
 
   if (!supabaseUrl || !serviceRoleKey) {
-    return res.status(500).json({ error: "Missing Supabase service credentials." });
+    return sendError(res, ctx, 500, "CONFIG_SUPABASE_MISSING", "Missing Supabase service credentials.");
   }
 
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  const token = getBearerToken(req);
   if (!token) {
-    return res.status(401).json({ error: "Missing auth token." });
+    return sendError(res, ctx, 401, "UNAUTHORIZED", "Missing auth token.");
   }
 
   try {
     const supabase = createClient(supabaseUrl, serviceRoleKey);
     const { data: authData, error: authError } = await supabase.auth.getUser(token);
     if (authError || !authData?.user) {
-      return res.status(401).json({ error: "Invalid or expired session." });
+      return sendError(res, ctx, 401, "UNAUTHORIZED", "Invalid or expired session.");
     }
 
-    let body;
-    try {
-      body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-      if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-        return res.status(400).json({ error: "Invalid JSON payload." });
-      }
-    } catch (e) {
-      return res.status(400).json({ error: "Invalid JSON format." });
+    const body = parseJsonObjectBody(req);
+    if (!body) {
+      return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
     }
     const requestedId = body?.userId;
     if (!requestedId || requestedId !== authData.user.id) {
-      return res.status(403).json({ error: "Unauthorized request." });
+      return sendError(res, ctx, 403, "FORBIDDEN", "Unauthorized request.");
+    }
+
+    if (typeof supabase.auth.admin.signOut === "function") {
+      const { error: signOutError } = await supabase.auth.admin.signOut(token);
+      if (signOutError) {
+        ctx.log("warn", "Unable to revoke session before account deletion", {
+          userId: authData.user.id,
+          code: "SESSION_REVOKE_FAILED",
+          detail: signOutError.message,
+        });
+      }
     }
 
     const { error: deleteError } = await supabase.auth.admin.deleteUser(authData.user.id);
     if (deleteError) {
-      return res.status(500).json({ error: deleteError.message || "Delete failed." });
+      return sendError(res, ctx, 500, "DELETE_ACCOUNT_FAILED", "Delete failed.", deleteError.message);
     }
 
-    return res.status(200).json({ success: true });
+    return sendSuccess(res, ctx, { success: true });
   } catch (err) {
-    return res.status(500).json({ error: err?.message || "Delete failed." });
+    return sendError(res, ctx, 500, "DELETE_ACCOUNT_FAILED", "Delete failed.", err?.message || String(err));
   }
 }

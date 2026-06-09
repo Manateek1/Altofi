@@ -7,6 +7,29 @@
   "crons": [
     { "path": "/api/keep-supabase-awake", "schedule": "0 19 */2 * *" }
   ],
+  "headers": [
+    {
+      "source": "/api/rm-connect/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, max-age=0" },
+        { "key": "x-vercel-enable-rewrite-caching", "value": "0" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://accounts.google.com https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://rentmaxai.com https://*.supabase.co https://accounts.google.com https://api.mapbox.com https://api.coingecko.com https://*.vercel-insights.com; frame-src https://accounts.google.com https://js.stripe.com;"
+        }
+      ]
+    }
+  ],
   "redirects": [
     { "source": "/home", "destination": "/", "permanent": true }
   ],

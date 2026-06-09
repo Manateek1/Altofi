@@ -2136,20 +2136,81 @@ function Styles() {
         max-width: 11ch;
       }
       .marketingHeroHome .marketingTitle {
-        font-size: clamp(3.2rem, 7.4vw, 7.2rem);
-        max-width: 13ch;
+        font-size: 4.75rem;
+        max-width: 12ch;
       }
-      .marketingHeroHome .marketingHeroGrid { grid-template-columns: minmax(0, 1fr); }
-      .marketingHeroHome .marketingHeroCopy { gap: 14px; }
-      .marketingHeroHome .marketingHeroAside { padding-top: 2px; }
+      .marketingHeroHome .marketingHeroGrid {
+        align-items: center;
+        gap: clamp(22px, 4vw, 56px);
+      }
+      .marketingHeroHome .marketingHeroCopy {
+        gap: 14px;
+        max-width: 48rem;
+      }
+      .marketingHeroHome .marketingHeroAside { padding-top: 0; }
       .marketingHeroHome .marketingMicrocopy {
-        max-width: 46rem;
-        font-size: clamp(1rem, 1.5vw, 1.22rem);
+        max-width: 38rem;
+        font-size: 1.08rem;
       }
       .marketingHeroHome .marketingHeroButton {
-        min-height: 72px;
-        padding: 21px 36px;
-        font-size: 1.18rem;
+        min-height: 58px;
+        padding: 17px 28px;
+        font-size: 1.03rem;
+      }
+      .marketingHeroVisual {
+        min-width: 0;
+        width: 100%;
+      }
+      .marketingHeroPreview {
+        width: min(100%, 440px);
+        margin-inline: auto;
+        padding: clamp(16px, 2.4vw, 22px);
+      }
+      .heroPreviewStatus {
+        padding: 5px 9px;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+      }
+      .heroRentLow { width: 62%; }
+      .heroRentTarget { width: 78%; }
+      .heroRentHigh { width: 92%; }
+      .heroPreviewChart {
+        min-height: 98px;
+        padding: 14px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background:
+          linear-gradient(180deg, rgba(45,90,76,0.08), rgba(255,255,255,0.52));
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: end;
+        gap: 8px;
+      }
+      .theme-dark .heroPreviewChart {
+        background: linear-gradient(180deg, rgba(116,198,167,0.08), rgba(13,23,19,0.72));
+      }
+      .heroPreviewBar {
+        display: block;
+        min-height: 26px;
+        border-radius: 999px 999px 4px 4px;
+        background: linear-gradient(180deg, rgba(45,90,76,0.9), rgba(45,90,76,0.36));
+      }
+      .theme-dark .heroPreviewBar {
+        background: linear-gradient(180deg, rgba(116,198,167,0.92), rgba(116,198,167,0.34));
+      }
+      .heroPreviewBar:nth-child(1) { height: 44%; }
+      .heroPreviewBar:nth-child(2) { height: 68%; }
+      .heroPreviewBar:nth-child(3) { height: 58%; }
+      .heroPreviewBar:nth-child(4) { height: 82%; }
+      .heroPreviewBar:nth-child(5) { height: 96%; }
+      .heroPreviewFooterNote {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .heroPreviewDelta {
+        color: var(--success);
+        font-size: 1.1rem;
+        font-weight: 800;
       }
       .marketingHeroCompact .marketingTitle {
         font-size: clamp(2.2rem, 4.2vw, 3.65rem);
@@ -3447,6 +3508,21 @@ function Styles() {
         .marketingActionRowCompact { justify-content: flex-end; }
       }
 
+      @media (min-width: 900px) {
+        .marketingHeroHome .marketingHeroGrid {
+          grid-template-columns: minmax(0, 0.95fr) minmax(300px, 0.78fr);
+          align-items: center;
+        }
+        .marketingHeroHome .marketingHeroPreview {
+          justify-self: end;
+          margin-inline: 0;
+        }
+      }
+
+      @media (max-width: 1100px) {
+        .marketingHeroHome .marketingTitle { font-size: 4rem; }
+      }
+
       @media (max-width: 920px) {
         .topBar { flex-direction: column; align-items:flex-start; }
         .topRight {
@@ -3477,10 +3553,12 @@ function Styles() {
           align-items: start;
         }
       }
+      @media (max-width: 899px) { .marketingHeroVisual { display: none; } }
       @media (max-width: 620px) {
         .marketingHero,
         .marketingSection,
         .marketingCTA { border-radius: 24px; }
+        .marketingHeroHome .marketingTitle { font-size: 3rem; }
         .marketingHeroButton,
         .marketingSecondaryButton,
         .marketingGhostButton,
@@ -5408,6 +5486,59 @@ function Home({ onLaunchRentmax, onShowAuth, isSignedIn, showChecklist, checklis
             </div>
           </div>
 
+          <aside className="marketingHeroAside marketingHeroVisual" aria-label="RentMax AI analysis preview">
+            <div className="productPreview marketingHeroPreview">
+              <div className="productPreviewTop">
+                <div>
+                  <div className="productPreviewTitle">Duplex underwriting</div>
+                  <div className="productPreviewMeta">Rent, cash flow, ROI</div>
+                </div>
+                <span className="pillTag heroPreviewStatus">Saved</span>
+              </div>
+              <div className="productPreviewTabs">
+                <span className="productPreviewTab active">Rent</span>
+                <span className="productPreviewTab">Cash flow</span>
+                <span className="productPreviewTab">ROI</span>
+              </div>
+              <div className="productPreviewPanel">
+                <div className="productPreviewMetric">
+                  <div>
+                    <div className="productPreviewLabel">Recommended rent</div>
+                    <div className="productPreviewMeta">Local band checked</div>
+                  </div>
+                  <div className="productPreviewValue">$2,450</div>
+                </div>
+                <div className="rentBandPreview">
+                  <div className="rentBandPreviewRow">
+                    <span>Low</span>
+                    <span className="rentBandPreviewTrack"><span className="rentBandPreviewFill heroRentLow" /></span>
+                    <strong>$2.2k</strong>
+                  </div>
+                  <div className="rentBandPreviewRow">
+                    <span>Target</span>
+                    <span className="rentBandPreviewTrack"><span className="rentBandPreviewFill heroRentTarget" /></span>
+                    <strong>$2.45k</strong>
+                  </div>
+                  <div className="rentBandPreviewRow">
+                    <span>High</span>
+                    <span className="rentBandPreviewTrack"><span className="rentBandPreviewFill heroRentHigh" /></span>
+                    <strong>$2.7k</strong>
+                  </div>
+                </div>
+                <div className="heroPreviewChart" aria-hidden="true">
+                  <span className="heroPreviewBar" />
+                  <span className="heroPreviewBar" />
+                  <span className="heroPreviewBar" />
+                  <span className="heroPreviewBar" />
+                  <span className="heroPreviewBar" />
+                </div>
+              </div>
+              <div className="productPreviewFooter">
+                <span className="heroPreviewFooterNote">Monthly cash flow</span>
+                <span className="heroPreviewDelta">+$425</span>
+              </div>
+            </div>
+          </aside>
         </div>
       </RevealBlock>
 
@@ -7541,6 +7672,14 @@ export default function App() {
   }, [tourStep]);
 
   useEffect(() => {
+    setBillingInfo(null);
+    setBillingStatus("idle");
+    setBillingError("");
+    setPortalStatus("idle");
+    setPortalError("");
+  }, [user?.id]);
+
+  useEffect(() => {
     if (!user || !activeOrgId) return;
     setOrgUsersByOrg((prev) => {
       const current = prev[activeOrgId];
@@ -7609,37 +7748,30 @@ export default function App() {
     }
   }, [authMode]);
 
-  const isEnterprise = useMemo(() => {
-    if (!user) return false;
-    if (typeof window !== "undefined") {
-      const localFlag = safeStorageGet(PLAN_LOCAL_STORAGE_KEYS[PLAN_IDS.ENTERPRISE]);
-      if (localFlag === "1") return true;
+  const activeBillingPlan = useMemo(() => {
+    if (!user) return PLAN_IDS.FREE;
+    const subscription = billingInfo?.subscription;
+    const status = subscription?.status || null;
+    const active = status && ["active", "trialing", "past_due"].includes(status);
+    if (active) {
+      return normalizePlanId(subscription?.plan, PLAN_IDS.FREE);
     }
-    const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
-    return normalizePlanId(plan) === PLAN_IDS.ENTERPRISE;
-  }, [user, usageTick]);
+    return PLAN_IDS.FREE;
+  }, [user, billingInfo]);
+
+  const isEnterprise = useMemo(() => {
+    return activeBillingPlan === PLAN_IDS.ENTERPRISE;
+  }, [activeBillingPlan]);
 
   const isPremier = useMemo(() => {
-    if (!user) return false;
     if (isEnterprise) return false;
-    if (typeof window !== "undefined") {
-      const localFlag = safeStorageGet(PLAN_LOCAL_STORAGE_KEYS[PLAN_IDS.PREMIER]);
-      if (localFlag === "1") return true;
-    }
-    const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
-    return normalizePlanId(plan) === PLAN_IDS.PREMIER;
-  }, [user, usageTick, isEnterprise]);
+    return activeBillingPlan === PLAN_IDS.PREMIER;
+  }, [activeBillingPlan, isEnterprise]);
 
   const isPro = useMemo(() => {
-    if (!user) return false;
     if (isEnterprise || isPremier) return false;
-    if (typeof window !== "undefined") {
-      const localFlag = safeStorageGet(PLAN_LOCAL_STORAGE_KEYS[PLAN_IDS.PRO]);
-      if (localFlag === "1") return true;
-    }
-    const plan = user?.app_metadata?.plan || user?.user_metadata?.plan;
-    return normalizePlanId(plan) === PLAN_IDS.PRO;
-  }, [user, usageTick, isEnterprise, isPremier]);
+    return activeBillingPlan === PLAN_IDS.PRO;
+  }, [activeBillingPlan, isEnterprise, isPremier]);
 
   const currentPlanId = getEffectivePlanId({ isEnterprise, isPremier, isPro });
   const isPaid = isPaidPlan(currentPlanId);
@@ -7665,18 +7797,9 @@ export default function App() {
     const normalizedPlanId = normalizePlanId(planId);
     if (typeof window !== "undefined") {
       Object.values(PLAN_LOCAL_STORAGE_KEYS).forEach((key) => safeStorageRemove(key));
-      const storageKey = PLAN_LOCAL_STORAGE_KEYS[normalizedPlanId];
-      if (storageKey) safeStorageSet(storageKey, "1");
     }
     setUsageTick((t) => t + 1);
     setShowPremiumBanner(false);
-    if (!supabase || !user) return;
-    const { error } = await supabase.auth.updateUser({
-      data: { plan: normalizedPlanId },
-    });
-    if (error) {
-      console.error(`${getPlanLabel(normalizedPlanId)} update error:`, error);
-    }
   };
 
   const usageKey = () => {
@@ -7935,6 +8058,12 @@ export default function App() {
     };
     completeOAuthCallback();
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    if (billingStatus !== "idle" || billingInfo) return;
+    loadBillingInfo();
+  }, [user?.id, billingStatus, billingInfo]);
 
   useEffect(() => {
     if (view !== "account") return;
@@ -8353,9 +8482,6 @@ export default function App() {
       const planFromStripe = data?.subscription?.plan || null;
       if (!active) {
         clearLocalPlans();
-        if (supabase && user) {
-          await supabase.auth.updateUser({ data: { plan: "free" } });
-        }
       } else if (planFromStripe && supabase && user) {
         await markPlan(planFromStripe);
       }

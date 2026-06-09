@@ -1,7 +1,15 @@
 // /api/create-checkout-session.js
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { beginRequest, parseRequestBody, sendError, sendSuccess, getSafeOrigin } from "./_lib/request.js";
+import {
+  beginRequest,
+  getBearerToken,
+  getSafeOrigin,
+  parseJsonObjectBody,
+  requireAllowedOrigin,
+  sendError,
+  sendSuccess,
+} from "./_lib/request.js";
 import { PLAN_IDS, getCheckoutPlanId, getPlanLabel, getStripePriceId } from "../src/config/pricing.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -16,9 +24,12 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
+  if (!requireAllowedOrigin(req, res, ctx)) {
+    return undefined;
+  }
 
   try {
-    const body = parseRequestBody(req);
+    const body = parseJsonObjectBody(req);
     if (body == null) {
       return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
     }
@@ -30,8 +41,7 @@ export default async function handler(req, res) {
       return sendError(res, ctx, 500, "CONFIG_SUPABASE_MISSING", "Missing Supabase service credentials.");
     }
 
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    const token = getBearerToken(req);
     if (!token) {
       return sendError(res, ctx, 401, "UNAUTHORIZED", "Missing auth token.");
     }
@@ -54,7 +64,6 @@ export default async function handler(req, res) {
     const origin = getSafeOrigin(req);
     if (!origin) {
       return sendError(res, ctx, 403, "FORBIDDEN", "Forbidden origin.");
-      return sendError(res, ctx, 403, "FORBIDDEN", "Unauthorized origin.");
     }
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -80,7 +89,7 @@ export default async function handler(req, res) {
       500,
       "CHECKOUT_SESSION_FAILED",
       "Unable to create checkout session.",
-      err?.message || String(err)
+      err?.message || String(err),
     );
   }
 }

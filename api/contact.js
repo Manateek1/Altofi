@@ -1,7 +1,10 @@
 import { Resend } from "resend";
-import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, parseJsonObjectBody, requireAllowedOrigin, sendError, sendSuccess } from "./_lib/request.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+const MAX_NAME_LENGTH = 120;
+const MAX_EMAIL_LENGTH = 254;
+const MAX_MESSAGE_LENGTH = 5000;
 
 export default async function handler(req, res) {
   const ctx = beginRequest(req, res, "contact");
@@ -9,23 +12,33 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
+  if (!requireAllowedOrigin(req, res, ctx)) {
+    return undefined;
+  }
 
   try {
     if (!process.env.RESEND_API_KEY) {
       return sendError(res, ctx, 500, "CONFIG_RESEND_KEY_MISSING", "Missing RESEND_API_KEY env.");
     }
 
-    const body = parseRequestBody(req);
+    const body = parseJsonObjectBody(req);
     if (body == null) {
       return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
     }
 
-    const name = body?.name?.trim();
-    const email = body?.email?.trim();
-    const message = body?.message?.trim();
+    const name = String(body?.name || "").trim();
+    const email = String(body?.email || "").trim();
+    const message = String(body?.message || "").trim();
 
     if (!name || !email || !message) {
       return sendError(res, ctx, 400, "MISSING_REQUIRED_FIELDS", "Missing required fields.");
+    }
+    if (
+      name.length > MAX_NAME_LENGTH ||
+      email.length > MAX_EMAIL_LENGTH ||
+      message.length > MAX_MESSAGE_LENGTH
+    ) {
+      return sendError(res, ctx, 400, "FIELD_TOO_LONG", "One or more fields are too long.");
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,9 +62,9 @@ export default async function handler(req, res) {
         res,
         ctx,
         500,
-        "CONTACT_EMAIL_SEND_FAILED",
-        "Email failed to send.",
-        error?.message || String(error)
+      "CONTACT_EMAIL_SEND_FAILED",
+      "Email failed to send.",
+      error?.message || String(error),
       );
     }
 
@@ -63,7 +76,7 @@ export default async function handler(req, res) {
       500,
       "CONTACT_HANDLER_FAILED",
       "Email failed to send.",
-      err?.message || String(err)
+      err?.message || String(err),
     );
   }
 }

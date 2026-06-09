@@ -11,6 +11,7 @@ export const PLAN_LOCAL_STORAGE_KEYS = Object.freeze({
   [PLAN_IDS.ENTERPRISE]: "rentmax_enterprise",
 });
 
+
 const unlimited = Infinity;
 
 const PLAN_DEFINITIONS = Object.freeze({

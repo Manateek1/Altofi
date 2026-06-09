@@ -36,3 +36,13 @@ describe("Google auth", () => {
     expect(appSource).not.toContain("signInWithOAuth({");
   });
 });
+
+describe("Billing entitlement security", () => {
+  it("does not trust user-editable Supabase metadata for paid-plan access", () => {
+    expect(appSource).not.toContain("user?.user_metadata?.plan");
+    expect(appSource).not.toContain("user?.app_metadata?.plan || user?.user_metadata?.plan");
+    expect(appSource).not.toContain("data: { plan:");
+    expect(appSource).not.toContain("BILLING_PLAN_CACHE");
+    expect(appSource).toContain("billingInfo?.subscription");
+  });
+});

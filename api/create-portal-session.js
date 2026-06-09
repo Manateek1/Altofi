@@ -1,6 +1,13 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { beginRequest, parseRequestBody, sendError, sendSuccess, getSafeOrigin } from "./_lib/request.js";
+import {
+  beginRequest,
+  getBearerToken,
+  getSafeOrigin,
+  requireAllowedOrigin,
+  sendError,
+  sendSuccess,
+} from "./_lib/request.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2023-10-16",
@@ -14,6 +21,9 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
+  if (!requireAllowedOrigin(req, res, ctx)) {
+    return undefined;
+  }
 
   try {
     if (!process.env.STRIPE_SECRET_KEY) {
@@ -23,8 +33,7 @@ export default async function handler(req, res) {
       return sendError(res, ctx, 500, "CONFIG_SUPABASE_MISSING", "Missing Supabase service credentials.");
     }
 
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    const token = getBearerToken(req);
     if (!token) {
       return sendError(res, ctx, 401, "UNAUTHORIZED", "Missing auth token.");
     }
@@ -48,7 +57,6 @@ export default async function handler(req, res) {
     const origin = getSafeOrigin(req);
     if (!origin) {
       return sendError(res, ctx, 403, "FORBIDDEN", "Forbidden origin.");
-      return sendError(res, ctx, 403, "FORBIDDEN", "Unauthorized origin.");
     }
     const session = await stripe.billingPortal.sessions.create({
       customer: customer.id,
@@ -63,7 +71,7 @@ export default async function handler(req, res) {
       500,
       "PORTAL_SESSION_FAILED",
       "Unable to open billing portal.",
-      err?.message || String(err)
+      err?.message || String(err),
     );
   }
 }

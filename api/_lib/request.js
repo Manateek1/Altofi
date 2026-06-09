@@ -1,6 +1,19 @@
 import crypto from "node:crypto";
 
 const REQUEST_ID_HEADER = "x-request-id";
+const SAFE_ORIGINS = new Set([
+  "http://localhost:5173",
+  "http://localhost:4173",
+  "https://rentmaxai.com",
+]);
+const VERCEL_PREVIEW_ORIGIN_RE = /^https:\/\/rentmaxai[a-zA-Z0-9-]+\.vercel\.app$/;
+
+function setApiSecurityHeaders(res) {
+  if (!res?.setHeader) return;
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+}
 
 /**
  * Perform a timing-safe comparison of two strings.
@@ -34,6 +47,7 @@ export function beginRequest(req, res, endpoint) {
     `${Date.now().toString(36)}-${crypto.randomUUID().split("-")[0]}`;
 
   if (res?.setHeader) {
+    setApiSecurityHeaders(res);
     res.setHeader(REQUEST_ID_HEADER, requestId);
   }
 
@@ -61,18 +75,35 @@ export function parseRequestBody(req) {
   return req.body;
 }
 
+export function parseJsonObjectBody(req) {
+  const body = parseRequestBody(req);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return null;
+  }
+  return body;
+}
+
+export function getBearerToken(req) {
+  const authHeader = req?.headers?.authorization || "";
+  if (typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
+    return "";
+  }
+  return authHeader.slice(7).trim();
+}
+
 export function sendError(res, ctx, status, code, message, detail) {
   if (detail) {
     ctx.log(status >= 500 ? "error" : "warn", message, { status, code, detail });
   } else {
     ctx.log(status >= 500 ? "error" : "warn", message, { status, code });
   }
+  const responseDetail = status < 500 && detail ? { detail } : {};
   return res.status(status).json({
     ok: false,
     error: message,
     code,
     requestId: ctx.requestId,
-    ...(detail ? { detail } : {}),
+    ...responseDetail,
   });
 }
 
@@ -91,22 +122,28 @@ export function sendSuccess(res, ctx, payload, status = 200) {
  */
 export function getSafeOrigin(req) {
   const origin = req?.headers?.origin || "";
-  const defaultOrigin = "https://rentmaxai.com";
 
   if (!origin) return null;
 
-  if (
-    origin === "http://localhost:5173" ||
-    origin === "http://localhost:4173" ||
-    origin === defaultOrigin
-  ) {
+  if (SAFE_ORIGINS.has(origin)) {
     return origin;
   }
 
-  const vercelPreviewRegex = /^https:\/\/rentmaxai[a-zA-Z0-9-]+\.vercel\.app$/;
-  if (vercelPreviewRegex.test(origin)) {
+  if (VERCEL_PREVIEW_ORIGIN_RE.test(origin)) {
     return origin;
   }
 
   return null;
+}
+
+export function isAllowedOrigin(req) {
+  const origin = req?.headers?.origin || "";
+  if (!origin) return true;
+  return Boolean(getSafeOrigin(req));
+}
+
+export function requireAllowedOrigin(req, res, ctx) {
+  if (isAllowedOrigin(req)) return true;
+  sendError(res, ctx, 403, "FORBIDDEN_ORIGIN", "Forbidden origin.");
+  return false;
 }

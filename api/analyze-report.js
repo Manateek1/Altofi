@@ -1,9 +1,10 @@
 import OpenAI from "openai";
-import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, parseJsonObjectBody, requireAllowedOrigin, sendError, sendSuccess } from "./_lib/request.js";
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
+const MAX_ANALYSIS_PAYLOAD_CHARS = 30000;
 
 const num = (value) => {
   const n = Number(String(value ?? "").replace(/,/g, ""));
@@ -86,11 +87,17 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
+  if (!requireAllowedOrigin(req, res, ctx)) {
+    return undefined;
+  }
 
   try {
-    const body = parseRequestBody(req);
+    const body = parseJsonObjectBody(req);
     if (body == null) {
       return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
+    }
+    if (JSON.stringify(body).length > MAX_ANALYSIS_PAYLOAD_CHARS) {
+      return sendError(res, ctx, 413, "PAYLOAD_TOO_LARGE", "Analysis payload is too large.");
     }
 
     const values = body?.values && typeof body.values === "object" ? body.values : {};
@@ -154,7 +161,7 @@ ${JSON.stringify(warnings, null, 2)}
     return sendSuccess(res, ctx, { analysis, fallback: false });
   } catch (error) {
     ctx.log("error", "Report analysis failed", { error: error?.message || String(error) });
-    const body = parseRequestBody(req) || {};
+    const body = parseJsonObjectBody(req) || {};
     return sendSuccess(res, ctx, {
       analysis: getFallbackSummary(body.values || {}, body.calc || {}, body.meta || {}),
       fallback: true,

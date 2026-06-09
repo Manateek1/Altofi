@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, getBearerToken, requireAllowedOrigin, sendError, sendSuccess } from "./_lib/request.js";
 import { getPlanIdForStripePriceId } from "../src/config/pricing.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -15,6 +15,9 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
+  if (!requireAllowedOrigin(req, res, ctx)) {
+    return undefined;
+  }
 
   try {
     if (!process.env.STRIPE_SECRET_KEY) {
@@ -24,8 +27,7 @@ export default async function handler(req, res) {
       return sendError(res, ctx, 500, "CONFIG_SUPABASE_MISSING", "Missing Supabase service credentials.");
     }
 
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    const token = getBearerToken(req);
     if (!token) {
       return sendError(res, ctx, 401, "UNAUTHORIZED", "Missing auth token.");
     }
@@ -43,7 +45,11 @@ export default async function handler(req, res) {
     const customers = await stripe.customers.list({ email, limit: 1 });
     const customer = customers.data?.[0];
     if (!customer) {
-      return sendError(res, ctx, 404, "CUSTOMER_NOT_FOUND", "Customer not found.");
+      return sendSuccess(res, ctx, {
+        customer: null,
+        subscription: null,
+        paymentMethod: null,
+      });
     }
 
     const subs = await stripe.subscriptions.list({
@@ -105,7 +111,7 @@ export default async function handler(req, res) {
       500,
       "BILLING_INFO_FAILED",
       "Unable to load billing info.",
-      err?.message || String(err)
+      err?.message || String(err),
     );
   }
 }

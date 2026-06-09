@@ -1,11 +1,12 @@
 import OpenAI from "openai";
-import { beginRequest, parseRequestBody, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, parseJsonObjectBody, requireAllowedOrigin, sendError, sendSuccess } from "./_lib/request.js";
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 
 const CACHE_TTL_MS = 60 * 60 * 1000;
+const MAX_FIELD_LENGTH = 120;
 const cache = new Map();
 
 const getCacheKey = (type, name, symbol) =>
@@ -17,13 +18,16 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     return sendError(res, ctx, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
   }
+  if (!requireAllowedOrigin(req, res, ctx)) {
+    return undefined;
+  }
 
   if (!openai) {
     return sendError(res, ctx, 500, "CONFIG_OPENAI_KEY_MISSING", "Missing OPENAI_API_KEY.");
   }
 
   try {
-    const body = parseRequestBody(req);
+    const body = parseJsonObjectBody(req);
     if (body == null) {
       return sendError(res, ctx, 400, "INVALID_JSON", "Invalid JSON body.");
     }
@@ -34,6 +38,9 @@ export default async function handler(req, res) {
 
     if (!label) {
       return sendError(res, ctx, 400, "MISSING_ASSET", "Missing asset name.");
+    }
+    if (type.length > MAX_FIELD_LENGTH || name.length > MAX_FIELD_LENGTH || symbol.length > MAX_FIELD_LENGTH) {
+      return sendError(res, ctx, 400, "FIELD_TOO_LONG", "One or more fields are too long.");
     }
 
     const key = getCacheKey(type, name, symbol);
@@ -71,7 +78,7 @@ Keep it under 60 words. No investment advice or hype.
       500,
       "SUMMARY_GENERATION_FAILED",
       "Unable to generate summary.",
-      error?.message || String(error)
+      error?.message || String(error),
     );
   }
 }

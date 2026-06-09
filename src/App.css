@@ -1322,11 +1322,82 @@
         max-width: 11ch;
       }
       .marketingHeroHome .marketingTitle {
-        font-size: clamp(2.4rem, 5vw, 4.4rem);
-        max-width: 14ch;
+        font-size: 4.75rem;
+        max-width: 12ch;
       }
-      .marketingHeroHome .marketingHeroCopy { gap: 10px; }
-      .marketingHeroHome .marketingHeroAside { padding-top: 2px; }
+      .marketingHeroHome .marketingHeroGrid {
+        align-items: center;
+        gap: clamp(22px, 4vw, 56px);
+      }
+      .marketingHeroHome .marketingHeroCopy {
+        gap: 14px;
+        max-width: 48rem;
+      }
+      .marketingHeroHome .marketingHeroAside { padding-top: 0; }
+      .marketingHeroHome .marketingMicrocopy {
+        max-width: 38rem;
+        font-size: 1.08rem;
+      }
+      .marketingHeroHome .marketingHeroButton {
+        min-height: 58px;
+        padding: 17px 28px;
+        font-size: 1.03rem;
+      }
+      .marketingHeroVisual {
+        min-width: 0;
+        width: 100%;
+      }
+      .marketingHeroPreview {
+        width: min(100%, 440px);
+        margin-inline: auto;
+        padding: clamp(16px, 2.4vw, 22px);
+      }
+      .heroPreviewStatus {
+        padding: 5px 9px;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+      }
+      .heroRentLow { width: 62%; }
+      .heroRentTarget { width: 78%; }
+      .heroRentHigh { width: 92%; }
+      .heroPreviewChart {
+        min-height: 98px;
+        padding: 14px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-card);
+        background:
+          linear-gradient(180deg, rgba(45,90,76,0.08), rgba(255,255,255,0.52));
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: end;
+        gap: 8px;
+      }
+      .theme-dark .heroPreviewChart {
+        background: linear-gradient(180deg, rgba(116,198,167,0.08), rgba(13,23,19,0.72));
+      }
+      .heroPreviewBar {
+        display: block;
+        min-height: 26px;
+        border-radius: 999px 999px 4px 4px;
+        background: linear-gradient(180deg, rgba(45,90,76,0.9), rgba(45,90,76,0.36));
+      }
+      .theme-dark .heroPreviewBar {
+        background: linear-gradient(180deg, rgba(116,198,167,0.92), rgba(116,198,167,0.34));
+      }
+      .heroPreviewBar:nth-child(1) { height: 44%; }
+      .heroPreviewBar:nth-child(2) { height: 68%; }
+      .heroPreviewBar:nth-child(3) { height: 58%; }
+      .heroPreviewBar:nth-child(4) { height: 82%; }
+      .heroPreviewBar:nth-child(5) { height: 96%; }
+      .heroPreviewFooterNote {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .heroPreviewDelta {
+        color: var(--success);
+        font-size: 1.1rem;
+        font-weight: 800;
+      }
       .marketingHeroCompact .marketingTitle {
         font-size: clamp(2.2rem, 4.2vw, 3.65rem);
         max-width: 14ch;
@@ -2357,6 +2428,21 @@
         .marketingActionRowCompact { justify-content: flex-end; }
       }
 
+      @media (min-width: 900px) {
+        .marketingHeroHome .marketingHeroGrid {
+          grid-template-columns: minmax(0, 0.95fr) minmax(300px, 0.78fr);
+          align-items: center;
+        }
+        .marketingHeroHome .marketingHeroPreview {
+          justify-self: end;
+          margin-inline: 0;
+        }
+      }
+
+      @media (max-width: 1100px) {
+        .marketingHeroHome .marketingTitle { font-size: 4rem; }
+      }
+
       @media (max-width: 920px) {
         .topBar { flex-direction: column; align-items:flex-start; }
         .topRight {
@@ -2387,10 +2473,12 @@
           align-items: start;
         }
       }
+      @media (max-width: 899px) { .marketingHeroVisual { display: none; } }
       @media (max-width: 620px) {
         .marketingHero,
         .marketingSection,
         .marketingCTA { border-radius: 24px; }
+        .marketingHeroHome .marketingTitle { font-size: 3rem; }
         .marketingHeroButton,
         .marketingSecondaryButton,
         .marketingGhostButton,
