@@ -263,7 +263,7 @@ const HOMEPAGE_COMPARISON_ROWS = [
   },
   {
     capability: "Frontier AI analysis",
-    older: "Basic summaries",
+    older: "No AI summaries",
     rentmax: "Sharper takeaways",
   },
 ];
