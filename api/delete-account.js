@@ -6,7 +6,7 @@ import {
   requireAllowedOrigin,
   sendError,
   sendSuccess,
-} from "./_lib/request.js";
+} from "../server/request.js";
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

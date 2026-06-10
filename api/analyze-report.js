@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { beginRequest, parseJsonObjectBody, requireAllowedOrigin, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, parseJsonObjectBody, requireAllowedOrigin, sendError, sendSuccess } from "../server/request.js";
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })

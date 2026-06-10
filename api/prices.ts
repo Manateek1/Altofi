@@ -1,4 +1,4 @@
-import { beginRequest, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, sendError, sendSuccess } from "../server/request.js";
 
 type AssetType = "crypto" | "stock" | "metal";
 

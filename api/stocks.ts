@@ -1,4 +1,4 @@
-import { beginRequest, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, sendError, sendSuccess } from "../server/request.js";
 
 declare const process: {
   env: Record<string, string | undefined>;

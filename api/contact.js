@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { beginRequest, parseJsonObjectBody, requireAllowedOrigin, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, parseJsonObjectBody, requireAllowedOrigin, sendError, sendSuccess } from "../server/request.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const MAX_NAME_LENGTH = 120;

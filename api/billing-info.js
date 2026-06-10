@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { beginRequest, getBearerToken, requireAllowedOrigin, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, getBearerToken, requireAllowedOrigin, sendError, sendSuccess } from "../server/request.js";
 import { getPlanIdForStripePriceId } from "../src/config/pricing.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {

@@ -7,7 +7,7 @@ import {
   requireAllowedOrigin,
   sendError,
   sendSuccess,
-} from "./_lib/request.js";
+} from "../server/request.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2023-10-16",

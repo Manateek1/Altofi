@@ -5,7 +5,7 @@
 
 import axios from "axios";
 import OpenAI from "openai";
-import { beginRequest, sendError, sendSuccess } from "./_lib/request.js";
+import { beginRequest, sendError, sendSuccess } from "../server/request.js";
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })

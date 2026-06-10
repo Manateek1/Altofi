@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import axios from "axios";
-import handler from "./estimates.js";
+import handler from "../../api/estimates.js";
 
 vi.mock("axios", () => ({
   default: {

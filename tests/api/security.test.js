@@ -4,7 +4,7 @@ import {
   getSafeOrigin,
   requireAllowedOrigin,
   sendError,
-} from "./_lib/request.js";
+} from "../../server/request.js";
 
 function makeReq(origin = "") {
   return {

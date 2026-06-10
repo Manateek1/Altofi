@@ -9,7 +9,7 @@ import {
   requireAllowedOrigin,
   sendError,
   sendSuccess,
-} from "./_lib/request.js";
+} from "../server/request.js";
 import { PLAN_IDS, getCheckoutPlanId, getPlanLabel, getStripePriceId } from "../src/config/pricing.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
