@@ -851,13 +851,59 @@ const hasUsablePropertySpecs = (payload) => {
     .some((value) => value != null && String(value).trim() !== "");
 };
 
-const normalizeAiPayload = (value) => {
-  if (!value) return null;
-  if (typeof value === "object") return value;
+const OPTIONAL_MARKET_TOPIC_RE = /\b(schools?|crime|safety|public safety|walkability|walk score|transit|neighborhood|area detail|market context|location upside|appreciation|home[- ]?value|rent estimate|rental comps?|rent comps?|comparable rent|property data source|data source)\b/i;
+const DATA_ABSENCE_RE = /\b(not returned|did not return|not available|unavailable|missing|not supplied|not provided|unverified|verify .*separately|checked separately|not enough .*detail|not enough .*context|no (?:detailed|reliable|separate|enough)? ?(?:market|area|rent|value|school|crime|safety|property|data))/i;
+
+const isMissingOptionalDataComment = (value) => {
   const text = String(value || "").trim();
-  if (!text) return null;
+  return OPTIONAL_MARKET_TOPIC_RE.test(text) && DATA_ABSENCE_RE.test(text);
+};
+
+const filterMissingOptionalDataComments = (items) => (
+  Array.isArray(items)
+    ? items.filter((item) => !isMissingOptionalDataComment(item))
+    : []
+);
+
+const removeMissingOptionalDataSentences = (value) => {
+  const text = String(value || "").trim();
+  if (!text) {
+    return "";
+  }
+  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+  return sentences
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence && !isMissingOptionalDataComment(sentence))
+    .join(" ");
+};
+
+const sanitizeAnalysisPayload = (payload) => {
+  if (!payload || typeof payload !== "object") {
+    return payload;
+  }
+  return {
+    ...payload,
+    dealSummary: removeMissingOptionalDataSentences(payload.dealSummary || payload.summary || ""),
+    strengths: filterMissingOptionalDataComments(payload.strengths),
+    risks: filterMissingOptionalDataComments(payload.risks),
+    areaInsights: filterMissingOptionalDataComments(payload.areaInsights),
+    nextSteps: filterMissingOptionalDataComments(payload.nextSteps),
+  };
+};
+
+const normalizeAiPayload = (value) => {
+  if (!value) {
+    return null;
+  }
+  if (typeof value === "object") {
+    return sanitizeAnalysisPayload(value);
+  }
+  const text = String(value || "").trim();
+  if (!text) {
+    return null;
+  }
   try {
-    return JSON.parse(text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
+    return sanitizeAnalysisPayload(JSON.parse(text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()));
   } catch {}
   const lines = text.split(/\n+/).map((line) => line.replace(/\*\*/g, "").trim()).filter(Boolean);
   const buckets = { dealSummary: [], strengths: [], risks: [], nextSteps: [], keyMetrics: [] };
@@ -871,11 +917,11 @@ const normalizeAiPayload = (value) => {
     else buckets[current].push(line.replace(/^[-•]\s*/, ""));
   });
   return {
-    dealSummary: buckets.dealSummary.join(" ") || lines.slice(0, 2).join(" "),
+    dealSummary: removeMissingOptionalDataSentences(buckets.dealSummary.join(" ") || lines.slice(0, 2).join(" ")),
     keyMetrics: buckets.keyMetrics.map((item) => ({ label: item.split(":")[0] || "Metric", value: item.includes(":") ? item.split(":").slice(1).join(":").trim() : item })),
-    strengths: buckets.strengths,
-    risks: buckets.risks,
-    nextSteps: buckets.nextSteps,
+    strengths: filterMissingOptionalDataComments(buckets.strengths),
+    risks: filterMissingOptionalDataComments(buckets.risks),
+    nextSteps: filterMissingOptionalDataComments(buckets.nextSteps),
   };
 };
 
@@ -966,9 +1012,7 @@ const describeAreaSignals = (meta) => {
   if (signals.walkScore) bits.push(`Walkability signal returned: ${signals.walkScore}.`);
   if (signals.transitScore) bits.push(`Transit signal returned: ${signals.transitScore}.`);
   if (signals.schools) bits.push("School data was returned by the property data source; verify boundaries and ratings before relying on it.");
-  else bits.push("School quality was not returned by the property data source, so schools should be checked separately.");
   if (signals.crime) bits.push("Crime or safety data was returned by the property data source; verify it against current public sources.");
-  else bits.push("Crime/safety data was not returned by the property data source, so safety context should be verified separately.");
   if (signals.priceHistory) bits.push("Price history is available in the property data and should be reviewed for appreciation, reductions, or stale listing signals.");
   return bits;
 };
@@ -984,29 +1028,36 @@ const buildGeneratedSummary = (values, calc, meta = null) => {
     ? `The reviewed rent of ${fmtUSD(calc.rentMid)} should be compared against the evidence-backed rent range of ${fmtUSD(toNum(evidence.rentLow))}-${fmtUSD(toNum(evidence.rentHigh))}, with ${String(evidence.confidenceLevel || "limited").toLowerCase()} confidence.`
     : meta?.rentZestimate
     ? `The reviewed rent of ${fmtUSD(calc.rentMid)} should be compared against the returned rent signal of ${fmtUSD(toNum(meta.rentZestimate))}.`
-    : "No separate rent estimate was returned, so the reviewed rent should be checked against live listings and recently leased comps.";
+    : "";
   const valueSignal = meta?.zestimate || meta?.price
     ? `The value signal available to RentMax is ${fmtUSD(toNum(meta.zestimate || meta.price))}.`
-    : "No reliable value signal was returned, so price-dependent metrics need extra verification.";
+    : "";
+  const marketReadout = areaSignals.length ? `Area/data readout: ${areaSignals.join(" ")}` : "";
   const dealSummary = [
     `${dealQuality.label}: ${dealQuality.text}`,
     cashFlowPositive
       ? `The current model produces ${fmtUSD(calc.monthlyCashFlow)} in monthly cash flow after vacancy, management, operating expenses, other monthly costs, and debt service.`
       : `The current model is short by ${fmtUSD(Math.abs(calc.monthlyCashFlow))} per month after vacancy, management, operating expenses, other monthly costs, and debt service.`,
-    `${rentVsEstimate} ${valueSignal}`,
-    areaSignals.length
-      ? `Area/data readout: ${areaSignals.join(" ")}`
-      : "The property data source did not return enough market context for a useful area readout.",
-  ].join(" ");
+    [rentVsEstimate, valueSignal].filter(Boolean).join(" "),
+    marketReadout,
+  ].filter(Boolean).join(" ");
   const risks = [];
   if (!cashFlowPositive) risks.push("Cash flow is negative with the current rent and expense assumptions.");
   if (!hasPurchase) risks.push("Purchase price is missing, so cap rate and equity projection are limited.");
   if (hasPurchase && !hasFinancing) risks.push("Financing details are incomplete, so mortgage payment may need manual entry.");
   if (calc.expenseRatio != null && calc.expenseRatio > 55) risks.push("Operating expenses look high compared with rent. Verify taxes, insurance, other expenses, and repairs.");
   if (calc.breakEvenRent != null && calc.breakEvenRent > calc.rentMid) risks.push("Break-even rent is above the target rent.");
-  if (!meta?.marketSignals?.schools) risks.push("School data was not returned, so school quality and boundaries are unverified.");
-  if (!meta?.marketSignals?.crime) risks.push("Crime/safety data was not returned, so safety context is unverified.");
-  (evidence?.warnings || []).slice(0, 2).forEach((item) => risks.push(item));
+  (evidence?.warnings || [])
+    .filter((item) => !isMissingOptionalDataComment(item))
+    .slice(0, 2)
+    .forEach((item) => risks.push(item));
+  const nextSteps = [
+    "Confirm rent with active listings and recently leased properties nearby.",
+    ...(meta?.marketSignals?.schools ? ["Verify returned school boundaries and ratings from primary or current local sources."] : []),
+    ...(meta?.marketSignals?.crime ? ["Verify returned crime/safety data from primary or current local sources."] : []),
+    "Replace estimates with actual tax, insurance, other expenses, and repair quotes.",
+    "Check financing terms before relying on cash-on-cash return.",
+  ];
   return {
     dealSummary,
     keyMetrics: [
@@ -1027,13 +1078,8 @@ const buildGeneratedSummary = (values, calc, meta = null) => {
     ],
     risks: risks.length ? risks : ["No major red flags from the entered numbers. Still verify rent, taxes, insurance, and repairs before deciding."],
     areaInsights: areaSignals,
-    nextSteps: [
-      "Confirm rent with active listings and recently leased properties nearby.",
-      "Check school boundaries, crime/safety, flood/fire risk, permits, and neighborhood demand from primary or current local sources.",
-      "Replace estimates with actual tax, insurance, other expenses, and repair quotes.",
-      "Check financing terms before relying on cash-on-cash return.",
-    ],
-    assumptions: "Cash flow subtracts vacancy, management, operating expenses, other monthly costs, and mortgage/debt payment. Area commentary only uses property-data fields returned to RentMax; missing school/crime/neighborhood facts are flagged instead of invented.",
+    nextSteps,
+    assumptions: "Cash flow subtracts vacancy, management, operating expenses, other monthly costs, and mortgage/debt payment. Area commentary only uses property-data fields returned to RentMax.",
   };
 };
 
@@ -1503,6 +1549,7 @@ export {
   normalizeAiPayload,
   safeSourceLabel,
   buildManualAiSummary,
+  isMissingOptionalDataComment,
   describeDealQuality,
   describeAreaSignals,
   buildGeneratedSummary,

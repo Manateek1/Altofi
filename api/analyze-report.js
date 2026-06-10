@@ -22,6 +22,53 @@ const compact = (value) => {
   );
 };
 
+const OPTIONAL_MARKET_TOPIC_RE = /\b(schools?|crime|safety|public safety|walkability|walk score|transit|neighborhood|area detail|market context|location upside|appreciation|home[- ]?value|rent estimate|rental comps?|rent comps?|comparable rent|property data source|data source)\b/i;
+const DATA_ABSENCE_RE = /\b(not returned|did not return|not available|unavailable|missing|not supplied|not provided|unverified|verify .*separately|checked separately|not enough .*detail|not enough .*context|no (?:detailed|reliable|separate|enough)? ?(?:market|area|rent|value|school|crime|safety|property|data))/i;
+
+const isMissingOptionalDataComment = (value) => {
+  const text = String(value || "").trim();
+  return OPTIONAL_MARKET_TOPIC_RE.test(text) && DATA_ABSENCE_RE.test(text);
+};
+
+const mentionsUnsupportedMarketTopic = (value, meta = {}) => {
+  const text = String(value || "");
+  const signals = meta?.marketSignals || {};
+  if (!signals.schools && /\bschools?\b/i.test(text)) {
+    return true;
+  }
+  if (!signals.crime && /\b(crime|safety|public safety)\b/i.test(text)) {
+    return true;
+  }
+  return false;
+};
+
+const filterMissingOptionalDataComments = (items, meta = {}) => (
+  Array.isArray(items)
+    ? items.filter((item) => !isMissingOptionalDataComment(item) && !mentionsUnsupportedMarketTopic(item, meta))
+    : []
+);
+
+const removeMissingOptionalDataSentences = (value) => {
+  const text = String(value || "").trim();
+  if (!text) {
+    return "";
+  }
+  const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+  return sentences
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence && !isMissingOptionalDataComment(sentence))
+    .join(" ");
+};
+
+const sanitizeAnalysisPayload = (payload = {}, meta = {}) => ({
+  ...payload,
+  dealSummary: removeMissingOptionalDataSentences(payload.dealSummary || payload.summary || ""),
+  strengths: filterMissingOptionalDataComments(payload.strengths, meta),
+  risks: filterMissingOptionalDataComments(payload.risks, meta),
+  areaInsights: filterMissingOptionalDataComments(payload.areaInsights, meta),
+  nextSteps: filterMissingOptionalDataComments(payload.nextSteps, meta),
+});
+
 const getFallbackSummary = (values = {}, calc = {}, meta = {}) => {
   const cashFlow = num(calc.monthlyCashFlow);
   const rent = num(calc.rentMid || values.targetRent);
@@ -45,9 +92,19 @@ const getFallbackSummary = (values = {}, calc = {}, meta = {}) => {
     evidence?.rentLow && evidence?.rentHigh ? `rent range: ${evidence.rentLow}-${evidence.rentHigh}` : "",
     meta?.compsCount ? `${meta.compsCount} rent comps/signals` : "",
   ].filter(Boolean);
+  const nextSteps = [
+    "Verify current rents with active listings and recently leased units near the property.",
+    ...(meta?.marketSignals?.schools ? ["Verify returned school boundaries and ratings from primary or current local sources."] : []),
+    ...(meta?.marketSignals?.crime ? ["Verify returned crime/safety data from primary or current local sources."] : []),
+    "Stress-test the deal by lowering rent, increasing vacancy, and raising repairs/insurance before deciding.",
+  ];
 
   return {
-    dealSummary: `${cashFlowVerdict} RentMax AI compared the rent, vacancy, management, operating expenses, other monthly costs, and debt service against the final reviewed inputs. ${marketBits.length ? `Market context available: ${marketBits.join("; ")}.` : "No detailed market context was returned by the property data source, so the area discussion is intentionally conservative."}`,
+    dealSummary: [
+      cashFlowVerdict,
+      "RentMax AI compared the rent, vacancy, management, operating expenses, other monthly costs, and debt service against the final reviewed inputs.",
+      marketBits.length ? `Market context available: ${marketBits.join("; ")}.` : "",
+    ].filter(Boolean).join(" "),
     keyMetrics: [
       { label: "Monthly cash flow", value: `$${Math.round(cashFlow).toLocaleString()}` },
       { label: "Monthly rent", value: `$${Math.round(rent).toLocaleString()}` },
@@ -61,22 +118,13 @@ const getFallbackSummary = (values = {}, calc = {}, meta = {}) => {
     ],
     risks: [
       ...(cashFlow < 0 ? ["The deal is negative on monthly cash flow with the current assumptions."] : []),
-      ...(Array.isArray(evidence?.warnings) ? evidence.warnings.slice(0, 2) : []),
-      ...(!meta?.marketSignals?.schools ? ["School quality was not returned by the property data source; verify schools separately before making an investment decision."] : []),
-      ...(!meta?.marketSignals?.crime ? ["Crime/safety data was not returned by the property data source; verify public safety context separately."] : []),
+      ...(Array.isArray(evidence?.warnings) ? evidence.warnings.filter((item) => !isMissingOptionalDataComment(item)).slice(0, 2) : []),
       "AI analysis is informational and should be checked against current local comps, listing notes, lender terms, taxes, insurance, and inspection findings.",
     ],
-    nextSteps: [
-      "Verify current rents with active listings and recently leased units near the property.",
-      "Check school boundaries, crime/safety data, local permits, flood/fire risk, and neighborhood trend data from primary sources.",
-      "Stress-test the deal by lowering rent, increasing vacancy, and raising repairs/insurance before deciding.",
-    ],
-    areaInsights: [
-      marketBits.length
-        ? `The property data source returned these area/property signals: ${marketBits.join("; ")}.`
-        : "The property data source did not return enough area detail for a confident neighborhood read.",
-      "When schools, crime, walkability, employer access, or neighborhood appreciation data is missing, treat the location upside/downside as unverified.",
-    ],
+    nextSteps,
+    areaInsights: marketBits.length
+      ? [`The property data source returned these area/property signals: ${marketBits.join("; ")}.`]
+      : [],
     assumptions: "Fallback summary generated without a live OpenAI response. It uses the submitted RentMax cash-flow assumptions and any provided property metadata.",
   };
 };
@@ -118,12 +166,14 @@ dealSummary: 2-4 detailed paragraphs in one string. Say whether this looks like 
 keyMetrics: array of { "label": string, "value": string } with 5-8 important metrics.
 strengths: string[] with concrete upside signals from the numbers or provided property/market data.
 risks: string[] with concrete risks from the numbers, missing data, property signals, or market context.
-areaInsights: string[] with neighborhood/area commentary only from supplied data. Discuss schools, crime/safety, walkability, demand, neighborhood, appreciation, or home-value trend only if supplied. If not supplied, say it is not available and should be verified separately.
+areaInsights: string[] with neighborhood/area commentary only from supplied data. Discuss schools, crime/safety, walkability, demand, neighborhood, appreciation, or home-value trend only if supplied. If not supplied, omit that topic.
 nextSteps: string[] with practical diligence steps.
-assumptions: string explaining what data was used and what was unavailable.
+assumptions: string explaining what data was used.
 
 Rules:
 - Do not invent schools, crime, safety, neighborhood reputation, appreciation, or local facts.
+- Do not add bullets that only say optional market data was missing, not returned, unavailable, or should be verified separately. Omit those topics instead.
+- Only include school, crime, or safety next steps if the matching school, crime, or safety signal is present in the supplied metadata.
 - If the data says a city/neighborhood name, you may mention it as a location label, but do not claim it is good/bad unless supporting data is provided.
 - Be direct about the deal quality from cash flow, cap rate, cash-on-cash, gross yield, break-even rent, expenses, and financing.
 - Make the analysis specific, not generic. Use the given numbers.
@@ -158,7 +208,7 @@ ${JSON.stringify(warnings, null, 2)}
       analysis = { ...getFallbackSummary(values, calc, meta), dealSummary: text || getFallbackSummary(values, calc, meta).dealSummary };
     }
 
-    return sendSuccess(res, ctx, { analysis, fallback: false });
+    return sendSuccess(res, ctx, { analysis: sanitizeAnalysisPayload(analysis, meta), fallback: false });
   } catch (error) {
     ctx.log("error", "Report analysis failed", { error: error?.message || String(error) });
     const body = parseJsonObjectBody(req) || {};

@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getUsableBenchmarkAmount } from "./app/appSupport.jsx";
+import {
+  buildGeneratedSummary,
+  getUsableBenchmarkAmount,
+  normalizeAiPayload,
+} from "./app/appSupport.jsx";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const appShellSource = readFileSync(resolve(__dirname, "app", "AppShell.jsx"), "utf8");
@@ -39,6 +43,62 @@ describe("AI Summary layout", () => {
     expect(getUsableBenchmarkAmount(-999999999)).toBeNull();
     expect(getUsableBenchmarkAmount(0)).toBeNull();
     expect(getUsableBenchmarkAmount(1800)).toBe(1800);
+  });
+
+  it("omits missing optional market-data comments from analysis sections", () => {
+    const summary = buildGeneratedSummary(
+      { targetRent: "2200", purchasePrice: "360000" },
+      {
+        rentMid: 2200,
+        monthlyCashFlow: -125,
+        monthlyDebtService: 2100,
+        monthlyOperatingExpenses: 600,
+        expenseRatio: 27,
+        breakEvenRent: 2325,
+        capRate: 4.8,
+        cashOnCash: null,
+      },
+      {
+        city: "Sugar Land",
+        state: "TX",
+        marketSignals: {},
+        rentEvidence: {
+          warnings: [
+            "Rental comps were unavailable; rent may need manual verification.",
+            "Rent confidence is limited because fewer than three usable comparable rent signals were found.",
+          ],
+        },
+      },
+    );
+
+    const renderedText = [
+      summary.dealSummary,
+      ...summary.areaInsights,
+      ...summary.risks,
+      ...summary.nextSteps,
+    ].join(" ");
+
+    expect(renderedText).not.toMatch(/not returned|unavailable|verify .*separately|checked separately|unverified/i);
+    expect(summary.areaInsights).toContain("Location label returned by the data source: Sugar Land, TX.");
+    expect(summary.risks).toContain("Rent confidence is limited because fewer than three usable comparable rent signals were found.");
+  });
+
+  it("sanitizes generated payloads before rendering old missing-data bullets", () => {
+    const normalized = normalizeAiPayload({
+      dealSummary: "Cash flow is tight. Crime/safety data was not returned, so safety context should be verified separately.",
+      strengths: ["Price history is available for checking listing momentum or value trend."],
+      areaInsights: ["School quality was not returned by the property data source, so schools should be checked separately."],
+      risks: [
+        "Break-even rent is above the target rent.",
+        "Crime/safety data was not returned, so safety context is unverified.",
+      ],
+      nextSteps: ["Check financing terms before relying on cash-on-cash return."],
+    });
+
+    expect(normalized.dealSummary).toBe("Cash flow is tight.");
+    expect(normalized.areaInsights).toEqual([]);
+    expect(normalized.risks).toEqual(["Break-even rent is above the target rent."]);
+    expect(normalized.nextSteps).toEqual(["Check financing terms before relying on cash-on-cash return."]);
   });
 
   it("does not render source metadata in the on-screen summary", () => {
