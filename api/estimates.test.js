@@ -187,4 +187,46 @@ describe("estimates rent evidence", () => {
       ]),
     );
   });
+
+  it("does not retry public geography lookup for each optional benchmark", async () => {
+    process.env.RAPIDAPI_KEY = "rapid-test-key";
+    process.env.CENSUS_API_KEY = "census-test-key";
+    process.env.HUD_USER_API_KEY = "hud-test-key";
+    let geocoderCalls = 0;
+    axios.request.mockImplementation(async (config) => {
+      if (String(config.url).includes("geocoding.geo.census.gov")) {
+        geocoderCalls += 1;
+        return { data: { result: { addressMatches: [] } } };
+      }
+      if (String(config.url).includes("/acs/acs5") || String(config.url).includes("hudapi")) {
+        throw new Error("Benchmark endpoint should not be called without public geography.");
+      }
+      return {
+        data: {
+          props: [
+            {
+              address: "789 Fast Path, Austin, TX 78701",
+              bedrooms: 3,
+              bathrooms: 2,
+              livingArea: 1450,
+              homeType: "SINGLE_FAMILY",
+              rentZestimate: 2200,
+              zestimate: 360000,
+            },
+          ],
+        },
+      };
+    });
+    const res = makeRes();
+
+    await handler(makeReq("789 Fast Path, Austin, TX 78701"), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(geocoderCalls).toBe(1);
+    expect(res.body?.warnings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "PUBLIC_GEOGRAPHY_UNAVAILABLE" }),
+      ]),
+    );
+  });
 });

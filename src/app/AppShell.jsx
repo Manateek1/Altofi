@@ -547,7 +547,7 @@ export default function AppShell() {
     }
     const interval = window.setInterval(() => {
       setLookupStep((step) => Math.min(LOOKUP_STEPS.length - 1, step + 1));
-    }, 3600);
+    }, 1400);
     return () => window.clearInterval(interval);
   }, [lookupStatus]);
 

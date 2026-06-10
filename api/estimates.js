@@ -34,6 +34,10 @@ const RAPIDAPI_DETAILS_DELAY_MS = Number(
   process.env.RAPIDAPI_DETAILS_DELAY_MS ||
   (RAPIDAPI_HOST === "us-property-market1.p.rapidapi.com" ? 450 : 0)
 );
+const RAPIDAPI_SEARCH_TIMEOUT_MS = Number(process.env.RAPIDAPI_SEARCH_TIMEOUT_MS || 7500);
+const RAPIDAPI_DETAILS_TIMEOUT_MS = Number(process.env.RAPIDAPI_DETAILS_TIMEOUT_MS || 5500);
+const PUBLIC_BENCHMARK_TIMEOUT_MS = Number(process.env.PUBLIC_BENCHMARK_TIMEOUT_MS || 1800);
+const RAPIDAPI_FETCH_DETAILS_MODE = process.env.RAPIDAPI_FETCH_DETAILS_MODE || "auto";
 const HUD_FMR_BASE_URL = "https://www.huduser.gov/hudapi/public/fmr";
 const CENSUS_GEOCODER_URL = "https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress";
 const CENSUS_ACS_YEAR = process.env.CENSUS_ACS_YEAR || "2023";
@@ -856,6 +860,25 @@ function normalizeEstimate(property) {
   return { beds, baths, sqft, estRent, price };
 }
 
+function hasCoreAutofillData(property) {
+  const normalized = normalizeEstimate(property || {});
+  const hasSpecs = [normalized.beds, normalized.baths, normalized.sqft]
+    .some((value) => value != null && String(value).trim() !== "");
+  const hasRentOrPrice = [normalized.estRent, normalized.price]
+    .some((value) => value != null && String(value).trim() !== "");
+  return hasSpecs && hasRentOrPrice;
+}
+
+function shouldFetchPropertyDetails(property) {
+  if (RAPIDAPI_FETCH_DETAILS_MODE === "always") {
+    return true;
+  }
+  if (RAPIDAPI_FETCH_DETAILS_MODE === "never") {
+    return false;
+  }
+  return !hasCoreAutofillData(property);
+}
+
 function pickHudBedroomKey(beds) {
   const rounded = Math.round(Number(beds || 0));
   if (rounded <= 0) return "Efficiency";
@@ -876,6 +899,7 @@ async function fetchCensusGeography(address, ctx) {
       {
         method: "GET",
         url: CENSUS_GEOCODER_URL,
+        timeout: PUBLIC_BENCHMARK_TIMEOUT_MS,
         params: {
           address,
           benchmark: "Public_AR_Current",
@@ -883,7 +907,7 @@ async function fetchCensusGeography(address, ctx) {
           format: "json",
         },
       },
-      { retries: 1, baseDelayMs: 350 }
+      { retries: 0, baseDelayMs: 350 }
     );
     const match = response?.data?.result?.addressMatches?.[0];
     if (!match) return null;
@@ -923,12 +947,13 @@ async function fetchHudBenchmark({ address, beds, ctx, geo }) {
       {
         method: "GET",
         url: `${HUD_FMR_BASE_URL}/data/${entityId}`,
+        timeout: PUBLIC_BENCHMARK_TIMEOUT_MS,
         headers: {
           Authorization: `Bearer ${process.env.HUD_USER_API_KEY}`,
           Accept: "application/json",
         },
       },
-      { retries: 1, baseDelayMs: 450 }
+      { retries: 0, baseDelayMs: 450 }
     );
     const data = response?.data?.data || null;
     const bedroomKey = pickHudBedroomKey(beds);
@@ -1003,9 +1028,10 @@ async function fetchCensusBenchmark({ address, ctx, geo }) {
       {
         method: "GET",
         url: CENSUS_ACS_BASE_URL,
+        timeout: PUBLIC_BENCHMARK_TIMEOUT_MS,
         params,
       },
-      { retries: 1, baseDelayMs: 450 }
+      { retries: 0, baseDelayMs: 450 }
     );
     const rows = Array.isArray(response?.data) ? response.data : [];
     const header = rows[0] || [];
@@ -1056,6 +1082,18 @@ async function fetchCensusBenchmark({ address, ctx, geo }) {
 async function fetchMarketBenchmarks({ address, beds, ctx }) {
   const needsGeography = Boolean(process.env.HUD_USER_API_KEY || process.env.CENSUS_API_KEY);
   const geo = needsGeography ? await fetchCensusGeography(address, ctx) : null;
+  if (needsGeography && !geo) {
+    return {
+      benchmarks: {
+        hud: null,
+        census: null,
+      },
+      warnings: [{
+        code: "PUBLIC_GEOGRAPHY_UNAVAILABLE",
+        message: "Public rent benchmarks were skipped because the address could not be matched quickly to a public geography.",
+      }],
+    };
+  }
   const [hud, census] = await Promise.all([
     fetchHudBenchmark({ address, beds, ctx, geo }),
     fetchCensusBenchmark({ address, ctx, geo }),
@@ -1133,10 +1171,11 @@ export default async function handler(req, res) {
       {
         method: "GET",
         url: `https://${RAPIDAPI_HOST}${RAPIDAPI_SEARCH_PATH}`,
+        timeout: RAPIDAPI_SEARCH_TIMEOUT_MS,
         params,
         headers,
       },
-      { retries: 2, baseDelayMs: 700 }
+      { retries: 1, baseDelayMs: 350 }
     );
     return extractArray(response?.data);
   };
@@ -1172,10 +1211,11 @@ export default async function handler(req, res) {
         {
           method: "GET",
           url: `https://${RAPIDAPI_HOST}${RAPIDAPI_PROPERTY_PATH}`,
+          timeout: RAPIDAPI_DETAILS_TIMEOUT_MS,
           params,
           headers,
         },
-        { retries: 2, baseDelayMs: 800 }
+        { retries: 1, baseDelayMs: 450 }
       );
       return response?.data || null;
     } catch (error) {
@@ -1216,7 +1256,7 @@ export default async function handler(req, res) {
       warnings.push(...bundle.warnings);
       property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
       const zpid = extractZpid(property);
-      const detailed = zpid ? await fetchPropertyDetails({ zpid }) : null;
+      const detailed = zpid && shouldFetchPropertyDetails(property) ? await fetchPropertyDetails({ zpid }) : null;
       if (detailed) {
         const unwrapped = unwrapPropertyDetails(detailed);
         if (unwrapped) property = unwrapped;
@@ -1231,7 +1271,7 @@ export default async function handler(req, res) {
         warnings.push(...fallbackBundle.warnings);
         property = pickBestMatch(props, address) || (props.length === 1 ? props[0] : null);
         const zpid = extractZpid(property);
-        const detailed = zpid ? await fetchPropertyDetails({ zpid }) : null;
+        const detailed = zpid && shouldFetchPropertyDetails(property) ? await fetchPropertyDetails({ zpid }) : null;
         if (detailed) {
           const unwrapped = unwrapPropertyDetails(detailed);
           if (unwrapped) property = unwrapped;
