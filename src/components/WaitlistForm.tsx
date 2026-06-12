@@ -1,0 +1,166 @@
+import { useState } from 'react'
+import { Button } from './Button'
+
+type WaitlistFields = {
+  firstName: string
+  lastName: string
+  email: string
+  interest: string
+  company: string
+  message: string
+}
+
+type Errors = Partial<Record<keyof WaitlistFields, string>>
+
+const initialFields: WaitlistFields = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  interest: '',
+  company: '',
+  message: '',
+}
+
+const storageKey = 'altofi.waitlist'
+
+function validate(fields: WaitlistFields) {
+  const errors: Errors = {}
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+  if (!fields.firstName.trim()) errors.firstName = 'First name is required.'
+  if (!fields.lastName.trim()) errors.lastName = 'Last name is required.'
+  if (!emailPattern.test(fields.email.trim())) errors.email = 'Enter a valid email address.'
+  if (!fields.interest) errors.interest = 'Choose an interest area.'
+
+  return errors
+}
+
+export function WaitlistForm() {
+  const [fields, setFields] = useState<WaitlistFields>(initialFields)
+  const [errors, setErrors] = useState<Errors>({})
+  const [isSubmitted, setIsSubmitted] = useState(false)
+
+  const updateField = (field: keyof WaitlistFields, value: string) => {
+    setFields((current) => ({ ...current, [field]: value }))
+    setErrors((current) => ({ ...current, [field]: undefined }))
+  }
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const validationErrors = validate(fields)
+
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      return
+    }
+
+    const existing = window.localStorage.getItem(storageKey)
+    const entries = existing ? (JSON.parse(existing) as unknown[]) : []
+
+    entries.push({
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      fields,
+    })
+
+    // TODO: Replace localStorage with backend API, database persistence, email consent, and lifecycle emails.
+    window.localStorage.setItem(storageKey, JSON.stringify(entries))
+    setIsSubmitted(true)
+    setFields(initialFields)
+  }
+
+  if (isSubmitted) {
+    return (
+      <div className="success-state" role="status">
+        <h3>You’re on the AltoFi waitlist.</h3>
+        <p>
+          This frontend stored your entry locally in this browser only. No data was sent externally.
+        </p>
+        <Button variant="secondary" onClick={() => setIsSubmitted(false)}>Add another person</Button>
+      </div>
+    )
+  }
+
+  return (
+    <form className="form" onSubmit={submit} noValidate>
+      <div className="form__grid">
+        <div className="field">
+          <label className="label" htmlFor="waitlist-first-name">First name</label>
+          <input
+            id="waitlist-first-name"
+            className="input"
+            autoComplete="given-name"
+            value={fields.firstName}
+            onChange={(event) => updateField('firstName', event.target.value)}
+          />
+          {errors.firstName ? <span className="field-error">{errors.firstName}</span> : null}
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="waitlist-last-name">Last name</label>
+          <input
+            id="waitlist-last-name"
+            className="input"
+            autoComplete="family-name"
+            value={fields.lastName}
+            onChange={(event) => updateField('lastName', event.target.value)}
+          />
+          {errors.lastName ? <span className="field-error">{errors.lastName}</span> : null}
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="waitlist-email">Email</label>
+          <input
+            id="waitlist-email"
+            className="input"
+            type="email"
+            autoComplete="email"
+            value={fields.email}
+            onChange={(event) => updateField('email', event.target.value)}
+          />
+          {errors.email ? <span className="field-error">{errors.email}</span> : null}
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="waitlist-interest">Interest</label>
+          <select
+            id="waitlist-interest"
+            className="select"
+            value={fields.interest}
+            onChange={(event) => updateField('interest', event.target.value)}
+          >
+            <option value="">Select one</option>
+            <option value="personal">Personal preview</option>
+            <option value="business">Business preview</option>
+            <option value="security">Security practices</option>
+            <option value="developer">Future API concepts</option>
+          </select>
+          {errors.interest ? <span className="field-error">{errors.interest}</span> : null}
+        </div>
+        <div className="field field--full">
+          <label className="label" htmlFor="waitlist-company">Company (optional)</label>
+          <input
+            id="waitlist-company"
+            className="input"
+            autoComplete="organization"
+            value={fields.company}
+            onChange={(event) => updateField('company', event.target.value)}
+          />
+        </div>
+        <div className="field field--full">
+          <label className="label" htmlFor="waitlist-message">
+            Message (optional, do not include sensitive information)
+          </label>
+          <textarea
+            id="waitlist-message"
+            className="textarea"
+            value={fields.message}
+            onChange={(event) => updateField('message', event.target.value)}
+          />
+        </div>
+      </div>
+      <Button type="submit" fullWidth>Join the Waitlist</Button>
+      <p className="fine-print">
+        This form does not send data externally. Production launch requires backend, database, email,
+        consent, privacy, analytics, monitoring, and compliance-review TODOs.
+      </p>
+    </form>
+  )
+}

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Placeholder sitemap for the AltoFi frontend concept.
+Sitemap: https://example.com/sitemap.xml

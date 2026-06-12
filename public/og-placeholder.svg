@@ -1,0 +1,7 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#07111D"/>
+  <rect x="84" y="78" width="1032" height="474" rx="24" fill="#0D1B2A" stroke="#2FB7A5" stroke-opacity=".45"/>
+  <path d="M170 404 300 188l130 216h-73l-57-96-57 96h-73Z" fill="#2FB7A5"/>
+  <text x="500" y="285" fill="white" font-family="Inter, Arial, sans-serif" font-size="86" font-weight="800">AltoFi</text>
+  <text x="504" y="350" fill="#B8C4D2" font-family="Inter, Arial, sans-serif" font-size="34">Financial technology concept</text>
+</svg>

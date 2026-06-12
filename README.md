@@ -1,0 +1,36 @@
+# AltoFi Frontend Framework
+
+Frontend-only React/Vite/TypeScript framework for AltoFi, a premium financial technology concept.
+
+## Scope
+
+AltoFi is a financial technology concept and is not currently a bank. Banking services are not currently offered. Future banking services, if launched, would be provided by licensed banking partners, subject to approval, eligibility, and final agreements.
+
+This project does not move money, open accounts, collect sensitive financial information, hardcode secrets, or send form data externally.
+
+## Structure
+
+- `src/components`: reusable UI components, forms, notices, navigation, and dashboard preview.
+- `src/pages`: route-level pages for home, products, security, pricing, company, legal, waitlist, and 404.
+- `src/data`: data-driven navigation, footer, FAQs, legal placeholders, product copy, dashboard mock data, and launch TODOs.
+- `src/lib`: route metadata helpers.
+- `src/styles`: design-system tokens and global UI styles.
+- `src/assets` and `public`: brand mark, favicon, OG placeholder, robots, and sitemap placeholder.
+
+## Commands
+
+```bash
+npm install
+npm run dev
+npm run typecheck
+npm run lint
+npm run build
+```
+
+## Launch TODOs
+
+- Licensed banking partner selection and final agreements.
+- Legal, compliance, partner-bank, security, and risk review.
+- Backend API, authentication, authorization, database, email, consent, analytics, monitoring, and audit logging.
+- KYC/KYB, BSA/AML, sanctions, fraud operations, disputes, complaints, and record retention.
+- Payment, ACH, wire, card issuing, mobile deposit, funds availability, and treasury integrations after approval.
