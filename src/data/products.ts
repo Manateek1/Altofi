@@ -7,6 +7,13 @@ export type ProductPageContent = {
   description: string
   badge: string
   heroBullets: string[]
+  audience: string
+  outcomes: string[]
+  journey: Array<{
+    step: string
+    title: string
+    description: string
+  }>
   features: Array<{
     title: string
     description: string
@@ -17,6 +24,10 @@ export type ProductPageContent = {
     label: string
   }>
   disclosures: string[]
+  readiness: Array<{
+    label: string
+    status: string
+  }>
 }
 
 export const productPages: Record<ProductId, ProductPageContent> = {
@@ -28,6 +39,25 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'Explore how AltoFi could bring checking, savings, cards, transfers, budgeting, insights, and mobile controls into one calm interface after future approvals.',
     badge: 'Preview only',
     heroBullets: ['Planned checking and savings surfaces', 'Budgeting and insight concepts', 'Mobile-first controls'],
+    audience: 'Individuals who want calmer daily money visibility before any real financial connection exists.',
+    outcomes: ['One place for mock balances', 'Spending clarity', 'Visible safety guardrails'],
+    journey: [
+      {
+        step: '01',
+        title: 'See the day',
+        description: 'Start with mock balances, upcoming bills, and alerts without connecting real accounts.',
+      },
+      {
+        step: '02',
+        title: 'Plan the month',
+        description: 'Review budget, savings, and card concepts as frontend states pending backend work.',
+      },
+      {
+        step: '03',
+        title: 'Confirm guardrails',
+        description: 'Security, legal, and partner-bank dependencies stay visible before launch.',
+      },
+    ],
     features: [
       {
         title: 'Checking workspace',
@@ -69,6 +99,11 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'Personal product concepts are not currently offered and are subject to partner bank, compliance, and legal review.',
       'Transfers, direct deposit, card activity, and bill pay shown here are non-functional previews.',
     ],
+    readiness: [
+      { label: 'Partner-bank approval', status: 'Required' },
+      { label: 'Consumer disclosures', status: 'Draft' },
+      { label: 'Backend account system', status: 'Not connected' },
+    ],
   },
   business: {
     id: 'business',
@@ -78,6 +113,25 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'A business-facing concept for financial workspaces, expense cards, invoicing, payments, cash visibility, permissions, and treasury planning after future approvals.',
     badge: 'Business concept',
     heroBullets: ['Role-based permissions', 'Expense card controls', 'Cash management planning'],
+    audience: 'Founders, operators, and finance teams evaluating future operating-finance workflows.',
+    outcomes: ['Team permission clarity', 'Expense policy previews', 'Cash runway visibility'],
+    journey: [
+      {
+        step: '01',
+        title: 'Map roles',
+        description: 'Preview owner, finance, approver, and employee access before authorization logic exists.',
+      },
+      {
+        step: '02',
+        title: 'Review spend',
+        description: 'Inspect card, invoice, vendor, and runway states using static mock information.',
+      },
+      {
+        step: '03',
+        title: 'Prepare controls',
+        description: 'Keep treasury, payments, audit, and KYB dependencies explicit before launch.',
+      },
+    ],
     features: [
       {
         title: 'Business workspace',
@@ -119,6 +173,11 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'Business product concepts are placeholders and do not create business deposit products or payment capabilities.',
       'Treasury, invoicing, and payment workflows require partner, compliance, and risk approval before launch.',
     ],
+    readiness: [
+      { label: 'KYB workflow', status: 'Required' },
+      { label: 'Role authorization', status: 'Planned' },
+      { label: 'Payment operations', status: 'Not connected' },
+    ],
   },
   checking: {
     id: 'checking',
@@ -128,6 +187,25 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'A concept page for no-monthly-fee placeholder pricing, direct deposit, debit card access, bill pay, mobile deposit, ATM access, and disclosures.',
     badge: 'Subject to approval',
     heroBullets: ['No-monthly-fee placeholder', 'Mobile deposit concept', 'ATM access placeholder'],
+    audience: 'People reviewing a future everyday account experience with conservative fee language.',
+    outcomes: ['Clear fee placeholders', 'Direct-deposit planning', 'Visible deposit caveats'],
+    journey: [
+      {
+        step: '01',
+        title: 'Review account fit',
+        description: 'See fee, access, and support placeholders without opening a deposit account.',
+      },
+      {
+        step: '02',
+        title: 'Preview movement',
+        description: 'Direct deposit, bill pay, card, ATM, and deposit states stay disabled.',
+      },
+      {
+        step: '03',
+        title: 'Validate terms',
+        description: 'Final agreements, limits, and funds availability remain launch blockers.',
+      },
+    ],
     features: [
       {
         title: 'Fee placeholder',
@@ -169,6 +247,11 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'Checking concepts do not represent available deposit accounts, banking services, or final fee schedules.',
       'Direct deposit, mobile deposit, debit card, ATM, and bill pay features require final agreements and controls.',
     ],
+    readiness: [
+      { label: 'Deposit program terms', status: 'Required' },
+      { label: 'Funds availability policy', status: 'Draft' },
+      { label: 'Core banking integration', status: 'Not connected' },
+    ],
   },
   savings: {
     id: 'savings',
@@ -178,6 +261,25 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'A future savings concept for high-yield placeholder messaging, goals, vaults, automatic savings, APY disclosures, and regulatory notes.',
     badge: 'APY pending',
     heroBullets: ['High-yield placeholder', 'Goals and vaults', 'Automatic savings concepts'],
+    audience: 'Customers comparing future savings organization tools while APY remains unannounced.',
+    outcomes: ['Goal progress visibility', 'APY discipline', 'Automated transfer previews'],
+    journey: [
+      {
+        step: '01',
+        title: 'Set a purpose',
+        description: 'Organize mock savings around goals and vaults before any deposit product exists.',
+      },
+      {
+        step: '02',
+        title: 'Model contributions',
+        description: 'Preview scheduled and round-up savings concepts without moving money.',
+      },
+      {
+        step: '03',
+        title: 'Approve yield copy',
+        description: 'APY, compounding, eligibility, and limits must be approved before launch.',
+      },
+    ],
     features: [
       {
         title: 'High-yield placeholder',
@@ -219,6 +321,11 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'No savings product or APY is currently offered by AltoFi.',
       'Any future deposit product would require approved disclosures, partner bank agreements, and eligibility rules.',
     ],
+    readiness: [
+      { label: 'APY disclosure', status: 'Required' },
+      { label: 'Savings eligibility', status: 'Draft' },
+      { label: 'Deposit ledger', status: 'Not connected' },
+    ],
   },
   cards: {
     id: 'cards',
@@ -228,6 +335,25 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'Preview card surfaces for debit and virtual cards, freeze and unfreeze, spend limits, merchant controls, and wallet placeholders.',
     badge: 'Card program pending',
     heroBullets: ['Freeze and unfreeze concepts', 'Spend and merchant limits', 'Wallet placeholder'],
+    audience: 'Individuals and teams assessing card-control UX before issuer and network approvals.',
+    outcomes: ['Visible control states', 'Policy-driven spend', 'Issuer caveats'],
+    journey: [
+      {
+        step: '01',
+        title: 'Issue concept cards',
+        description: 'Review physical and virtual card surfaces without real credentials.',
+      },
+      {
+        step: '02',
+        title: 'Tune controls',
+        description: 'Inspect freeze, spend limit, merchant, and wallet states as disabled previews.',
+      },
+      {
+        step: '03',
+        title: 'Finalize program',
+        description: 'Issuer, network, wallet, cardholder, and dispute terms are required.',
+      },
+    ],
     features: [
       {
         title: 'Debit card',
@@ -269,6 +395,11 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'Card features are not active and require a card issuer, network approvals, and cardholder agreements.',
       'Freeze, unfreeze, spend limit, and wallet UI states are non-functional previews.',
     ],
+    readiness: [
+      { label: 'Issuer agreement', status: 'Required' },
+      { label: 'Cardholder terms', status: 'Draft' },
+      { label: 'Authorization engine', status: 'Not connected' },
+    ],
   },
   payments: {
     id: 'payments',
@@ -278,6 +409,25 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'A controlled preview of future ACH, wires, bill pay, P2P, business payments, and API surfaces with no live payment execution.',
     badge: 'No money movement',
     heroBullets: ['ACH and wire concepts', 'Bill pay and P2P previews', 'Future API planning'],
+    audience: 'Operators evaluating future movement, approval, and reconciliation patterns.',
+    outcomes: ['Payment review discipline', 'Approval visibility', 'API planning'],
+    journey: [
+      {
+        step: '01',
+        title: 'Create a request',
+        description: 'ACH, wire, bill pay, P2P, and vendor states are represented as static previews.',
+      },
+      {
+        step: '02',
+        title: 'Route approval',
+        description: 'Review risk, callback, limit, and maker-checker concepts without submission.',
+      },
+      {
+        step: '03',
+        title: 'Reconcile safely',
+        description: 'Operations, monitoring, returns, and webhooks require approved integrations.',
+      },
+    ],
     features: [
       {
         title: 'ACH',
@@ -319,6 +469,11 @@ export const productPages: Record<ProductId, ProductPageContent> = {
       'Payments are not currently available. This site does not submit ACH, wire, card, bill pay, or P2P instructions.',
       'Future payment capabilities would require licensed partners, risk operations, monitoring, and approved agreements.',
     ],
+    readiness: [
+      { label: 'Risk operations', status: 'Required' },
+      { label: 'Payment partner approval', status: 'Required' },
+      { label: 'Submission API', status: 'Not connected' },
+    ],
   },
 }
 
@@ -327,4 +482,6 @@ export const productCards = Object.values(productPages).map((product) => ({
   href: `/${product.id}`,
   description: product.description,
   badge: product.badge,
+  audience: product.audience,
+  outcomes: product.outcomes,
 }))

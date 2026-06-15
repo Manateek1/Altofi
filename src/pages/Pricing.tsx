@@ -6,6 +6,33 @@ import { PageHero } from '../components/PageHero'
 import { Section } from '../components/Section'
 import { usePageMeta } from '../lib/meta'
 
+const pricingRows = [
+  {
+    feature: 'Monthly fee',
+    personal: '$0 placeholder',
+    business: 'Plan pending',
+    notes: 'Final fees require program economics and legal review.',
+  },
+  {
+    feature: 'Card access',
+    personal: 'Debit concept',
+    business: 'Team cards concept',
+    notes: 'Issuer, network, and cardholder terms are required.',
+  },
+  {
+    feature: 'Payments',
+    personal: 'Bill pay preview',
+    business: 'ACH, wire, vendor preview',
+    notes: 'No payment instruction can be created by this frontend.',
+  },
+  {
+    feature: 'Savings yield',
+    personal: 'APY pending',
+    business: 'Reserve planning',
+    notes: 'No savings product or APY is currently offered.',
+  },
+]
+
 export function PricingPage() {
   usePageMeta({
     title: 'AltoFi Pricing | Placeholder model',
@@ -38,6 +65,34 @@ export function PricingPage() {
             <h3>APY pending</h3>
             <p>APY, compounding, and deposit limits are placeholders and not an offer.</p>
           </Card>
+        </div>
+      </Section>
+      <Section
+        muted
+        title="What still needs pricing approval"
+        description="The comparison table keeps common fee questions visible while avoiding final claims."
+      >
+        <div className="pricing-table-wrap">
+          <table className="pricing-table">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Personal preview</th>
+                <th scope="col">Business preview</th>
+                <th scope="col">Approval note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pricingRows.map((row) => (
+                <tr key={row.feature}>
+                  <th scope="row">{row.feature}</th>
+                  <td>{row.personal}</td>
+                  <td>{row.business}</td>
+                  <td>{row.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Section>
       <Section compact muted>

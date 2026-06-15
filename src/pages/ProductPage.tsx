@@ -38,7 +38,7 @@ export function ProductPage({ productId }: ProductPageProps) {
         aside={(
           <Card dark elevated>
             <Badge tone="gold">Concept guardrails</Badge>
-            <h3>No live product, no money movement.</h3>
+            <h3>{product.audience}</h3>
             <ul className="feature-list">
               {product.disclosures.map((disclosure) => (
                 <li key={disclosure}>{disclosure}</li>
@@ -53,10 +53,32 @@ export function ProductPage({ productId }: ProductPageProps) {
       >
         <FeatureGrid features={product.features} />
       </Section>
+      <Section
+        muted
+        title="Preview journey"
+        description="The page shows how the future workflow should feel while each regulated step remains blocked until review."
+      >
+        <div className="journey-grid">
+          {product.journey.map((item) => (
+            <article className="journey-step" key={item.step}>
+              <span>{item.step}</span>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </article>
+          ))}
+        </div>
+      </Section>
       <Section muted title="Readiness markers">
-        <div className="grid grid--3">
+        <div className="grid grid--3 readiness-grid">
           {product.stats.map((stat) => (
             <StatCard key={stat.label} {...stat} />
+          ))}
+          {product.readiness.map((item) => (
+            <Card key={item.label}>
+              <span className="readiness-status">{item.status}</span>
+              <h3>{item.label}</h3>
+              <p>This dependency must be resolved before the concept can become a live product surface.</p>
+            </Card>
           ))}
         </div>
       </Section>

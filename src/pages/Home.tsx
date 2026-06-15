@@ -53,6 +53,54 @@ const experienceFeatures = [
   },
 ]
 
+const operatingMetrics = [
+  {
+    value: '0',
+    label: 'live financial actions',
+    detail: 'No account opening, payment, transfer, deposit, card, or money movement is enabled.',
+  },
+  {
+    value: '6',
+    label: 'product surfaces',
+    detail: 'Personal, business, checking, savings, cards, and payments are previewed consistently.',
+  },
+  {
+    value: '100%',
+    label: 'mock data',
+    detail: 'Balances, activity, alerts, pricing, APY, and operational states are static placeholders.',
+  },
+]
+
+const workflowSteps = [
+  {
+    title: 'Orient fast',
+    description: 'A customer sees cash, bills, alerts, and next steps before any action is presented.',
+  },
+  {
+    title: 'Keep controls close',
+    description: 'Security states, card controls, and approval concepts are visible in the same workspace.',
+  },
+  {
+    title: 'Separate preview from launch',
+    description: 'Every regulated capability is paired with the review, partner, and backend dependency it needs.',
+  },
+]
+
+const readinessTracks = [
+  {
+    title: 'Product operations',
+    items: ['Partner-bank program design', 'Funds availability rules', 'Support and complaint workflows'],
+  },
+  {
+    title: 'Risk and compliance',
+    items: ['KYC/KYB and sanctions screening', 'Fraud monitoring and disputes', 'Approved legal disclosures'],
+  },
+  {
+    title: 'Platform engineering',
+    items: ['Authentication and authorization', 'Ledger, audit logs, and monitoring', 'Secure API and data storage'],
+  },
+]
+
 export function HomePage() {
   usePageMeta({
     title: 'AltoFi | Premium fintech concept',
@@ -64,11 +112,11 @@ export function HomePage() {
     <>
       <PageHero
         eyebrow="AltoFi"
-        title="Premium financial technology, designed with restraint and trust."
-        description="AltoFi is a frontend-only concept for secure personal and business financial experiences. It is not a bank and does not currently offer banking services."
+        title="Finance interface concepts for clearer money operations."
+        description="AltoFi previews personal and business money workflows without implying live banking services. The site keeps mock data, disabled actions, and compliance dependencies visible."
         badge="Frontend concept · no money movement"
-        proof={['Secure UX patterns', 'Legal placeholders', 'Mock dashboard data']}
-        aside={<DashboardMockup />}
+        proof={['Disabled financial actions', 'Mock dashboard data', 'Compliance-aware copy']}
+        aside={<DashboardMockup compact />}
         actions={(
           <>
             <Button href="/waitlist">Join the Waitlist</Button>
@@ -77,7 +125,52 @@ export function HomePage() {
         )}
       />
 
+      <Section compact>
+        <div className="metric-strip" aria-label="AltoFi concept proof points">
+          {operatingMetrics.map((metric) => (
+            <article className="metric-strip__item" key={metric.label}>
+              <strong>{metric.value}</strong>
+              <span>{metric.label}</span>
+              <p>{metric.detail}</p>
+            </article>
+          ))}
+        </div>
+      </Section>
+
       <Section
+        muted
+        title="Product previews"
+        description="Each product page explains the audience, expected outcomes, disabled workflows, and launch blockers."
+      >
+        <div className="grid grid--3">
+          {productCards.map((product) => (
+            <ProductCard key={product.href} {...product} />
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        title="The preview behaves like a command center."
+        description="Balances, cash-flow, transfers, security alerts, and card controls sit in one interface, but every sensitive action stays disabled."
+      >
+        <div className="command-section">
+          <DashboardMockup />
+          <div className="workflow-stack">
+            {workflowSteps.map((step, index) => (
+              <article className="workflow-step" key={step.title}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <div>
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      <Section
+        muted
         title="Built for trust before launch."
         description="The framework separates concept UI from regulated functionality, making the readiness gaps explicit."
       >
@@ -92,30 +185,29 @@ export function HomePage() {
       </Section>
 
       <Section
-        muted
-        title="Product previews"
-        description="Personal, business, checking, savings, cards, and payments pages are designed as non-functional previews."
-      >
-        <div className="grid grid--3">
-          {productCards.map((product) => (
-            <ProductCard key={product.href} {...product} />
-          ))}
-        </div>
-      </Section>
-
-      <Section
-        title="A dashboard that shows intent, not live activity."
-        description="Balances, transactions, transfers, card spend, insights, and security alerts are mock values for interface review."
-      >
-        <DashboardMockup />
-      </Section>
-
-      <Section
-        muted
         title="Personal, business, mobile, and security foundations."
         description="Core system pieces are reusable across product pages and ready for future backend integration."
       >
         <FeatureGrid features={experienceFeatures} columns={4} />
+      </Section>
+
+      <Section
+        muted
+        title="Launch readiness is part of the product."
+        description="The site does not hide what still needs to be built, approved, and operated before any regulated launch."
+      >
+        <div className="grid grid--3">
+          {readinessTracks.map((track) => (
+            <Card key={track.title}>
+              <h3>{track.title}</h3>
+              <ul className="mini-list">
+                {track.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
       </Section>
 
       <Section

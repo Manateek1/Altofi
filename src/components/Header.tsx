@@ -5,9 +5,13 @@ import { Button } from './Button'
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false)
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
   const location = useLocation()
 
-  const closeMenu = () => setIsOpen(false)
+  const closeMenu = () => {
+    setIsOpen(false)
+    setOpenGroup(null)
+  }
 
   return (
     <header className="site-header">
@@ -18,13 +22,19 @@ export function Header() {
         </Link>
         <nav className="desktop-nav" aria-label="Primary navigation">
           {navGroups.map((group) => (
-            <div className="nav-group" key={group.label}>
-              <button className="nav-group__label" type="button" aria-expanded="false">
+            <div className="nav-group" key={group.label} onMouseLeave={() => setOpenGroup(null)}>
+              <button
+                className="nav-group__label"
+                type="button"
+                aria-expanded={openGroup === group.label}
+                aria-haspopup="true"
+                onClick={() => setOpenGroup((current) => (current === group.label ? null : group.label))}
+              >
                 {group.label}
               </button>
-              <div className="nav-group__menu">
+              <div className={`nav-group__menu${openGroup === group.label ? ' is-open' : ''}`}>
                 {group.links.map((link) => (
-                  <NavLink className="nav-link nav-link--panel" key={link.href} to={link.href}>
+                  <NavLink className="nav-link nav-link--panel" key={link.href} to={link.href} onClick={closeMenu}>
                     {link.label}
                     {link.description ? <span className="nav-link__description">{link.description}</span> : null}
                   </NavLink>

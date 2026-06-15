@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Button } from './Button'
 
 type WaitlistFields = {
@@ -23,6 +23,26 @@ const initialFields: WaitlistFields = {
 
 const storageKey = 'altofi.waitlist'
 
+function readStoredEntries() {
+  const existing = window.localStorage.getItem(storageKey)
+  if (!existing) return []
+
+  try {
+    const parsed = JSON.parse(existing)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function createEntryId() {
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  return `entry-${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
 function validate(fields: WaitlistFields) {
   const errors: Errors = {}
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -45,7 +65,7 @@ export function WaitlistForm() {
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const validationErrors = validate(fields)
 
@@ -54,11 +74,10 @@ export function WaitlistForm() {
       return
     }
 
-    const existing = window.localStorage.getItem(storageKey)
-    const entries = existing ? (JSON.parse(existing) as unknown[]) : []
+    const entries = readStoredEntries()
 
     entries.push({
-      id: crypto.randomUUID(),
+      id: createEntryId(),
       createdAt: new Date().toISOString(),
       fields,
     })
@@ -72,7 +91,7 @@ export function WaitlistForm() {
   if (isSubmitted) {
     return (
       <div className="success-state" role="status">
-        <h3>You’re on the AltoFi waitlist.</h3>
+        <h3>You are on the AltoFi waitlist.</h3>
         <p>
           This frontend stored your entry locally in this browser only. No data was sent externally.
         </p>

@@ -21,8 +21,14 @@ export function DashboardPreviewPage() {
         description="The dashboard demonstrates balance views, checking, savings, card spend, transactions, transfers, insights, and security alerts without connecting to real financial systems."
         badge="Preview only"
         actions={<Button href="/waitlist">Join the Waitlist</Button>}
-        aside={<DashboardMockup />}
+        aside={<DashboardMockup compact />}
       />
+      <Section
+        title="Full dashboard mockup"
+        description="A complete static workspace view for reviewing layout, hierarchy, disabled actions, and guardrails."
+      >
+        <DashboardMockup />
+      </Section>
       <Section title="Preview surfaces">
         <div className="grid grid--3">
           <Card icon="B">

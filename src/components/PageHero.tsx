@@ -29,7 +29,7 @@ export function PageHero({ eyebrow, title, description, badge, actions, aside, p
           ) : null}
           {actions ? <div className="page-hero__actions">{actions}</div> : null}
         </div>
-        {aside ? <div>{aside}</div> : null}
+        {aside ? <div className="page-hero__aside">{aside}</div> : null}
       </div>
     </section>
   )
