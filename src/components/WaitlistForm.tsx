@@ -24,7 +24,7 @@ const initialFields: WaitlistFields = {
 
 const storageKey = 'altofi.waitlist'
 
-function readStoredEntries() {
+function readStoredEntries(): unknown[] | null {
   const existing = window.localStorage.getItem(storageKey)
   if (existing === null) return []
 
@@ -58,8 +58,8 @@ function validate(fields: WaitlistFields, form: HTMLFormElement) {
 export function WaitlistForm() {
   const [fields, setFields] = useState<WaitlistFields>(initialFields)
   const [errors, setErrors] = useState<Errors>({})
-  const [isSubmitted, setIsSubmitted] = useState(false)
-  const [saveError, setSaveError] = useState('')
+  const [receipt, setReceipt] = useState<{ id: string } | 'removed' | null>(null)
+  const [storageError, setStorageError] = useState('')
 
   const updateField = (field: keyof WaitlistFields, value: string) => {
     setFields((current) => ({ ...current, [field]: value }))
@@ -79,29 +79,65 @@ export function WaitlistForm() {
     try {
       const entries = readStoredEntries()
       if (entries === null) {
-        setSaveError('Previously saved entries could not be read. Your stored data was preserved. Restore the saved list or try another browser.')
+        setStorageError('Previously saved entries could not be read. Your stored data was preserved. Restore the saved list or try another browser.')
         return
       }
-      entries.push({ id: createEntryId(), createdAt: new Date().toISOString(), fields })
+      const id = createEntryId()
+      entries.push({ id, createdAt: new Date().toISOString(), fields })
       window.localStorage.setItem(storageKey, JSON.stringify(entries))
+      setReceipt({ id })
     } catch {
-      setSaveError('This browser could not save your entry. Check available storage or browser settings and try again.')
+      setStorageError('This browser could not save your entry. Check available storage or browser settings and try again.')
       return
     }
 
-    setSaveError('')
-    setIsSubmitted(true)
+    setStorageError('')
     setFields(initialFields)
   }
 
-  if (isSubmitted) {
+  const removeEntry = (id: string) => {
+    try {
+      const entries = readStoredEntries()
+      if (entries === null) {
+        setStorageError('Previously saved entries could not be read. Your stored data was preserved.')
+        return
+      }
+      const index = entries.findIndex((entry) => (
+        typeof entry === 'object' && entry !== null && 'id' in entry && entry.id === id
+      ))
+      if (index !== -1) {
+        entries.splice(index, 1)
+        if (entries.length) {
+          window.localStorage.setItem(storageKey, JSON.stringify(entries))
+        } else {
+          window.localStorage.removeItem(storageKey)
+        }
+      }
+    } catch {
+      setStorageError('This browser could not remove your entry. Check your browser settings and try again.')
+      return
+    }
+    setStorageError('')
+    setReceipt('removed')
+  }
+
+  if (receipt) {
     return (
-      <div className="success-state" role="status">
-        <h3>You are on the AltoFi waitlist.</h3>
-        <p>
-          This frontend stored your entry locally in this browser only. No data was sent externally.
-        </p>
-        <Button variant="secondary" onClick={() => setIsSubmitted(false)}>Add another person</Button>
+      <div className="success-state">
+        <div role="status">
+          <h3>{receipt === 'removed' ? 'Entry removed from this browser.' : 'Waitlist entry saved.'}</h3>
+          {receipt !== 'removed' && <p>Your entry is stored in this browser only.</p>}
+        </div>
+        {storageError && <p className="field-error" role="alert">{storageError}</p>}
+        {receipt !== 'removed' && (
+          <Button variant="secondary" onClick={() => removeEntry(receipt.id)}>Remove my entry</Button>
+        )}
+        <Button variant="secondary" onClick={() => {
+          setStorageError('')
+          setReceipt(null)
+        }}>
+          Add another person
+        </Button>
       </div>
     )
   }
@@ -195,7 +231,7 @@ export function WaitlistForm() {
           />
         </div>
       </div>
-      {saveError && <p className="field-error" role="alert">{saveError}</p>}
+      {storageError && <p className="field-error" role="alert">{storageError}</p>}
       <Button type="submit" fullWidth>Join the Waitlist</Button>
       <p className="fine-print">
         This form does not send data externally. Production launch requires backend, database, email,

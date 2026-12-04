@@ -49,3 +49,46 @@ for (const stored of ['{', '{}', '']) {
     expect(entries[0]).toEqual({ id: 'existing' })
   })
 }
+
+test('undo removes only the current waitlist entry', async ({ page }) => {
+  await fillWaitlist(page)
+  await page.evaluate(() => {
+    localStorage.setItem('altofi.waitlist', '[{"id":"earlier"}]')
+    localStorage.setItem('unrelated', 'keep')
+  })
+  await page.getByRole('button', { name: 'Join the Waitlist' }).click()
+  await expect(page.getByRole('button', { name: 'Remove my entry' })).toBeVisible()
+  // A different tab can have appended another entry after this confirmation opened.
+  await page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('altofi.waitlist')!)
+    localStorage.setItem('altofi.waitlist', JSON.stringify([...stored, { id: 'later' }]))
+  })
+  await page.getByRole('button', { name: 'Remove my entry' }).click()
+  await expect(page.getByRole('status')).toContainText('Entry removed')
+  const values = await page.evaluate(() => ({
+    waitlist: JSON.parse(localStorage.getItem('altofi.waitlist')!),
+    unrelated: localStorage.getItem('unrelated'),
+  }))
+  expect(values).toEqual({ waitlist: [{ id: 'earlier' }, { id: 'later' }], unrelated: 'keep' })
+})
+
+test('failed undo retains the entry and can be retried', async ({ page }) => {
+  await fillWaitlist(page)
+  await page.getByRole('button', { name: 'Join the Waitlist' }).click()
+  const remove = page.getByRole('button', { name: 'Remove my entry' })
+  await expect(remove).toBeVisible()
+  const original = await page.evaluate(() => {
+    const value = localStorage.getItem('altofi.waitlist')!
+    localStorage.setItem('altofi.waitlist', 'invalid')
+    return value
+  })
+  await remove.click()
+  await expect(page.getByRole('alert')).toContainText('could not be read')
+  expect(await page.evaluate(() => localStorage.getItem('altofi.waitlist'))).toBe('invalid')
+  await page.evaluate((value) => localStorage.setItem('altofi.waitlist', value), original)
+  await remove.click()
+  await expect(page.getByRole('status')).toContainText('Entry removed')
+  expect(await page.evaluate(() => localStorage.getItem('altofi.waitlist'))).toBeNull()
+  await page.getByRole('button', { name: 'Add another person' }).click()
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
+})
