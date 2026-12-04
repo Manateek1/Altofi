@@ -30,7 +30,7 @@ function validate(fields: ContactFields) {
 }
 
 export function ContactForm() {
-  const [sent, setSent] = useState(false)
+  const [prepared, setPrepared] = useState(false)
   const [fields, setFields] = useState<ContactFields>(initialFields)
   const [errors, setErrors] = useState<ContactErrors>({})
 
@@ -48,15 +48,25 @@ export function ContactForm() {
       return
     }
 
-    setSent(true)
-    setFields(initialFields)
+    setPrepared(true)
   }
 
-  if (sent) {
+  if (prepared) {
+    const topicLabel = fields.topic.charAt(0).toUpperCase() + fields.topic.slice(1)
     return (
-      <div className="success-state" role="status">
+      <div className="success-state">
         <h3>Message prepared locally.</h3>
-        <p>No message was sent externally. Connect a reviewed backend and email provider before launch.</p>
+        <p>Your draft is ready to copy. This form does not send email.</p>
+        <label className="label" htmlFor="contact-draft">Prepared message</label>
+        <textarea
+          id="contact-draft"
+          className="textarea"
+          rows={7}
+          autoFocus
+          readOnly
+          value={`Name: ${fields.name}\nEmail: ${fields.email}\nTopic: ${topicLabel}\n\n${fields.message}`}
+        />
+        <Button variant="secondary" onClick={() => setPrepared(false)}>Edit message</Button>
       </div>
     )
   }
