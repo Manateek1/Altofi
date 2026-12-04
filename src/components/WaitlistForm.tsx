@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { focusFirstInvalidField } from '../lib/form-validation'
 import { Button } from './Button'
 
 type WaitlistFields = {
@@ -72,6 +73,7 @@ export function WaitlistForm() {
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
+      focusFirstInvalidField(event.currentTarget)
       return
     }
 
@@ -112,40 +114,52 @@ export function WaitlistForm() {
           <label className="label" htmlFor="waitlist-first-name">First name</label>
           <input
             id="waitlist-first-name"
+            required
+            aria-invalid={errors.firstName ? true : undefined}
+            aria-describedby={errors.firstName ? 'waitlist-first-name-error' : undefined}
             className="input"
             autoComplete="given-name"
             value={fields.firstName}
             onChange={(event) => updateField('firstName', event.target.value)}
           />
-          {errors.firstName ? <span className="field-error">{errors.firstName}</span> : null}
+          {errors.firstName ? <span id="waitlist-first-name-error" className="field-error">{errors.firstName}</span> : null}
         </div>
         <div className="field">
           <label className="label" htmlFor="waitlist-last-name">Last name</label>
           <input
             id="waitlist-last-name"
+            required
+            aria-invalid={errors.lastName ? true : undefined}
+            aria-describedby={errors.lastName ? 'waitlist-last-name-error' : undefined}
             className="input"
             autoComplete="family-name"
             value={fields.lastName}
             onChange={(event) => updateField('lastName', event.target.value)}
           />
-          {errors.lastName ? <span className="field-error">{errors.lastName}</span> : null}
+          {errors.lastName ? <span id="waitlist-last-name-error" className="field-error">{errors.lastName}</span> : null}
         </div>
         <div className="field">
           <label className="label" htmlFor="waitlist-email">Email</label>
           <input
             id="waitlist-email"
+            required
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? 'waitlist-email-error' : undefined}
             className="input"
             type="email"
             autoComplete="email"
             value={fields.email}
             onChange={(event) => updateField('email', event.target.value)}
           />
-          {errors.email ? <span className="field-error">{errors.email}</span> : null}
+          {errors.email ? <span id="waitlist-email-error" className="field-error">{errors.email}</span> : null}
         </div>
         <div className="field">
           <label className="label" htmlFor="waitlist-interest">Interest</label>
           <select
             id="waitlist-interest"
+            required
+            aria-invalid={errors.interest ? true : undefined}
+            aria-describedby={errors.interest ? 'waitlist-interest-error' : undefined}
             className="select"
             value={fields.interest}
             onChange={(event) => updateField('interest', event.target.value)}
@@ -156,7 +170,7 @@ export function WaitlistForm() {
             <option value="security">Security practices</option>
             <option value="developer">Future API concepts</option>
           </select>
-          {errors.interest ? <span className="field-error">{errors.interest}</span> : null}
+          {errors.interest ? <span id="waitlist-interest-error" className="field-error">{errors.interest}</span> : null}
         </div>
         <div className="field field--full">
           <label className="label" htmlFor="waitlist-company">Company (optional)</label>
