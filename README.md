@@ -34,3 +34,12 @@ npm run build
 - Backend API, authentication, authorization, database, email, consent, analytics, monitoring, and audit logging.
 - KYC/KYB, BSA/AML, sanctions, fraud operations, disputes, complaints, and record retention.
 - Payment, ACH, wire, card issuing, mobile deposit, funds availability, and treasury integrations after approval.
+
+## Browser tests
+
+Run the routing and interaction tests with Chromium.
+
+~~~bash
+npx playwright install chromium --only-shell
+npm run test:e2e
+~~~
