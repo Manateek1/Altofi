@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
+import { RouteMain } from './components/RouteMain'
 import { AboutPage } from './pages/About'
 import { AccessibilityPage } from './pages/Accessibility'
 import { CareersPage } from './pages/Careers'
@@ -22,7 +23,7 @@ function App() {
         Skip to content
       </a>
       <Header />
-      <main id="main-content">
+      <RouteMain>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/personal" element={<ProductPage productId="personal" />} />
@@ -44,7 +45,7 @@ function App() {
           <Route path="/dashboard-preview" element={<DashboardPreviewPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </main>
+      </RouteMain>
       <Footer />
     </BrowserRouter>
   )
