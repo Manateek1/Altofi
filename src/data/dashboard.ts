@@ -5,6 +5,12 @@ const deposits = [
 ]
 const cardSpend = { name: 'Team card spend', cents: 398_000, detail: 'Month-to-date preview', trend: '-8.0%' }
 const totalDepositCents = deposits.reduce((total, account) => total + account.cents, 0)
+const cashflow = [
+  { label: 'Income', dollars: 6200 },
+  { label: 'Bills', dollars: 2800 },
+  { label: 'Savings', dollars: 500 },
+]
+const largestFlow = Math.max(0, ...cashflow.map((item) => item.dollars))
 
 export const dashboardData = {
   balance: usd.format(totalDepositCents / 100),
@@ -17,11 +23,11 @@ export const dashboardData = {
     ...account,
     balance: usd.format(cents / 100),
   })),
-  cashflow: [
-    { label: 'Income', value: '$6.2k', percent: 78 },
-    { label: 'Bills', value: '$2.8k', percent: 46 },
-    { label: 'Savings', value: '$500', percent: 32 },
-  ],
+  cashflow: cashflow.map(({ label, dollars }) => ({
+    label,
+    value: usd.format(dollars),
+    percent: largestFlow > 0 ? (dollars / largestFlow) * 100 : 0,
+  })),
   disabledActions: ['Transfer', 'Pay bill', 'Freeze card'],
   transactions: [
     { name: 'Payroll preview', detail: 'Mock direct deposit', amount: '+$6,250.00' },
