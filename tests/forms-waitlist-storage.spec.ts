@@ -31,3 +31,21 @@ for (const operation of ['getItem', 'setItem'] as const) {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('altofi.waitlist')!).length)).toBe(1)
   })
 }
+
+for (const stored of ['{', '{}', '']) {
+  test(`waitlist preserves unreadable stored data (${JSON.stringify(stored)})`, async ({ page }) => {
+    await fillWaitlist(page)
+    await page.evaluate((value) => localStorage.setItem('altofi.waitlist', value), stored)
+    await page.getByRole('button', { name: 'Join the Waitlist' }).click()
+
+    await expect(page.getByRole('alert')).toContainText('could not be read')
+    expect(await page.evaluate(() => localStorage.getItem('altofi.waitlist'))).toBe(stored)
+
+    await page.evaluate(() => localStorage.setItem('altofi.waitlist', '[{"id":"existing"}]'))
+    await page.getByRole('button', { name: 'Join the Waitlist' }).click()
+    await expect(page.getByRole('button', { name: 'Add another person' })).toBeVisible()
+    const entries = await page.evaluate(() => JSON.parse(localStorage.getItem('altofi.waitlist')!))
+    expect(entries).toHaveLength(2)
+    expect(entries[0]).toEqual({ id: 'existing' })
+  })
+}
