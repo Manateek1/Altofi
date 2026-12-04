@@ -17,7 +17,7 @@ import { WaitlistPage } from './pages/Waitlist'
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

@@ -19,6 +19,10 @@ This project does not move money, open accounts, collect sensitive financial inf
 
 ## Commands
 
+The [GitHub Pages site](https://manateek1.github.io/Altofi/) deploys from `mainbank`.
+The release workflow builds with the repository base path. Product pages and legal
+articles have static entry files so shared links and refreshes work on Pages.
+
 ```bash
 npm install
 npm run dev
