@@ -15,13 +15,15 @@ This project does not move money, open accounts, collect sensitive financial inf
 - `src/data`: data-driven navigation, footer, FAQs, legal placeholders, product copy, dashboard mock data, and launch TODOs.
 - `src/lib`: route metadata helpers.
 - `src/styles`: design-system tokens and global UI styles.
-- `src/assets` and `public`: brand mark, favicon, OG placeholder, robots, and sitemap placeholder.
+- `src/assets` and `public`: brand mark, favicon, and social preview image.
 
 ## Commands
 
 The [GitHub Pages site](https://manateek1.github.io/Altofi/) deploys from `mainbank`.
 The release workflow builds with the repository base path. Product pages and legal
 articles have static entry files so shared links and refreshes work on Pages.
+The build generates the sitemap and robots file using the Pages URL. For a
+different host, set `SITE_URL` to the absolute site URL, including its base path.
 
 ```bash
 npm install
