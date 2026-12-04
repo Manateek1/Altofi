@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { focusFirstInvalidField } from '../lib/form-validation'
+import { focusFirstInvalidField, hasValidEmail } from '../lib/form-validation'
 import { Button } from './Button'
 
 type WaitlistFields = {
@@ -44,13 +44,12 @@ function createEntryId() {
   return `entry-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-function validate(fields: WaitlistFields) {
+function validate(fields: WaitlistFields, form: HTMLFormElement) {
   const errors: Errors = {}
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
   if (!fields.firstName.trim()) errors.firstName = 'First name is required.'
   if (!fields.lastName.trim()) errors.lastName = 'Last name is required.'
-  if (!emailPattern.test(fields.email.trim())) errors.email = 'Enter a valid email address.'
+  if (!hasValidEmail(form)) errors.email = 'Enter a valid email address.'
   if (!fields.interest) errors.interest = 'Choose an interest area.'
 
   return errors
@@ -69,7 +68,7 @@ export function WaitlistForm() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const validationErrors = validate(fields)
+    const validationErrors = validate(fields, event.currentTarget)
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
@@ -147,6 +146,8 @@ export function WaitlistForm() {
             aria-describedby={errors.email ? 'waitlist-email-error' : undefined}
             className="input"
             type="email"
+            name="email"
+            pattern=".+@.+[.].+"
             autoComplete="email"
             value={fields.email}
             onChange={(event) => updateField('email', event.target.value)}
