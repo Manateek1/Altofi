@@ -59,6 +59,7 @@ export function WaitlistForm() {
   const [fields, setFields] = useState<WaitlistFields>(initialFields)
   const [errors, setErrors] = useState<Errors>({})
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   const updateField = (field: keyof WaitlistFields, value: string) => {
     setFields((current) => ({ ...current, [field]: value }))
@@ -74,16 +75,16 @@ export function WaitlistForm() {
       return
     }
 
-    const entries = readStoredEntries()
+    try {
+      const entries = readStoredEntries()
+      entries.push({ id: createEntryId(), createdAt: new Date().toISOString(), fields })
+      window.localStorage.setItem(storageKey, JSON.stringify(entries))
+    } catch {
+      setSaveError('This browser could not save your entry. Check available storage or browser settings and try again.')
+      return
+    }
 
-    entries.push({
-      id: createEntryId(),
-      createdAt: new Date().toISOString(),
-      fields,
-    })
-
-    // TODO: Replace localStorage with backend API, database persistence, email consent, and lifecycle emails.
-    window.localStorage.setItem(storageKey, JSON.stringify(entries))
+    setSaveError('')
     setIsSubmitted(true)
     setFields(initialFields)
   }
@@ -175,6 +176,7 @@ export function WaitlistForm() {
           />
         </div>
       </div>
+      {saveError && <p className="field-error" role="alert">{saveError}</p>}
       <Button type="submit" fullWidth>Join the Waitlist</Button>
       <p className="fine-print">
         This form does not send data externally. Production launch requires backend, database, email,
