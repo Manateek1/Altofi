@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { focusFirstInvalidField } from '../lib/form-validation'
+import { focusFirstInvalidField, hasValidEmail } from '../lib/form-validation'
 import { Button } from './Button'
 
 type ContactFields = {
@@ -18,12 +18,11 @@ const initialFields: ContactFields = {
   message: '',
 }
 
-function validate(fields: ContactFields) {
+function validate(fields: ContactFields, form: HTMLFormElement) {
   const errors: ContactErrors = {}
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
   if (!fields.name.trim()) errors.name = 'Name is required.'
-  if (!emailPattern.test(fields.email.trim())) errors.email = 'Enter a valid email address.'
+  if (!hasValidEmail(form)) errors.email = 'Enter a valid email address.'
   if (!fields.topic) errors.topic = 'Choose a topic.'
   if (!fields.message.trim()) errors.message = 'Message is required.'
 
@@ -42,7 +41,7 @@ export function ContactForm() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const validationErrors = validate(fields)
+    const validationErrors = validate(fields, event.currentTarget)
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
@@ -99,6 +98,8 @@ export function ContactForm() {
             aria-describedby={errors.email ? 'contact-email-error' : undefined}
             className="input"
             type="email"
+            name="email"
+            pattern=".+@.+[.].+"
             autoComplete="email"
             value={fields.email}
             onChange={(event) => updateField('email', event.target.value)}
