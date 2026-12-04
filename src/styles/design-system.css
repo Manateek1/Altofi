@@ -697,7 +697,8 @@ p {
 }
 
 .card--dark h3,
-.card--dark h4 {
+.card--dark h4,
+.card--dark .badge {
   color: white;
 }
 
