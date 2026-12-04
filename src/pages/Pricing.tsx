@@ -72,7 +72,7 @@ export function PricingPage() {
         title="What still needs pricing approval"
         description="The comparison table keeps common fee questions visible while avoiding final claims."
       >
-        <div className="pricing-table-wrap">
+        <div className="pricing-table-wrap" role="region" aria-label="Pricing comparison" tabIndex={0}>
           <table className="pricing-table">
             <thead>
               <tr>
