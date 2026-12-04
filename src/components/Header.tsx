@@ -4,9 +4,13 @@ import { navGroups } from '../data/site'
 import { Button } from './Button'
 
 export function Header() {
+  const location = useLocation()
+  return <HeaderNavigation key={location.key} pathname={location.pathname} />
+}
+
+function HeaderNavigation({ pathname }: { pathname: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const [openGroup, setOpenGroup] = useState<string | null>(null)
-  const location = useLocation()
 
   const closeMenu = () => {
     setIsOpen(false)
@@ -68,7 +72,7 @@ export function Header() {
                   className="mobile-nav__link"
                   key={link.href}
                   to={link.href}
-                  aria-current={location.pathname === link.href ? 'page' : undefined}
+                  aria-current={pathname === link.href ? 'page' : undefined}
                   onClick={closeMenu}
                 >
                   {link.label}
