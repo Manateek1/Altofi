@@ -9,7 +9,7 @@ export function DashboardMockup({ compact = false }: DashboardMockupProps) {
   return (
     <section
       className={`dashboard-shell${compact ? ' dashboard-shell--compact' : ''}`}
-      aria-label="Non-functional AltoFi dashboard preview"
+      aria-label={compact ? 'Compact dashboard preview' : 'Full dashboard preview'}
     >
       <div className="dashboard-shell__chrome" aria-hidden="true">
         <div className="dashboard-shell__dots">
@@ -87,7 +87,7 @@ export function DashboardMockup({ compact = false }: DashboardMockupProps) {
           ) : (
             <div className="dashboard-grid">
               <div className="mock-panel mock-panel--accent">
-                <h4>Cash-flow preview</h4>
+                <h3>Cash-flow preview</h3>
                 {dashboardData.cashflow.map((item) => (
                   <div className="cashflow-row" key={item.label}>
                     <div>
@@ -101,7 +101,7 @@ export function DashboardMockup({ compact = false }: DashboardMockupProps) {
                 ))}
               </div>
               <div className="mock-panel">
-                <h4>Security alerts</h4>
+                <h3>Security alerts</h3>
                 {dashboardData.securityAlerts.map((alert) => (
                   <div className="mock-row" key={alert.name}>
                     <div>
@@ -118,7 +118,7 @@ export function DashboardMockup({ compact = false }: DashboardMockupProps) {
           {!compact ? (
             <div className="dashboard-grid">
               <div className="mock-panel">
-                <h4>Recent activity</h4>
+                <h3>Recent activity</h3>
                 {dashboardData.transactions.map((transaction) => (
                   <div className="mock-row" key={transaction.name}>
                     <div>
@@ -130,7 +130,7 @@ export function DashboardMockup({ compact = false }: DashboardMockupProps) {
                 ))}
               </div>
               <div className="mock-panel">
-                <h4>Transfers and insights</h4>
+                <h3>Transfers and insights</h3>
                 {dashboardData.transfers.map((transfer) => (
                   <div className="mock-row" key={transfer.name}>
                     <div>
