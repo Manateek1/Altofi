@@ -25,13 +25,13 @@ const storageKey = 'altofi.waitlist'
 
 function readStoredEntries() {
   const existing = window.localStorage.getItem(storageKey)
-  if (!existing) return []
+  if (existing === null) return []
 
   try {
-    const parsed = JSON.parse(existing)
-    return Array.isArray(parsed) ? parsed : []
+    const parsed: unknown = JSON.parse(existing)
+    return Array.isArray(parsed) ? parsed : null
   } catch {
-    return []
+    return null
   }
 }
 
@@ -77,6 +77,10 @@ export function WaitlistForm() {
 
     try {
       const entries = readStoredEntries()
+      if (entries === null) {
+        setSaveError('Previously saved entries could not be read. Your stored data was preserved. Restore the saved list or try another browser.')
+        return
+      }
       entries.push({ id: createEntryId(), createdAt: new Date().toISOString(), fields })
       window.localStorage.setItem(storageKey, JSON.stringify(entries))
     } catch {
