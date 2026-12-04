@@ -1614,3 +1614,23 @@ p {
     font-size: 2rem;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skip-link,
+  .nav-group__menu,
+  .button,
+  .product-card,
+  .product-card__arrow {
+    transition: none;
+  }
+
+  .button:hover,
+  .product-card:hover,
+  .product-card:hover .product-card__arrow {
+    transform: none;
+  }
+}
