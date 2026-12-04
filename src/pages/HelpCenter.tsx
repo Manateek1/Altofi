@@ -37,6 +37,7 @@ export function HelpCenterPage() {
           <span aria-hidden="true">⌕</span>
           <input
             type="search"
+            aria-label="Search help topics"
             placeholder="Search help topics"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
