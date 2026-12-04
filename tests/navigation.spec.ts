@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test'
 
+test('mobile navigation closes on the waitlist link and browser history changes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 })
+  await page.goto('/')
+  const toggle = page.getByRole('button', { name: 'Toggle menu' })
+  const menu = page.getByRole('navigation', { name: 'Mobile navigation' })
+  for (let visit = 0; visit < 2; visit++) {
+    await toggle.click()
+    await menu.getByRole('link', { name: 'Join the Waitlist' }).click()
+    await expect(page).toHaveURL(/\/waitlist\/?$/)
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(menu).toBeHidden()
+  }
+  await toggle.click()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(menu).toBeHidden()
+})
+
 test('the mobile menu scrolls to its last link without moving the page or its toggle', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 568 })
   await page.goto('/')
