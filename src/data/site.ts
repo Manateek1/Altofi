@@ -87,13 +87,6 @@ export const footerGroups: NavGroup[] = [
   },
 ]
 
-export const seoDefaults = {
-  title: 'AltoFi | Financial technology concept',
-  description:
-    'AltoFi is a premium financial technology concept focused on secure, modern money experiences. Join the waitlist for updates.',
-  image: '/og-placeholder.svg',
-}
-
 export const launchReadinessTodos = [
   'TODO: Select and contract with licensed banking partners before presenting regulated banking services.',
   'TODO: Complete partner-bank review, compliance validation, legal review, risk assessment, and product approvals.',

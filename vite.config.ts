@@ -5,6 +5,9 @@ import { publicPaths } from './src/data/public-paths'
 const siteUrl = new URL((process.env.SITE_URL || 'https://manateek1.github.io/Altofi').replace(/\/+$/, '') + '/')
 
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_SHARE_IMAGE': JSON.stringify(new URL('social-preview.png', siteUrl).href),
+  },
   plugins: [
     react(),
     {
