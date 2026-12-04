@@ -217,19 +217,19 @@ a {
   background: var(--surface);
   box-shadow: var(--shadow-md);
   opacity: 0;
-  transform: translate(-50%, 8px);
-  transition:
-    opacity 140ms ease,
-    transform 140ms ease,
-    visibility 140ms ease;
+  transform: translateX(-50%);
+  transition: opacity 140ms ease;
 }
 
-.nav-group:hover .nav-group__menu,
-.nav-group:focus-within .nav-group__menu,
+.nav-group__menu.is-open::before {
+  position: absolute;
+  inset: -17px 0 100%;
+  content: "";
+}
+
 .nav-group__menu.is-open {
   visibility: visible;
   opacity: 1;
-  transform: translate(-50%, 0);
 }
 
 .nav-link {

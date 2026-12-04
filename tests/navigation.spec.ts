@@ -1,5 +1,47 @@
 import { expect, test } from '@playwright/test'
 
+test('desktop navigation exposes the visible panel and dismisses it by keyboard or pointer', async ({ page }) => {
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' })
+  const products = nav.getByRole('button', { name: 'Products' })
+  const trust = nav.getByRole('button', { name: 'Trust' })
+  const personal = nav.getByRole('link', { name: /^Personal/ })
+
+  const home = page.getByRole('banner').getByRole('link', { name: 'AltoFi home' })
+  await home.focus()
+  await products.hover()
+  await expect(products).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(personal).toBeHidden()
+  await expect(home).toBeFocused()
+  await home.hover()
+
+  await products.focus()
+  await page.keyboard.press('Tab')
+  await expect(trust).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Enter')
+  await expect(products).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Tab')
+  await expect(personal).toBeFocused()
+  await trust.hover()
+  await expect(personal).toBeFocused()
+  await expect(products).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(products).toBeFocused()
+  await expect(personal).toBeHidden()
+
+  await products.hover()
+  await expect(products).toHaveAttribute('aria-expanded', 'true')
+  await expect(personal).toBeVisible()
+  await personal.hover()
+  await expect(products).toHaveAttribute('aria-expanded', 'true')
+  await products.click()
+  await products.click()
+  await expect(products).toHaveAttribute('aria-expanded', 'false')
+  await expect(personal).toBeHidden()
+})
+
 test('mobile navigation closes on the waitlist link and browser history changes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 667 })
   await page.goto('/')

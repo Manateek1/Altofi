@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { navGroups } from '../data/site'
 import { Button } from './Button'
@@ -10,7 +10,19 @@ export function Header() {
 
 function HeaderNavigation({ pathname }: { pathname: string }) {
   const [isOpen, setIsOpen] = useState(false)
-  const [openGroup, setOpenGroup] = useState<string | null>(null)
+  const [openGroup, setOpenGroup] = useState<{ panelId: string; pinned: boolean } | null>(null)
+
+  useEffect(() => {
+    if (!openGroup) return
+    const trigger = document.getElementById(`${openGroup.panelId}-trigger`)
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      if (trigger?.parentElement?.contains(document.activeElement)) trigger.focus()
+      setOpenGroup(null)
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [openGroup])
 
   const closeMenu = () => {
     setIsOpen(false)
@@ -25,27 +37,50 @@ function HeaderNavigation({ pathname }: { pathname: string }) {
           <span className="brand__name">AltoFi</span>
         </Link>
         <nav className="desktop-nav" aria-label="Primary navigation">
-          {navGroups.map((group) => (
-            <div className="nav-group" key={group.label} onMouseLeave={() => setOpenGroup(null)}>
-              <button
-                className="nav-group__label"
-                type="button"
-                aria-expanded={openGroup === group.label}
-                aria-haspopup="true"
-                onClick={() => setOpenGroup((current) => (current === group.label ? null : group.label))}
+          {navGroups.map((group) => {
+            const panelId = `primary-${group.label.toLowerCase()}`
+            const expanded = openGroup?.panelId === panelId
+            return (
+              <div
+                className="nav-group"
+                key={group.label}
+                onPointerLeave={(event) => {
+                  if (expanded && !openGroup?.pinned && !event.currentTarget.contains(document.activeElement)) {
+                    setOpenGroup(null)
+                  }
+                }}
+                onBlur={(event) => {
+                  if (expanded && !event.currentTarget.contains(event.relatedTarget)) setOpenGroup(null)
+                }}
               >
-                {group.label}
-              </button>
-              <div className={`nav-group__menu${openGroup === group.label ? ' is-open' : ''}`}>
-                {group.links.map((link) => (
-                  <NavLink className="nav-link nav-link--panel" key={link.href} to={link.href} end onClick={closeMenu}>
-                    {link.label}
-                    {link.description ? <span className="nav-link__description">{link.description}</span> : null}
-                  </NavLink>
-                ))}
+                <button
+                  className="nav-group__label"
+                  type="button"
+                  id={`${panelId}-trigger`}
+                  aria-controls={panelId}
+                  aria-expanded={expanded}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType !== 'mouse' || expanded) return
+                    if (openGroup && document.getElementById(openGroup.panelId)?.contains(document.activeElement)) return
+                    setOpenGroup({ panelId, pinned: false })
+                  }}
+                  onClick={() => setOpenGroup(
+                    expanded && openGroup.pinned ? null : { panelId, pinned: true },
+                  )}
+                >
+                  {group.label}
+                </button>
+                <div id={panelId} className={`nav-group__menu${expanded ? ' is-open' : ''}`} inert={!expanded}>
+                  {group.links.map((link) => (
+                    <NavLink className="nav-link nav-link--panel" key={link.href} to={link.href} end onClick={closeMenu}>
+                      {link.label}
+                      {link.description ? <span className="nav-link__description">{link.description}</span> : null}
+                    </NavLink>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </nav>
         <div className="header-actions">
           <Button href="/dashboard-preview" variant="ghost">Preview</Button>
