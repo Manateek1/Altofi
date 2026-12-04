@@ -24,6 +24,10 @@ export function HelpCenterPage() {
     })
   }, [normalizedQuery])
 
+  const filteredFAQs = helpFAQs.filter(({ question, answer }) =>
+    `${question} ${answer}`.toLowerCase().includes(normalizedQuery),
+  )
+
   return (
     <>
       <PageHero
@@ -43,28 +47,32 @@ export function HelpCenterPage() {
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <div className="grid grid--2" style={{ marginTop: 24 }}>
-          {filteredCategories.map((category) => (
-            <Card key={category.title}>
-              <h3>{category.title}</h3>
-              <p>{category.description}</p>
-              <ul className="feature-list">
-                {category.questions.map((question) => (
-                  <li key={question}>{question}</li>
-                ))}
-              </ul>
-            </Card>
-          ))}
-        </div>
-        {filteredCategories.length === 0 ? (
+        {filteredCategories.length > 0 && (
+          <div className="grid grid--2" style={{ marginTop: 24 }}>
+            {filteredCategories.map((category) => (
+              <Card key={category.title}>
+                <h3>{category.title}</h3>
+                <p>{category.description}</p>
+                <ul className="feature-list">
+                  {category.questions.map((question) => (
+                    <li key={question}>{question}</li>
+                  ))}
+                </ul>
+              </Card>
+            ))}
+          </div>
+        )}
+        {filteredCategories.length === 0 && filteredFAQs.length === 0 ? (
           <div className="empty-state" style={{ marginTop: 24 }}>
             No matching help topics. Try a product, security, legal, or waitlist search.
           </div>
         ) : null}
       </Section>
-      <Section muted title="Common questions">
-        <FAQ items={helpFAQs} />
-      </Section>
+      {filteredFAQs.length > 0 && (
+        <Section muted title="Common questions">
+          <FAQ items={filteredFAQs} />
+        </Section>
+      )}
     </>
   )
 }
