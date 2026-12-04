@@ -34,7 +34,7 @@ export function Header() {
               </button>
               <div className={`nav-group__menu${openGroup === group.label ? ' is-open' : ''}`}>
                 {group.links.map((link) => (
-                  <NavLink className="nav-link nav-link--panel" key={link.href} to={link.href} onClick={closeMenu}>
+                  <NavLink className="nav-link nav-link--panel" key={link.href} to={link.href} end onClick={closeMenu}>
                     {link.label}
                     {link.description ? <span className="nav-link__description">{link.description}</span> : null}
                   </NavLink>
