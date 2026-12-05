@@ -48,4 +48,8 @@ Run the routing and interaction tests with Chromium.
 ~~~bash
 npx playwright install chromium --only-shell
 npm run test:e2e
+npm run test:pages
 ~~~
+
+`test:pages` checks the production build under `/Altofi/` with SPA rewrites
+disabled, including a nested legal article and the custom error document.
