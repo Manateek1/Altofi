@@ -6,6 +6,7 @@ test('queries match category text and FAQ answers, and clearing restores both li
   const questions = page.locator('.faq-item')
   const noResults = page.getByText('No matching help topics.', { exact: false })
   const securityCategory = page.getByRole('heading', { name: 'Security', exact: true })
+  await expect(questions.first()).toBeVisible()
   const initialCount = await questions.count()
 
   await search.fill('  MOCK BALANCES  ')
