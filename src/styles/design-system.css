@@ -246,7 +246,7 @@ a {
 }
 
 .nav-link:hover,
-.nav-link.active {
+.nav-link[aria-current="page"] {
   color: var(--ink-950);
   background: var(--mist);
 }
