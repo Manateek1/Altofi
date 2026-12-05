@@ -75,7 +75,7 @@ test('the mobile menu scrolls to its last link without moving the page or its to
 })
 
 test('the primary navigation marks only the exact legal page as current', async ({ page }) => {
-  for (const [path, name] of [['/legal/privacy', 'Privacy'], ['/legal', 'Legal Center']]) {
+  for (const [path, name] of [['/legal/privacy', 'Privacy'], ['/legal/privacy/', 'Privacy'], ['/legal', 'Legal Center']]) {
     await page.goto(path)
     const nav = page.getByRole('navigation', { name: 'Primary navigation' })
     await nav.getByRole('button', { name: 'Legal' }).click()
@@ -83,4 +83,13 @@ test('the primary navigation marks only the exact legal page as current', async 
     await expect(current).toHaveCount(1)
     await expect(current).toHaveAccessibleName(new RegExp('^' + name))
   }
+})
+
+test('a mobile deep link identifies the current legal document', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/legal/privacy/')
+  await page.getByRole('button', { name: 'Toggle menu' }).click()
+  const current = page.getByRole('navigation', { name: 'Mobile navigation' }).locator('[aria-current="page"]')
+  await expect(current).toHaveCount(1)
+  await expect(current).toHaveAccessibleName('Privacy')
 })

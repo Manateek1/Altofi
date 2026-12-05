@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, matchPath, useLocation } from 'react-router-dom'
 import { navGroups } from '../data/site'
 import { Button } from './Button'
 
@@ -9,6 +9,7 @@ export function Header() {
 }
 
 function HeaderNavigation({ pathname }: { pathname: string }) {
+  const currentPage = (href: string) => matchPath(href, pathname) ? 'page' : undefined
   const [isOpen, setIsOpen] = useState(false)
   const [openGroup, setOpenGroup] = useState<{ panelId: string; pinned: boolean } | null>(null)
 
@@ -72,10 +73,10 @@ function HeaderNavigation({ pathname }: { pathname: string }) {
                 </button>
                 <div id={panelId} className={`nav-group__menu${expanded ? ' is-open' : ''}`} inert={!expanded}>
                   {group.links.map((link) => (
-                    <NavLink className="nav-link nav-link--panel" key={link.href} to={link.href} end onClick={closeMenu}>
+                    <Link className="nav-link nav-link--panel" key={link.href} to={link.href} aria-current={currentPage(link.href)} onClick={closeMenu}>
                       {link.label}
                       {link.description ? <span className="nav-link__description">{link.description}</span> : null}
-                    </NavLink>
+                    </Link>
                   ))}
                 </div>
               </div>
@@ -107,7 +108,7 @@ function HeaderNavigation({ pathname }: { pathname: string }) {
                   className="mobile-nav__link"
                   key={link.href}
                   to={link.href}
-                  aria-current={pathname === link.href ? 'page' : undefined}
+                  aria-current={currentPage(link.href)}
                   onClick={closeMenu}
                 >
                   {link.label}
